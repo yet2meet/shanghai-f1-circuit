@@ -97,7 +97,7 @@ export const CIRCUITS = [
     name: '滨海湾街道赛道', nameEn: 'Marina Bay Street Circuit',
     short: '滨海湾赛道', shortEn: 'Marina Bay',
     city: '新加坡', cityEn: 'Singapore', gp: '新加坡大奖赛', gpEn: 'Singapore Grand Prix',
-    km: '4.927', turns: 19, hasStands: true, hasSeats: true,
+    km: '4.927', turns: 19, hasStands: true, hasSeats: true, night: true,
     load: () => import('./singapore.js'),
     dict: {
       title: ['滨海湾街道赛道 · Marina Bay Street Circuit', 'Marina Bay Street Circuit · Formula 1 Singapore Grand Prix'],

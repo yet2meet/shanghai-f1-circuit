@@ -211,10 +211,21 @@ export function mountCircuit(entry) {
   const MAX_SEATS = 6;
 
   // ───────────────────────── 镜头飞行 ─────────────────────────
+  const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   let fly = null;
   const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
   function flyTo(pos, target, dur = 1.6) {
     exitSeatCam();
+    if (reducedMotion) {
+      fly = null;
+      camera.position.copy(pos);
+      controls.target.copy(target);
+      camera.lookAt(controls.target);
+      controls.enabled = true;
+      lastDist = 0;
+      limitsDirty = true;
+      return;
+    }
     fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos.clone(), t1: target.clone(),
       started: performance.now(), duration: dur * 1000 };
     controls.enabled = false;
@@ -584,20 +595,23 @@ export function mountCircuit(entry) {
       return;
     }
 
+    const gateTxt = L(spec, 'gate');
+    const splitStats = gateTxt.length > 12;
+    const gateCard = `<div class="stat${splitStats ? ' wide' : ''}"><small>${tr('入口', 'Entrance')}</small><b>${gateTxt}</b></div>`;
     const stats = spec.type === 'seats'
-      ? `<div class="stat"><small>${tr('入口', 'Entrance')}</small><b>${L(spec, 'gate')}</b></div>
+      ? `${gateCard}
          <div class="stat"><small>${tr('模型座位', 'Seats (model)')}</small><b>${s.seats.length.toLocaleString()}</b></div>
          <div class="stat"><small>${circuit.unpriced ? tr('分区', 'Sections') : tr('官方票区', 'Zones')}</small><b>${new Set(s.blocks.map((b) => b.zone)).size}${tr(' 个', '')}</b></div>`
       : spec.type === 'block'
-      ? `<div class="stat"><small>${tr('入口', 'Entrance')}</small><b>${L(spec, 'gate')}</b></div>
+      ? `${gateCard}
          <div class="stat"><small>${tr('通行票区', 'Access zones')}</small><b>${L(spec, 'access')}</b></div>
          <div class="stat"><small>${tr('3D 体量', '3D volume')}</small><b>${tr('示意', 'Schematic')}</b></div>`
-      : `<div class="stat"><small>${tr('入口', 'Entrance')}</small><b>${L(spec, 'gate')}</b></div>
+      : `${gateCard}
          <div class="stat"><small>${tr('类型', 'Type')}</small><b>${spec.type === 'grass' ? tr('草地', 'Grass') : tr('款待', 'Hospitality')}</b></div>
          <div class="stat"><small>${tr('座位', 'Seating')}</small><b>${spec.type === 'grass' ? tr('不对号', 'Unreserved') : tr('包厢', 'Suite')}</b></div>`;
     detail.innerHTML = `<div class="d-scroll">${head}
       <p class="d-desc">${L(spec, 'desc')}</p>
-      <div class="stats">${stats}</div>
+      <div class="stats${splitStats ? ' split' : ''}">${stats}</div>
       ${spec.grouped ? `<div class="sec-title">${tr('选择分区', 'Choose a section')}</div><div class="chips wide">${(s.sectionBlocks ?? s.blocks).map((b) => `<button class="chip" data-act="group-zone" data-b="${b.idx}" style="--c:${spec.zones[b.zone].color}">${L(spec.zones[b.zone], 'name')}</button>`).join('')}</div>` : ''}
       ${circuit.unpriced ? '' : `<div class="sec-title">${tr('票价 · 三日票', 'Prices · 3-day pass')}</div>${Object.values(spec.zones).map(zoneRow).join('')}`}
       <div class="actions">
@@ -628,12 +642,25 @@ export function mountCircuit(entry) {
     if (isMobile() && state.mode !== 'overview' && !seatCam && w && h) camera.setViewOffset(w, h, 0, Math.round(h * 0.2), w, h);
     else camera.clearViewOffset();
   }
+  const hintEl = $('#hint');
+  let hintMode = '', hintFaded = false, hintTimer = 0;
+  const showHint = () => { clearTimeout(hintTimer); hintFaded = false; hintEl.classList.remove('fade'); };
+  const fadeHintSoon = () => {
+    if (hintFaded) return;
+    hintFaded = true;
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => hintEl.classList.add('fade'), 1600);
+  };
+  signal.addEventListener('abort', () => clearTimeout(hintTimer));
+
   function syncList() {
     document.body.dataset.mode = state.mode;
     applyViewOffset();
     mm.marks.forEach((g) => g.classList.toggle('on', state.stand?.spec.id === g.dataset.id));
     listEl.querySelectorAll('.item').forEach((el) => el.classList.toggle('active', state.stand?.spec.id === el.dataset.id));
-    $('#hint').textContent = state.mode === 'seats'
+    const nextHint = state.mode === 'seats' ? 'seats' : 'map';
+    if (nextHint !== hintMode) { hintMode = nextHint; showHint(); }
+    hintEl.textContent = state.mode === 'seats'
       ? tr('拖动平移 · 右键旋转 · 滚轮缩放 · 点击票区或座位 · 双击进入座位视角 · Esc 返回', 'Drag to move · right-drag to rotate · scroll to zoom · click a zone or seat · double-click for seat view · Esc to go back')
       : circuit.hasStands
         ? tr('拖动平移 · 右键旋转 · 滚轮缩放（贴地后继续滚动 = 前进）· 点击看台探索', 'Drag to move · right-drag to rotate · scroll to zoom (keep scrolling at ground level to walk) · click a stand')
@@ -712,7 +739,8 @@ export function mountCircuit(entry) {
   let lastPointerMove = 0;
   canvas.addEventListener('pointermove', (e) => { pointer = { x: e.clientX, y: e.clientY }; lastPointerMove = performance.now(); }, { signal });
   canvas.addEventListener('pointerleave', () => { pointer = null; clearHover(); state.hoverStand = null; }, { signal });
-  canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, b: e.button }; }, { signal });
+  canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, b: e.button }; fadeHintSoon(); }, { signal });
+  canvas.addEventListener('wheel', fadeHintSoon, { passive: true, signal });
   canvas.addEventListener('pointerup', (e) => {
     if (!down || down.b !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
     pick(e.clientX, e.clientY);

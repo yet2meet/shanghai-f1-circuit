@@ -5,15 +5,20 @@ import { CIRCUITS, circuit } from './circuits/index.js';
 const KEY = 'sic-guide-v5'; // 新增“切换赛道”并按赛道定制后升级版本号，老用户也会再看到一次
 let info = null; // 当前赛道档案的 info
 
+const ICON_HELP = '<svg viewBox="0 0 24 24"><path d="M9.2 9.2a3 3 0 0 1 5.6 1.4c0 2-2.8 2.4-2.8 4.2"/><circle cx="12" cy="18" r=".9" fill="currentColor" stroke="none"/></svg>';
+const ICON_FLAG = '<svg viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2.2 4.5L16 13H5"/></svg>';
+const ICON_MOVE = '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>';
+const ICON_SEAT = '<svg viewBox="0 0 24 24"><path d="M6 11V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4M4 13a2 2 0 0 1 4 0v2h8v-2a2 2 0 0 1 4 0v5H4zM7 18v2M17 18v2"/></svg>';
+
 const mobile = () => innerWidth <= 860;
 // 步骤按当前赛道定制：没有看台的赛道不讲“看台与票价”“选座”，弯道数、夜间说明随赛道变化
 const switchNames = () => CIRCUITS.map((c) => L(c, 'name')).join(t('、', ', '));
 const buildSteps = () => [
-  { icon: '🏁', title: () => t(`欢迎来到${circuit.name}`, `Welcome to ${circuit.nameEn}`),
+  { icon: ICON_FLAG, title: () => t(`欢迎来到${circuit.name}`, `Welcome to ${circuit.nameEn}`),
     body: () => info.guide.welcome() },
   { target: '#brand', title: () => t('切换赛道', 'Switch circuit'),
     body: () => t(`点这里可以在不同赛道之间切换（现有：${switchNames()}）。每次打开会回到你上次退出时看的赛道，第一次来默认是上海。`, `Tap here to switch between circuits (available: ${switchNames()}). Next time you open the site you will land on the circuit you last left; first-time visitors start in Shanghai.`) },
-  { icon: '🖐', title: () => t('自由查看', 'Look around'),
+  { icon: ICON_MOVE, title: () => t('自由查看', 'Look around'),
     body: () => (mobile()
       ? t('单指拖动移动，双指捏合缩放，双指拖动旋转视角。一直放大到地面后继续放大，就能向前走，可以站在任何位置观察。', 'Drag with one finger to move, pinch to zoom, drag with two fingers to rotate. Keep zooming in at ground level to walk forward and look from anywhere.')
       : t('按住左键拖动移动，右键拖动旋转视角，滚轮朝鼠标所指处缩放。一直放大到地面后继续滚动，就能向前走，可以站在任何位置观察。', 'Left-drag to move, right-drag to rotate, scroll to zoom towards the pointer. Keep scrolling at ground level to walk forward and look from anywhere.')) },
@@ -23,7 +28,7 @@ const buildSteps = () => [
       : t('点这里展开看台列表，查看每个看台的位置和官方票价。点击任一看台，镜头会飞到那里，并显示看台详情。', 'Tap here to open the list of grandstands with their locations and official prices. Pick one to fly there and see its details.') }] : []),
   { target: '#pillInfo', title: () => t('赛道信息', 'Circuit info'),
     body: () => t('赛道长度、弯道与参考基准等基本信息及模型说明都在这里。', 'Track length, corners, reference edition and model notes are all here.') },
-  ...(circuit.hasSeats ? [{ title: () => t('选座与座位视角', 'Seats & seat view'), icon: '💺',
+  ...(circuit.hasSeats ? [{ title: () => t('选座与座位视角', 'Seats & seat view'), icon: ICON_SEAT,
     body: () => t('在看台详情里点「进入选座」，再点选座位；双击座位或点「座位视角」，就能坐在这个座位上看赛道。', 'In a stand’s details, choose "Choose seats" and pick a seat. Double-click it or press "Seat view" to see the track from that seat.') }] : []),
   { target: '#minimap', title: () => t('赛道小地图', 'Track map'),
     body: () => t(`小地图标出了 ${circuit.turns} 个弯道和各看台的位置，点击看台圆点也能直接跳转。`, `The map shows all ${circuit.turns} turns and every stand — click a stand’s dot to jump there.`) },
@@ -54,7 +59,7 @@ function addHelpButton() {
   b.className = 'help-btn glass';
   b.title = t('操作引导', 'Quick guide');
   b.setAttribute('aria-label', b.title);
-  b.textContent = '?';
+  b.innerHTML = ICON_HELP;
   b.addEventListener('click', start);
   document.querySelector('.top-right')?.appendChild(b);
   onLang(() => { b.title = t('操作引导', 'Quick guide'); b.setAttribute('aria-label', b.title); });
@@ -113,8 +118,10 @@ function start() {
   }
   function render() {
     const s = STEPS[i];
-    root.querySelector('.g-icon').textContent = s.icon || String(i + 1);
-    root.querySelector('.g-icon').classList.toggle('num', !s.icon);
+    const iconEl = root.querySelector('.g-icon');
+    if (s.icon) iconEl.innerHTML = s.icon;
+    else iconEl.textContent = String(i + 1);
+    iconEl.classList.toggle('num', !s.icon);
     root.querySelector('h3').textContent = s.title();
     root.querySelector('p').textContent = s.body();
     dots.querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === i));
