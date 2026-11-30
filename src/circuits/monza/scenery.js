@@ -182,15 +182,33 @@ function trees(scene, land, raceAt, pitAt, banking, buildingsAt, standEdgeAt, ro
   scene.add(trunks, canopy);
 }
 
+function infieldCover(track, ovalEdge) {
+  const raceEdge = side => polygon(track.pts.map((point, i) => {
+    const edge = point.clone().addScaledVector(track.nor[i], side * track.widthAt(i));
+    return [edge.x, -edge.z];
+  }));
+  const oval = polygon(ovalEdge);
+  // The northern pocket ends at the Ascari access paths. The eastern pocket
+  // joins the woodland along the southern bank.
+  const ascari = polygon([[-400, 128], [-114.31, 108.58], [-119.77, 38.08], [600, 38], [600, 590], [-400, 590]]);
+  const east = polygon([[-180, -967], [-41, -1004], [500, -1095], [500, 450], [-180, 450]]);
+  return [
+    ...clipping.intersection(oval, ascari, raceEdge(-1)),
+    ...clipping.difference(clipping.intersection(oval, east), raceEdge(1)),
+  ];
+}
+
 export function buildScenery(scene, track, map, pit, banking) {
   const { root, roadAt, groundCuts, bridgeBuilding } = roadSurfaces(scene, map, track);
   const raceAt = indexPath(track.pts, true, 155);
   const pitAt = indexPath(pit.pts, false, 26);
   const areas = { grass: [], wood: [] };
-  // Use the site base for the clearing east of Curva Alboreto.
+  // The mapped Alboreto grass edge is replaced by the circuit-bound ground cover.
   const land = map.land.filter(({ p, kind }) => !(kind === 'grass' && contains(p, 120, -850)) && p.some(([x, n]) =>
     (raceAt(x, -n)?.d ?? Infinity) < 155 || banking.bankAt(x, -n)));
   for (const area of land) areas[area.kind].push(polygon(area.p));
+  const infield = infieldCover(track, banking.innerEdge);
+  if (infield.length) areas.wood.push(infield);
   for (const [kind, color] of [['wood', '#9eaa86'], ['grass', '#a5b287']]) {
     if (!areas[kind].length) continue;
     const cover = clipping.difference(clipping.union(...areas[kind]), groundCuts);

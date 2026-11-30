@@ -119,6 +119,10 @@ export function buildBanking(scene, map, track) {
       const edge = end.clone().addScaledVector(lateral, sign * HALF);
       return [edge.x, -edge.z];
     });
-  return { bankAt, target, eye,
+  const innerEdge = sections.map(section => {
+    const point = section.point(0);
+    return [point.x, -point.z];
+  });
+  return { bankAt, target, eye, innerEdge,
     camBuilding: { p, m: 5.09, h: 11.0 } };
 }

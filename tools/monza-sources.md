@@ -12,7 +12,7 @@
 | **观众入口和场内道路** | [2026 官方观众指南](https://www.monzanet.it/en/gp-spectator-information/) · [场馆入场及停车总图](https://www.monzanet.it/images/content/pages/docs/autodromo-monza-Dg0Bga1lGA9hkjO.pdf) · OSM 道路、隧道和共用节点 | 当年指南决定推荐门与票区关系，场馆总图辅助确认方向，OSM 决定可用走向与立交层级。检票门精确位置、台体侧接续、道路宽度与局部坡度为示意。 |
 | **20 号看台旁步行桥** | [OSM 有顶桥面](https://www.openstreetmap.org/way/194458113) · [西侧楼梯](https://www.openstreetmap.org/way/1357168027) · [东侧楼梯](https://www.openstreetmap.org/way/1357168026) | 按共用节点接地面步道、30 级与 27 级金属楼梯及有顶桥面。栏杆、梁柱和绝对尺寸为示意。 |
 | **维修道、维修楼和围场** | [FIA 2026 意大利大奖赛文件 6，维修道图](https://www.fia.com/system/files/decision-document/2026_italian_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf#page=3) · [场馆维修楼历史](https://www.monzanet.it/en/history/) · [车房、维修道和领奖台现场说明](https://www.monzanet.it/en/monza-racetrack-circuit-experience/) | 维修道中心线、车房建筑、领奖台和围场使用 OSM 平面。比赛方向从 McLaren 工位经 Mercedes、Red Bull、Ferrari、Williams、Racing Bulls、Aston Martin、Haas、Audi、Alpine 到 Cadillac。车库开间基于场馆公布的 60 个车房与赛事工位顺序。具体门洞、设备尺度、标线位置和前场细部为示意。 |
-| **景观** | OSM 草地、林地、停车与建筑边界 · [场馆改造与园区说明](https://www.monzanet.it/en/the-future-of-f1-starts-from-monza/) | 阿尔博雷托弯外侧空地使用中性底板，周边有林带与步道。树位、建筑立面、围场设备和夜景光线为示意。 |
+| **景观** | OSM 草地、林地、停车与建筑边界 · [场馆改造与园区说明](https://www.monzanet.it/en/the-future-of-f1-starts-from-monza/) | 阿斯卡里旁及老高速环道东侧内圈空地沿赛道路缘铺林地同色底面。树木沿 OSM 林地分布，两处补色为示意铺色。树位、建筑立面、围场设备和夜景光线为示意。 |
 
 ## 票区及入口
 
