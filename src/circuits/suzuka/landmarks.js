@@ -92,6 +92,11 @@ export function buildSakura(scene, groundAt, occupied, area) {
   const bark = std('#594033', {}, 0.24);
   const stems = meshBatch(root);
   const flowers = [], fallen = [], trees = [];
+  const { row = [], offsets, positions = [], compact = false } = area;
+  const branchSides = compact ? 4 : 6;
+  const spraysPerBranch = compact ? 12 : 17;
+  const sprayScale = compact ? 1.16 : 1;
+  const petalsPerTree = compact ? 18 : 65;
   function plant(x, n, h = 5.8 + rand() * 2.8) {
     trees.push([x, n]);
     const g = groundAt(x, -n), phi = rand() * tau;
@@ -101,7 +106,7 @@ export function buildSakura(scene, groundAt, occupied, area) {
     const up = v(0, 1, 0);
     function branch(from, to, bottom, top) {
       const delta = to.clone().sub(from), center = from.clone().lerp(to, 0.5);
-      stems.add(bark, new THREE.CylinderGeometry(top, bottom, delta.length() + 0.17, 6)
+      stems.add(bark, new THREE.CylinderGeometry(top, bottom, delta.length() + 0.17, branchSides)
         .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, delta.normalize())).translate(...center));
     }
     branch(foot, shoulder, 0.28, 0.22);
@@ -109,21 +114,26 @@ export function buildSakura(scene, groundAt, occupied, area) {
     for (let b = 0; b < 7; b++) {
       const a = phi + b * 2.399, spread = h * (0.18 + rand() * 0.23);
       const tip = foot.clone().add(v(Math.cos(a) * spread, h * (0.68 + rand() * 0.25), Math.sin(a) * spread));
-      const bend = fork.clone().lerp(tip, 0.56).add(v(0, 0.41, 0));
-      branch(fork.clone().add(v(0, (b % 3) * -0.18, 0)), bend, 0.085, 0.051);
-      branch(bend, tip, 0.051, 0.018);
-      for (let m = 0; m < 17; m++) {
+      const base = fork.clone().add(v(0, (b % 3) * -0.18, 0));
+      if (compact) {
+        branch(base, tip, 0.085, 0.018);
+      } else {
+        const bend = fork.clone().lerp(tip, 0.56).add(v(0, 0.41, 0));
+        branch(base, bend, 0.085, 0.051);
+        branch(bend, tip, 0.051, 0.018);
+      }
+      for (let m = 0; m < spraysPerBranch; m++) {
         const theta = rand() * tau, r = Math.sqrt(rand()) * 1.95;
-        flowers.push({ p: tip.clone().add(v(Math.cos(theta) * r, (rand() - 0.36) * 2.1, Math.sin(theta) * r)), s: 0.92 + rand() * 1.55 });
+        const p = tip.clone().add(v(Math.cos(theta) * r, (rand() - 0.36) * 2.1, Math.sin(theta) * r));
+        flowers.push({ p, s: (0.92 + rand() * 1.55) * sprayScale });
       }
     }
-    for (let i = 0; i < 65; i++) {
+    for (let i = 0; i < petalsPerTree; i++) {
       const theta = rand() * tau, r = Math.sqrt(rand()) * 4.5, px = x + r * Math.cos(theta), z = -n + r * Math.sin(theta);
       fallen.push({ p: v(px, groundAt(px, z) + 0.071, z), s: 0.07 + rand() * 0.14 });
     }
   }
 
-  const { row = [], offsets, positions = [] } = area;
   for (let j = 1; j < row.length; j++) {
     const [ax, an] = row[j - 1], [bx, bn] = row[j];
     const d = Math.hypot(bx - ax, bn - an), dx = (bx - ax) / d, dn = (bn - an) / d;
@@ -160,7 +170,8 @@ export function buildSakura(scene, groundAt, occupied, area) {
     map: blossoms, alphaTest: 0.34, side: THREE.DoubleSide, roughness: 1,
     emissiveMap: blossoms, emissive: '#ffc7df', emissiveIntensity: 0.40,
   }, 0.32);
-  const spray = new THREE.PlaneGeometry(1, 1, 3, 3);
+  const spraySegments = compact ? 1 : 3;
+  const spray = new THREE.PlaneGeometry(1, 1, spraySegments, spraySegments);
   const ps = spray.attributes.position;
   for (let i = 0; i < ps.count; i++) ps.setZ(i, 0.19 * Math.cos(ps.getX(i) * Math.PI) * Math.cos(ps.getY(i) * Math.PI));
   spray.computeVertexNormals();
@@ -187,9 +198,10 @@ export function buildSakura(scene, groundAt, occupied, area) {
   leaves.castShadow = true;
   root.add(leaves, petals);
   root.userData.treeCount = trees.length;
+  return trees;
 }
 
-export function buildWoodlandSakura(scene, woodland, occupied, groundAt) {
+export function buildWoodlandSakura(scene, groundAt, { woodland, occupied, nearTrack, groveOccupied, landmarkTrees }) {
   const rand = rng(19620920), trees = [];
   for (let n = -590; n < 805; n += 27) for (let x = -1145; x < 1200; x += 27) {
     const px = x + rand() * 21, pn = n + rand() * 21;
@@ -197,4 +209,26 @@ export function buildWoodlandSakura(scene, woodland, occupied, groundAt) {
     trees.push([px, pn, 4.1 + rand() * 6.0]);
   }
   buildSakura(scene, groundAt, occupied, { id: 'woodland', seed: 513821, positions: trees });
+
+  // Fill the pockets around the existing trackside trees, using a separate
+  // seed so neither the original woodland nor the landmark groves move.
+  const groveRandom = rng(19620922);
+  const groveTrees = [];
+  const planted = [...landmarkTrees, ...trees];
+  for (const [x, n] of trees) {
+    if (!nearTrack(x, n)) continue;
+    for (let attempt = 0, added = 0; attempt < 48 && added < 6; attempt++) {
+      const angle = groveRandom() * tau, distance = 5.5 + groveRandom() * 13.5;
+      const px = x + distance * Math.cos(angle), pn = n + distance * Math.sin(angle);
+      if (!woodland(px, pn) || occupied(px, pn) || groveOccupied(px, pn)) continue;
+      if (planted.some(([tx, tn]) => (tx - px) ** 2 + (tn - pn) ** 2 < 5.2 ** 2)) continue;
+      const tree = [px, pn, 5.7 + groveRandom() * 2.5];
+      groveTrees.push(tree);
+      planted.push(tree);
+      added++;
+    }
+  }
+  buildSakura(scene, groundAt, occupied, {
+    id: 'trackside-groves', seed: 513823, positions: groveTrees, compact: true,
+  });
 }

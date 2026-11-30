@@ -139,17 +139,37 @@ export default {
     const { stands, hitboxes } = buildStands(scene, track, specs);
     STANDS.splice(0, STANDS.length, ...stands.map(s => s.spec));
     await step(0.73, tr('栽植樱花并搭建摩天轮', 'Planting cherry trees and building the Circuit Wheel'));
-    const builtAt = polygonIndex([...buildings, garage, ...specs.map(spec => ({ p: spec.pad })), ...ponds]);
+    const footprints = [...buildings, garage, ...specs.map(spec => ({ p: spec.pad })), ...ponds];
+    const builtAt = polygonIndex(footprints);
     const roadAt = indexPath(roadRuns.flatMap(({ points }) => [...points, null]), false, 12);
     const busy = (x, n) => entrance.occupied(x, n) || Boolean(builtAt(x, n)) || (roadAt(x, -n)?.d ?? Infinity) < 2.8;
     const blockedBlossom = (x, n) => busy(x, n) || (trackAt(x, -n)?.d ?? Infinity) < 17;
-    for (const area of blossomAreas) buildSakura(scene, groundAt, blockedBlossom, area);
-    buildSakura(scene, groundAt, blockedBlossom, {
+    const landmarkAreas = [...blossomAreas, {
       id: 'welcome-square', seed: 392604, row: entrance.blossomRow, offsets: [-21.5, -14, -7.25, 7.25, 14, 21.5],
-    });
+    }];
+    const landmarkTrees = landmarkAreas.flatMap(area => buildSakura(scene, groundAt, blockedBlossom, area));
     const wheel = buildWheel(scene, map.wheel, groundAt);
     const blockedTree = (x, n) => busy(x, n) || track.distTo(x, -n, 4) < 39 || (pitAt(x, -n)?.d ?? Infinity) < 19;
-    buildWoodlandSakura(scene, (x, n) => forestAt(x, n) && woodlandAt(x, n), blockedTree, groundAt);
+    // Allow for branch spread, blossom spray offsets, and the spray mesh itself.
+    const crownRadius = 7.5;
+    const groveEdges = indexPath([...footprints, ...pavedAreas]
+      .flatMap(({ p }) => [...p.map(point => V(...point)), V(...p[0]), null]), false, crownRadius);
+    const crownSamples = Array.from({ length: 16 }, (_, i) => {
+      const angle = i * Math.PI / 8;
+      return [crownRadius * Math.cos(angle), crownRadius * Math.sin(angle)];
+    });
+    const roadHalfWidth = Math.max(...roadRuns.map(({ road }) => road.w)) / 2;
+    buildWoodlandSakura(scene, groundAt, {
+      woodland: (x, n) => forestAt(x, n) && woodlandAt(x, n),
+      occupied: blockedTree,
+      nearTrack: (x, n) => track.distTo(x, -n, 4) < 105,
+      groveOccupied: (x, n) => (trackAt(x, -n)?.d ?? Infinity) < 39 || atPavement(x, n)
+        || (groveEdges(x, -n)?.d ?? Infinity) < crownRadius
+        || (roadAt(x, -n)?.d ?? Infinity) < roadHalfWidth + crownRadius
+        || Math.hypot(x - wheel.x, n - wheel.n) < 24 + crownRadius
+        || crownSamples.some(([dx, dn]) => entrance.occupied(x + dx, n + dn)),
+      landmarkTrees,
+    });
     const bridgeTarget = crossoverModel.center.clone().addScaledVector(crossoverModel.below, -9);
     this.landmarks = [
       ...blossomAreas.filter(area => area.name).map(({ name, nameEn, at: [x, n], view, labelOffset }) => {
