@@ -78,12 +78,12 @@ export function initShare(toast, snapshot) {
     sheet.id = 'shareSheet';
     sheet.innerHTML = `<div class="ss-card glass" role="dialog" aria-modal="true">
       <button class="close ss-close" aria-label="${t('关闭', 'Close')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-      <h3>${t('分享这个视角', 'Share this view')}</h3>
+      <h3>${t('分享当前视角', 'Share view')}</h3>
       <div class="ss-img"><div class="ss-wait">${t('正在生成海报…', 'Creating poster…')}</div></div>
       <p class="ss-hint">${wechat ? t('长按图片，可发送给朋友或识别二维码', 'Long-press the image to send it or scan the QR code') : canCopyImage ? t('海报含二维码，扫码即可打开', 'The poster includes a QR code that opens the site') : t('长按（电脑上右键）海报即可复制', 'Long-press (or right-click) the poster to copy it')}</p>
       <div class="ss-btns">
         ${canCopyImage ? `<button class="btn primary ss-img-btn" disabled>${t('复制图片', 'Copy image')}</button>` : ''}
-        <button class="btn ghost ss-link">${t('只复制网址', 'Copy link only')}</button>
+        <button class="btn ghost ss-link">${t('复制链接', 'Copy link')}</button>
       </div></div>`;
     document.body.appendChild(sheet);
     const close = () => { sheet.classList.remove('on'); removeEventListener('keydown', onKey, true); const s = sheet; sheet = null; setTimeout(() => s.remove(), 300); };
@@ -91,7 +91,7 @@ export function initShare(toast, snapshot) {
     addEventListener('keydown', onKey, true);
     sheet.addEventListener('click', (e) => { if (e.target === sheet || e.target.closest('.ss-close')) close(); });
     sheet.querySelector('.ss-link').addEventListener('click', async () => {
-      toast((await copyText(link)) ? t('网址已复制，可以粘贴发送给朋友', 'Link copied — paste it to share') : link);
+      toast((await copyText(link)) ? t('链接已复制', 'Link copied') : link);
     });
     requestAnimationFrame(() => sheet?.classList.add('on'));
     setTimeout(() => sheet?.classList.add('on'), 30);
@@ -111,7 +111,7 @@ export function initShare(toast, snapshot) {
       ib.addEventListener('click', async () => {
         try {
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
-          toast(t('图片已复制，可以粘贴到聊天或文档里', 'Image copied — paste it into a chat or document'));
+          toast(t('图片已复制', 'Image copied'));
         } catch {
           toast(t('浏览器不允许复制图片，可以长按（电脑上右键）海报复制', 'This browser blocked copying — long-press (or right-click) the poster to copy it'));
         }

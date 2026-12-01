@@ -86,7 +86,7 @@ export default {
   minimap: { orient: 'north-up', turnOffset: 35, startLine: '' },
   landmarks: [],
   async build(scene, { renderer, step, tr }) {
-    await step(0.25, tr('铺设蒙扎现役赛道', 'Laying the Monza circuit'));
+    await step(0.25, tr('铺设蒙扎赛道', 'Laying Monza circuit'));
     const path = pitPath(map);
     const plans = standPlans(map);
     const parabolicaStand = plans.find(stand => stand.code === '22');
@@ -123,12 +123,12 @@ export default {
     const p = track.pts[start], normal = track.nor[start], w = track.widthAt(start) + 1;
     this.minimap.startLine = `<line class="mm-start" x1="${p.x - normal.x * w}" y1="${p.z - normal.z * w}" x2="${p.x + normal.x * w}" y2="${p.z + normal.z * w}"/>`;
 
-    await step(0.41, tr('搭建老高速环道与维修区', 'Building the historic oval and pits'));
+    await step(0.41, tr('搭建老环道与维修区', 'Building oval & pit lane'));
     const banking = buildBanking(scene, map, track);
     const pit = buildPit(scene, track, map, path);
-    await step(0.56, tr('接续观众入口与场内道路', 'Connecting spectator gates and paths'));
+    await step(0.56, tr('连通场馆步道', 'Connecting venue walkways'));
     const scenery = buildScenery(scene, track, map, path, banking);
-    await step(0.68, tr('搭建看台与模型座席', 'Building grandstands and model seating'));
+    await step(0.68, tr('布置看台与座席', 'Placing grandstands & seats'));
     const { stands, hitboxes } = buildSilverstoneStands(scene, track, plans);
     STANDS.splice(0, STANDS.length, ...stands.map(stand => stand.spec));
 
@@ -162,9 +162,7 @@ export default {
     trademarks: () => t('场馆及赛事名称归各自权利人所有。', 'Venue and event names belong to their respective owners.'),
     sources: () => `${t('地图数据', 'Map data')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) · <a href="${source}" target="_blank" rel="noopener">FIA 2026</a> · <a href="${ticketMap}" target="_blank" rel="noopener">${t('官方票区图', 'Official grandstand map')}</a> · <a href="${spectatorGuide}" target="_blank" rel="noopener">${t('观众入场指南', 'Spectator guide')}</a>`,
     guide: {
-      welcome: () => t('按 2026 意大利大奖赛布局探索蒙扎。点击塞拉利奥下穿，可从赛道路面看老高速环道桥底。',
-        'Explore Monza in its 2026 Italian Grand Prix layout. Tap Serraglio underpass to see the historic oval bridge from track level.'),
-      night: () => t('默认显示正赛时间的日光，可切换示意夜景。', 'Daylight follows the race start time. The night view is illustrative.'),
+      night: () => t('默认正赛发车日光，可切夜赛示意。', 'Opens in race-start daylight; night mode is illustrative.'),
     },
   },
 };

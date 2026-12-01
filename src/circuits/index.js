@@ -11,6 +11,26 @@ const KEY = 'sic-circuit';
 
 export const CIRCUITS = [
   {
+    id: 'au',
+    name: '墨尔本阿尔伯特公园赛道', nameEn: 'Albert Park Grand Prix Circuit',
+    short: '墨尔本赛道', shortEn: 'Albert Park',
+    city: '墨尔本', cityEn: 'Melbourne', gp: '澳大利亚大奖赛', gpEn: 'Australian Grand Prix',
+    km: '5.278', turns: 14, hasStands: true, hasSeats: true, passDays: 4,
+    load: () => import('./melbourne.js'),
+    dict: {
+      title: ['墨尔本阿尔伯特公园赛道 · Albert Park Grand Prix Circuit', 'Albert Park Grand Prix Circuit · Formula 1 Australian Grand Prix'],
+      brandName: ['墨尔本阿尔伯特公园赛道', 'Albert Park Grand Prix Circuit'],
+      brandShort: ['墨尔本赛道', 'Melbourne'],
+      brandSub: ['Albert Park Circuit · 5.278 km · 14 弯', '阿尔伯特公园赛道 · 5.278 km · 14 turns'],
+      splashSub: ['FORMULA 1 · 澳大利亚大奖赛', 'FORMULA 1 · AUSTRALIAN GRAND PRIX'],
+      listSub: ['2026 四日票 · 澳元', '2026 4-day pass · AUD'],
+      footnote: [
+        '票价：2026 澳大利亚大奖赛公开 4 日套票参考价（澳元）。台体、顶棚与排座为示意。<br/>地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者',
+        'Prices: published 2026 Australian GP 4-day rates (AUD). Stands, canopies and seats are illustrative.<br/>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+      ],
+    },
+  },
+  {
     id: 'it',
     name: '蒙扎国家赛车场', nameEn: 'Autodromo Nazionale Monza',
     short: '蒙扎赛道', shortEn: 'Monza',

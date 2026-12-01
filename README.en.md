@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**
 
-Explore Shanghai International Circuit, Marina Bay Street Circuit, Silverstone, Suzuka, and Autodromo Nazionale Monza in your browser. Find grandstands and available reference prices, look out from a modeled seat, and navigate using nearby landmarks.
+Explore Shanghai International Circuit, Marina Bay Street Circuit, Silverstone, Suzuka, Autodromo Nazionale Monza, and Melbourne Albert Park in your browser. Find grandstands and available reference prices, look out from a modeled seat, and navigate using nearby landmarks.
 
 | Circuit | What's modeled | Live viewer |
 | --- | --- | --- |
@@ -11,10 +11,11 @@ Explore Shanghai International Circuit, Marina Bay Street Circuit, Silverstone, 
 | **Silverstone Circuit** · 5.891 km · 18 turns | 2025 British Grand Prix layout, including Landostand, the Silverstone Wing, pit lane, the Stowe infield, and venue roads. Opens in daylight. | [Explore Silverstone](https://shanghai-f1-circuit.pages.dev/?c=gb) |
 | **Suzuka Circuit** · 5.807 km · 18 turns | 2026 Japanese Grand Prix layout with the figure-eight crossover, spring cherry blossoms, Circuit Wheel, pit facilities, and selectable seats. Opens in daylight. | [Explore Suzuka](https://shanghai-f1-circuit.pages.dev/?c=jp) |
 | **Autodromo Nazionale Monza** · 5.793 km · 11 turns | 2026 Italian Grand Prix layout with the first chicane, Curva Alboreto, historic banking, pit facilities, and selectable seats. Opens in daylight. | [Explore Monza](https://shanghai-f1-circuit.pages.dev/?c=it) |
+| **Albert Park Grand Prix Circuit** · 5.278 km · 14 turns | 2026 Australian Grand Prix layout with Albert Park Lake and islands, Lakeside Stadium, 17 reserved grandstands, 11-team pit building, track footbridges, and park roads. Opens in daylight. | [Explore Melbourne](https://shanghai-f1-circuit.pages.dev/?c=au) |
 
 ## Using the viewer
 
-- Switch cities from the circuit menu in the upper-left corner. The view transitions through the globe. The bare homepage opens Shanghai on a first visit and remembers your last circuit in the same browser. Links with `?c=sh`, `?c=sg`, `?c=gb`, `?c=jp`, or `?c=it` select a circuit directly.
+- Switch cities from the circuit menu in the upper-left corner. The view transitions through the globe. The bare homepage opens Shanghai on a first visit and remembers your last circuit in the same browser. Links with `?c=sh`, `?c=sg`, `?c=gb`, `?c=jp`, `?c=it`, or `?c=au` select a circuit directly.
 - Find your bearings with the minimap, turn markers, and landmarks. Open the grandstand list to browse sections and available reference prices, then select a seat to see the circuit from there. The model generates seat numbers.
 - Switch between English and Chinese or between day and night, and toggle the satellite basemap. The layout supports portrait phones. You can create a poster of the current view with a QR code or copy the circuit link.
 
@@ -46,6 +47,14 @@ Seat numbers, entrances, pavement dimensions, tree locations, pit facilities, an
 - **Pits.** Eleven teams follow the FIA pit drawing. The model includes the fast lane, the pit wall, pit stop markings, and furnished garages.
 
 Bridge clearances, unmeasured stand boundaries, walkway connections, garage details and individual seats are illustrative; 3-day reference prices follow Monza's official 2026 Italian GP price list (EUR, VAT incl.). [Monza sources and modeling notes](tools/monza-sources.md)
+
+## Melbourne scene
+
+- **Circuit and lakeside landmarks.** Uses the 2022+ 14-corner clockwise layout with the fast lakeside straight to Turns 9–10. Models Albert Park Lake (with Gunn Island, two smaller islands, and seven piers), Lakeside Stadium, MSAC, and the golf course from OpenStreetMap.
+- **Grandstands, gates, and footbridges.** Includes all 17 active 2026 reserved grandstands (including the new Piastri stand and excluding Moss removed for 2026), Paddock Club, and Park Pass GA, along with Gates 1, 2, 3, 5, 8, 9, and 10 and three track footbridges.
+- **Pit complex.** Arranges all 11 teams per the FIA 2026 Australian GP pit lane drawing (Pit Exit to Pit Entry: McLaren through Cadillac) with garage interiors, pit-wall consoles, and the Paddock Club upper deck.
+
+Stand boundaries, canopies, footbridge details, garage interiors, and individual seats are illustrative; 4-day reference rates reflect published 2026 Australian GP prices (AUD; standalone Premium tier and Paddock Club tariffs were not published). [Melbourne sources and modeling notes](tools/melbourne-sources.md)
 
 ## Run locally
 
@@ -111,9 +120,11 @@ Suzuka's OSM and GSI elevation snapshots are in `tools/osm-raw-suzuka/`. Regener
 
 Monza uses the OSM snapshot in `tools/osm-raw-monza/` and the grandstand locations in `src/circuits/monza/stand-layout.json`. Regenerate the site data with `python -X utf8 tools/gen-monza.py`.
 
+Melbourne uses the OSM and centerline snapshot in `tools/osm-raw-melbourne/`. Regenerate `src/circuits/melbourne/map-data.json` and `projection.json` with `python -X utf8 tools/gen-melbourne.py`.
+
 ## Sources and licensing
 
-- Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Singapore and Silverstone centerlines come from bacinger/f1-circuits. [MIT license](public/third-party/f1-circuits-LICENSE.md)
+- Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Singapore, Silverstone, and Melbourne centerlines reference bacinger/f1-circuits. [MIT license](public/third-party/f1-circuits-LICENSE.md)
 - Suzuka uses a flat site with local approaches to the figure-eight overpass. The build data uses Geospatial Information Authority of Japan tiles to identify the upper and lower track segments. [GSI tile catalog](https://maps.gsi.go.jp/development/ichiran.html) · [Content terms](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)
 - [Three.js](https://threejs.org/) renders the 3D scene, and Vite provides the development server and build. The opening globe uses [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth, public domain). The satellite basemap uses Esri World Imagery.
 - [Ground texture credits](public/tex/SOURCES.md) · [Brand asset credits](public/brand/SOURCES.md) · [Brand asset configuration](public/brand/README.md)

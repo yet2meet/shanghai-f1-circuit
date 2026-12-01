@@ -115,7 +115,7 @@ export default {
     const p = track.pts[start], n = track.nor[start], w = track.widthAt(start) + 1.2;
     this.minimap.startLine = `<line class="mm-start" x1="${p.x - n.x * w}" y1="${p.z - n.z * w}" x2="${p.x + n.x * w}" y2="${p.z + n.z * w}"/>`;
     addStarter(scene, track, start);
-    await step(0.46, tr('搭建维修区与围场', 'Building the pit lane and paddock'));
+    await step(0.46, tr('搭建维修区与围场', 'Building pit lane & paddock'));
     const entrance = buildSpectatorEntrance(scene, blossomAreas[0].row);
     const pavedAreas = areas.filter(a => a.kind === 'parking' || a.kind === 'paved');
     const atPavement = polygonIndex(pavedAreas);
@@ -134,11 +134,11 @@ export default {
     const pit = buildPit(scene, path, track, trackAt, frame, garage, map.track, paddockAccess);
     const walls = buildFootprints(scene, buildings, groundAt);
     buildLandCover(roadRoot, areas, ponds, VERGE_COLOR);
-    await step(0.61, tr('搭建看台与观众通道', 'Building grandstands and aisles'));
+    await step(0.61, tr('布置看台与步道', 'Placing grandstands & walkways'));
     const specs = standPlans(track, map.stands);
     const { stands, hitboxes } = buildStands(scene, track, specs);
     STANDS.splice(0, STANDS.length, ...stands.map(s => s.spec));
-    await step(0.73, tr('栽植樱花并搭建摩天轮', 'Planting cherry trees and building the Circuit Wheel'));
+    await step(0.73, tr('点缀樱花与摩天轮', 'Placing sakura & Circuit Wheel'));
     const footprints = [...buildings, garage, ...specs.map(spec => ({ p: spec.pad })), ...ponds];
     const builtAt = polygonIndex(footprints);
     const roadAt = indexPath(roadRuns.flatMap(({ points }) => [...points, null]), false, 12);
@@ -205,8 +205,7 @@ export default {
       'Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). References: FIA, Suzuka Circuit and Suzuka City Tourism Association.',
     ),
     guide: {
-      welcome: () => t('按 2026 日本大奖赛布局探索铃鹿。点击地图上的樱花标记可走近观赏。', 'Explore Suzuka in its 2026 Japanese Grand Prix layout. Tap a cherry blossom landmark for a closer view.'),
-      night: () => t('默认按正赛时间显示白天。切到黑夜可看樱花道和摩天轮的示意夜景。', 'Daylight follows the race start time. Switch to night for an illustrative view of the cherry avenue and Circuit Wheel.'),
+      night: () => t('默认正赛发车日光，切夜赛可看樱花与摩天轮灯光。', 'Opens in race-start daylight; switch to night for the illuminated sakura and Wheel.'),
     },
   },
 };

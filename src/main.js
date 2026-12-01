@@ -99,12 +99,12 @@ function rendererLighting({ eased, lights }) {
 /** 构建并预渲染场景，之后的切换可直接复用几何、材质和 GPU 缓冲。 */
 export async function prepareCircuit(circuit, progress, initialProfile) {
   if (prepared.has(circuit.id)) {
-    progress(1, tr('正在接入赛道画面', 'Opening circuit view'));
+    progress(1, tr('切入赛道', 'Opening circuit'));
     return prepared.get(circuit.id);
   }
   brand ??= fetch('./brand/manifest.json').then((r) => r.ok ? r.json() : null).catch(() => null);
   const [profile, assets] = await Promise.all([initialProfile || prefetchCircuit(circuit), brand]);
-  progress(0.17, tr('已读取赛道资料', 'Circuit data ready'));
+  progress(0.17, tr('读取赛道数据', 'Loading circuit data'));
   await paintOpportunity();
 
   const scene = new THREE.Scene();
@@ -132,7 +132,7 @@ export async function prepareCircuit(circuit, progress, initialProfile) {
   camera.lookAt(home.target);
   const lighting = sceneLighting(entry, Number(Boolean(profile.defaultNight)));
   fitShadow(env, home.target, camera.position.distanceTo(home.target), camera.position);
-  await step(0.85, tr('点亮灯光与材质', 'Lighting and materials'));
+  await step(0.85, tr('加载光影与材质', 'Lighting & shaders'));
   try { await renderer.compileAsync(scene, camera); } catch { /* 首帧可以同步编译 */ }
 
   renderPass.scene = scene;
@@ -146,7 +146,7 @@ export async function prepareCircuit(circuit, progress, initialProfile) {
   try { composer.render(); } finally { composer.renderToScreen = true; }
   shadowTarget = env.sun.shadow.map;
   prepared.set(circuit.id, entry);
-  progress(1, tr('场地已预备', 'Circuit prepared'));
+  progress(1, tr('已就绪', 'Ready'));
   return entry;
 }
 
@@ -377,7 +377,12 @@ export function mountCircuit(entry) {
     const up = new THREE.Vector3(0, 1, 0);
     const k = isMobile() ? 1.5 : 1;
     const viewStand = b.roofBottom ? { ...s, spec: { ...s.spec, roofBottom: b.roofBottom } } : s;
-    flyTo(underRoof(viewStand, b.center.clone().addScaledVector(b.f, 26 * k).addScaledVector(up, 15 * k), b.center), b.center, 1.1);
+    let pos = underRoof(viewStand, b.center.clone().addScaledVector(b.f, 26 * k).addScaledVector(up, 15 * k), b.center);
+    if (b.maxDist) {
+      const flat = pos.clone().sub(b.center).setY(0);
+      if (flat.length() > b.maxDist) pos = b.center.clone().add(flat.setLength(b.maxDist)).setY(pos.y);
+    }
+    flyTo(pos, b.center, 1.1);
   }
 
   // ───────────────────────── UI：列表 ─────────────────────────
@@ -394,18 +399,21 @@ export function mountCircuit(entry) {
   };
   const X_ICON = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
+  const passShort = () => (circuit.passDays === 4 ? tr('四日票', '4-day') : tr('三日票', '3-day'));
+  const passLong = () => (circuit.passDays === 4 ? tr('四日票', '4-day pass') : tr('三日票', '3-day pass'));
   const listEl = $('#listItems');
   const fromTxt = () => tr(' 起', '+');
   function renderList() {
     listEl.innerHTML = '';
     STANDS.forEach((spec) => {
       const multi = hasRange(spec);
+      const min = minPrice(spec);
       const b = document.createElement('button');
       b.className = 'item';
       b.dataset.id = spec.id;
       b.innerHTML = `<div class="${badgeCls(spec.code)}" style="background:${mainColor(spec)}">${badgeHtml(spec.code)}</div>
         <div class="item-main"><b>${L(spec, 'name')}</b><span>${L(spec, 'turns')}</span></div>
-        ${circuit.unpriced ? '' : `<div class="item-price">${fmtPrice(minPrice(spec))}<small>${multi ? tr('起 · ', 'from · ') : ''}${tr('三日票', '3-day')}</small></div>`}`;
+        ${circuit.unpriced ? '' : `<div class="item-price">${fmtPrice(min)}${min == null ? '' : `<small>${multi ? tr('起 · ', 'from · ') : ''}${passShort()}</small>`}</div>`}`;
       b.onclick = () => selectStand(spec.id);
       listEl.appendChild(b);
     });
@@ -416,7 +424,10 @@ export function mountCircuit(entry) {
   const labelsEl = $('#labels');
   labelsEl.replaceChildren();
   const labels = [];
-  const standLabel = (s) => `<em${s.spec.code.length >= 3 ? ' class="wide"' : ''} style="background:${mainColor(s.spec)}">${s.spec.code}</em><b>${L(s.spec, 'name')}</b>${circuit.unpriced ? '' : `<span>${fmtPrice(minPrice(s.spec))}${hasRange(s.spec) ? fromTxt() : ''}</span>`}`;
+  const standLabel = (s) => {
+    const min = minPrice(s.spec);
+    return `<em${s.spec.code.length >= 3 ? ' class="wide"' : ''} style="background:${mainColor(s.spec)}">${s.spec.code}</em><b>${L(s.spec, 'name')}</b>${circuit.unpriced || min == null ? '' : `<span>${fmtPrice(min)}${hasRange(s.spec) ? fromTxt() : ''}</span>`}`;
+  };
   stands.forEach((s) => {
     const el = document.createElement('div');
     el.className = 'label';
@@ -547,7 +558,7 @@ export function mountCircuit(entry) {
   function zoneRow(z) {
     const sub = z.day ? `${tr('周五', 'Fri')} ${fmtPrice(z.day.fri)} · ${tr('周六', 'Sat')} ${fmtPrice(z.day.sat)} · ${tr('周日', 'Sun')} ${fmtPrice(z.day.sun)}` : L(z, 'note') || '';
     return `<div class="zone"><i style="background:${z.color}"></i>
-      <div class="zone-main"><b>${L(z, 'name')}</b><em class="tag ok">${L(z, 'tag') || tr('官方票价', 'Official')}</em><span>${sub}</span></div>
+      <div class="zone-main"><b>${L(z, 'name')}</b><em class="tag${z.price == null ? '' : ' ok'}">${L(z, 'tag') || tr('官方票价', 'Official')}</em><span>${sub}</span></div>
       ${circuit.unpriced ? '' : `<div class="zone-price">${fmtPrice(z.price)}</div>`}</div>`;
   }
   function renderDetail() {
@@ -564,7 +575,7 @@ export function mountCircuit(entry) {
       const rows = picked.map((p) => {
         const seat = p.stand.seats[p.idx], z = p.stand.spec.zones[seat.zone];
         return `<div class="seat-row" data-act="view" data-key="${p.stand.spec.id}:${p.idx}" title="${tr('点击切换到该座位视角', 'View from this seat')}"><i style="background:${z.color}"></i>
-          <div>${seatName(p.stand, seat)}<small>${L(z, 'name')}${circuit.unpriced ? '' : ` · ${tr('三日票', '3-day pass')}`}</small></div>${circuit.unpriced ? '' : `<b>${fmtPrice(z.price)}</b>`}
+          <div>${seatName(p.stand, seat)}<small>${L(z, 'name')}${circuit.unpriced || z.price == null ? '' : ` · ${passLong()}`}</small></div>${circuit.unpriced ? '' : `<b>${fmtPrice(z.price)}</b>`}
           <button data-act="remove" data-key="${p.stand.spec.id}:${p.idx}" aria-label="${tr('移除', 'Remove')}">${X_ICON}</button></div>`;
       }).join('');
       // 票区快速定位：只列官方票区（A 看台的 A上 被铂金区分成 1 号弯一侧和 16 号弯一侧两段）
@@ -584,7 +595,7 @@ export function mountCircuit(entry) {
         </div>
         ${sections}
         <div class="sec-title" style="margin-top:14px">${tr('已标记座位', 'Marked seats')}（${picked.length}/${MAX_SEATS}）</div>
-        ${rows || `<div class="cart-empty">${tr('点击座位标记，双击直接进入座位视角', 'Tap a seat to mark it; double-tap to view from it')}</div>`}
+        ${rows || `<div class="cart-empty">${isMobile() ? tr('轻点标记，轻点两下入座', 'Tap to pin, double-tap to sit') : tr('点选标记，双击入座', 'Click to pin, double-click to sit')}</div>`}
         <p class="seat-note">${tr('排号、座号为模型内按位置的计数（从前往后数排、面向赛道从左往右数座），不是票面座号。', 'Row and seat numbers are counted by position in the model (rows front to back, seats left to right facing the track) and are not the numbers printed on tickets.')}</p>
         <div class="actions">
           <button class="btn primary" data-act="seatview" ${picked.length ? '' : 'disabled'}>${tr('座位视角', 'Seat view')}</button>
@@ -613,7 +624,7 @@ export function mountCircuit(entry) {
       <p class="d-desc">${L(spec, 'desc')}</p>
       <div class="stats${splitStats ? ' split' : ''}">${stats}</div>
       ${spec.grouped ? `<div class="sec-title">${tr('选择分区', 'Choose a section')}</div><div class="chips wide">${(s.sectionBlocks ?? s.blocks).map((b) => `<button class="chip" data-act="group-zone" data-b="${b.idx}" style="--c:${spec.zones[b.zone].color}">${L(spec.zones[b.zone], 'name')}</button>`).join('')}</div>` : ''}
-      ${circuit.unpriced ? '' : `<div class="sec-title">${tr('票价 · 三日票', 'Prices · 3-day pass')}</div>${Object.values(spec.zones).map(zoneRow).join('')}`}
+      ${circuit.unpriced ? '' : `<div class="sec-title">${tr('票价 · ', 'Prices · ')}${minPrice(spec) == null ? tr('官方渠道', 'Official channels') : passLong()}</div>${Object.values(spec.zones).map(zoneRow).join('')}`}
       <div class="actions">
         ${spec.type === 'seats'
           ? `<button class="btn primary" data-act="seats"><svg viewBox="0 0 24 24"><path d="M6 11V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4M4 13a2 2 0 0 1 4 0v2h8v-2a2 2 0 0 1 4 0v5H4zM7 18v2M17 18v2"/></svg>${tr('进入选座', 'Choose seats')}</button>`
@@ -661,10 +672,16 @@ export function mountCircuit(entry) {
     const nextHint = state.mode === 'seats' ? 'seats' : 'map';
     if (nextHint !== hintMode) { hintMode = nextHint; showHint(); }
     hintEl.textContent = state.mode === 'seats'
-      ? tr('拖动平移 · 右键旋转 · 滚轮缩放 · 点击票区或座位 · 双击进入座位视角 · Esc 返回', 'Drag to move · right-drag to rotate · scroll to zoom · click a zone or seat · double-click for seat view · Esc to go back')
+      ? (isMobile()
+        ? tr('轻点标记 · 轻点两下进入视野', 'Tap to pin · double-tap for view')
+        : tr('点选标记 · 双击进入视野 · Esc 返回', 'Click to pin · double-click for seat view · Esc to exit'))
       : circuit.hasStands
-        ? tr('拖动平移 · 右键旋转 · 滚轮缩放（贴地后继续滚动 = 前进）· 点击看台探索', 'Drag to move · right-drag to rotate · scroll to zoom (keep scrolling at ground level to walk) · click a stand')
-        : tr('拖动平移 · 右键旋转 · 滚轮缩放（贴地后继续滚动 = 前进）', 'Drag to move · right-drag to rotate · scroll to zoom (keep scrolling at ground level to walk)');
+        ? (isMobile()
+          ? tr('单指平移 · 双指缩放旋转 · 轻点看台', 'Drag to pan · pinch to zoom · tap a stand')
+          : tr('拖动平移 · 右键旋转 · 滚轮缩放 · 点击看台', 'Drag to pan · right-drag to orbit · scroll to zoom · select a stand'))
+        : (isMobile()
+          ? tr('单指平移 · 双指缩放旋转', 'Drag to pan · pinch to zoom')
+          : tr('拖动平移 · 右键旋转 · 滚轮缩放', 'Drag to pan · right-drag to orbit · scroll to zoom'));
   }
 
   // ───────────────────────── 交互流程 ─────────────────────────
@@ -717,7 +734,7 @@ export function mountCircuit(entry) {
   function renderSeatBar() {
     if (!seatNow) return;
     const seat = seatNow.s.seats[seatNow.idx], z = seatNow.s.spec.zones[seat.zone];
-    seatBar.innerHTML = `<i style="background:${z.color}"></i><div><b>${seatName(seatNow.s, seat)}</b><small>${circuit.unpriced ? tr('模型示意', 'Schematic model') : `${tr('三日票', '3-day pass')} ${fmtPrice(z.price)}`}</small></div><button>${tr('退出', 'Exit')}</button>`;
+    seatBar.innerHTML = `<i style="background:${z.color}"></i><div><b>${seatName(seatNow.s, seat)}</b><small>${circuit.unpriced || z.price == null ? (z.price == null && !circuit.unpriced ? fmtPrice(null) : tr('模型示意', 'Schematic model')) : `${passLong()} ${fmtPrice(z.price)}`}</small></div><button>${tr('退出', 'Exit')}</button>`;
   }
   seatBar.addEventListener('click', (e) => { if (e.target.closest('button')) enterSeats(); });
   function seatView(s, idx) {
@@ -728,7 +745,7 @@ export function mountCircuit(entry) {
     flyTo(eye, eye.clone().addScaledVector(dir, SEAT_LOOK), 1.4);
     enterSeatCam(eye);
     seatNow = { s, idx }; renderSeatBar();
-    toast(isMobile() ? tr('座位视角 · 拖动环顾 · ± 望远', 'Seat view · drag to look around · ± to zoom') : tr('座位视角 · 拖动环顾 · 滚轮望远', 'Seat view · drag to look around · scroll to zoom'));
+    toast(isMobile() ? tr('拖动环顾 · ± 变焦', 'Drag to look · ± to zoom') : tr('拖动环顾 · 滚轮变焦', 'Drag to look · scroll to zoom'));
   }
 
   // ───────────────────────── 指针拾取 ─────────────────────────
@@ -770,7 +787,7 @@ export function mountCircuit(entry) {
       }
       if (i >= 0) {
         const seat = s.seats[i], z = s.spec.zones[seat.zone];
-        tooltip.innerHTML = `<b>${seatName(s, seat)}</b><small>${state.selected.has(s.spec.id + ':' + i) ? tr('已标记 · 再次点击取消', 'Marked · click again to unmark') : circuit.unpriced ? L(z, 'name') : `${L(z, 'name')} · ${tr('三日票', '3-day')} ${fmtPrice(z.price)}`}</small>`;
+        tooltip.innerHTML = `<b>${seatName(s, seat)}</b><small>${state.selected.has(s.spec.id + ':' + i) ? tr('已标记 · 再次点击取消', 'Marked · click again to unmark') : circuit.unpriced ? L(z, 'name') : z.price == null ? `${L(z, 'name')} · ${fmtPrice(null)}` : `${L(z, 'name')} · ${passShort()} ${fmtPrice(z.price)}`}</small>`;
         tooltip.style.transform = `translate(${Math.min(x + 16, innerWidth - 240)}px,${y + 18}px)`;
         tooltip.classList.add('on');
         canvas.style.cursor = 'pointer';
@@ -808,7 +825,7 @@ export function mountCircuit(entry) {
     seg.classList.toggle('night', on);
     seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.mode === 'night') === on));
     document.documentElement.dataset.theme = on ? 'dark' : 'light';
-    if (!silent) toast(on ? tr('黑夜模式 · 赛道灯光自动开启', 'Night mode · circuit lights on') : tr('白天模式', 'Day mode'));
+    if (!silent) toast(on ? tr('夜赛 · 灯光开启', 'Night · lights on') : tr('日间', 'Day'));
   }
   seg.addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -929,12 +946,12 @@ export function mountCircuit(entry) {
       if (btn.classList.contains('busy')) return;
       const next = !sat.on;
       btn.setAttribute('aria-pressed', next);
-      if (next) { btn.classList.add('busy'); toast(tr('正在加载卫星影像…', 'Loading satellite imagery…')); }
+      if (next) { btn.classList.add('busy'); toast(tr('正在加载卫星影像…', 'Loading satellite…')); }
       await sat.set(next, (p) => { if (!signal.aborted) btn.style.setProperty('--p', p); });
       if (signal.aborted) return;
       btn.classList.remove('busy');
       credit.textContent = next ? tr('影像 © ', 'Imagery © ') + SAT_CREDIT : '';
-      if (next) toast(tr('卫星图已开启 · 与赛道、建筑按同一坐标对齐', 'Satellite on · aligned to the same coordinates as the track and buildings'));
+      if (next) toast(tr('已开启实景卫星', 'Satellite on'));
       limitsDirty = true;
     }, { signal });
     onLang(() => { if (sat.on) credit.textContent = tr('影像 © ', 'Imagery © ') + SAT_CREDIT; }, { signal });
@@ -948,7 +965,7 @@ export function mountCircuit(entry) {
     });
     const svg = $('#minimap svg'); if (svg) svg.setAttribute('aria-label', tr('赛道小地图', 'Track map'));
     $('#minimap').querySelectorAll('.mm-stand').forEach((g) => { const ti = g.querySelector('title'); if (ti) ti.textContent = L(standById[g.dataset.id].spec, 'name'); });
-    toast(tr('已切换为中文', 'Switched to English'));
+    toast(tr('已切换为中文', 'English'));
   }, { signal });
 
   /** 切换赛道的第一段：退出选座，镜头升到高空（与启动页“从高空俯冲下来”的镜头方向相反），地球随后盖上来 */

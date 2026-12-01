@@ -54,17 +54,17 @@ export default {
 
   /** 搭建场景。step(进度, 文字) 让出主线程并更新启动页文字 */
   async build(scene, { renderer, step, brand, tr }) {
-    await step(0.3, tr('铺设赛道', 'Laying the track'));
+    await step(0.3, tr('铺设上赛赛道', 'Laying Shanghai circuit'));
     const track = buildTrack(scene, { points: OSM_TRACK, pit: OSM_PIT, hw: 7.5, runoff: true, ads: ADS });
-    await step(0.45, tr('搭建看台与座位', 'Building grandstands and seats'));
+    await step(0.45, tr('布置看台与座席', 'Placing grandstands & seats'));
     const { stands, hitboxes } = buildStands(scene, track);
-    await step(0.6, tr('搭建维修区与围场', 'Building the pit lane and paddock'));
+    await step(0.6, tr('搭建维修区与围场', 'Building pit lane & paddock'));
     const pitb = buildPitBuilding(scene, brand, { P: OSM_STANDS.P[0], trackPoints: TRACK_POINTS });
     buildVenue(scene, track, pitb);
-    await step(0.68, tr('加载周边道路、水系与建筑', 'Loading roads, water and buildings'));
+    await step(0.68, tr('加载周边道路与建筑', 'Loading roads & buildings'));
     buildOSM(scene, { OSM_BUILDINGS, OSM_AREAS, OSM_LINES }, { venueZone });
     const karting = buildKarting(scene);
-    await step(0.72, tr('种植草木与周边环境', 'Planting trees and surroundings'));
+    await step(0.72, tr('布置园林环境', 'Placing parkland'));
     // 白天的太阳：按正赛发车时刻（3 月中旬 15:00，北纬 31.3°）算出的真实方位 —— 高度角约 37°、方位角约 240°（西南偏西）
     const env = buildEnvironment(scene, track, stands, renderer, { center: this.center, trueNorth: TRUE_NORTH, sun: { az: 240, el: 37 } });
     const cars = buildCars(scene, track);
@@ -110,8 +110,7 @@ export default {
       'Prices: official 2026 F1 Heineken Chinese Grand Prix price list (Juss Sports). Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL). Satellite imagery (optional) © Esri, Maxar, Earthstar Geographics. 3D rendering: three.js.'),
     // 新手引导里与本赛道相关的文字
     guide: {
-      welcome: () => t('赛道、看台与建筑均按真实测绘数据还原。花 20 秒了解几个基本操作。', 'The track, grandstands and buildings are rebuilt from real survey data. Here are the basics in 20 seconds.'),
-      night: () => t('切换到黑夜，赛道照明、看台和建筑的灯光会自动亮起。', 'Switch to night and the circuit floodlights, stands and buildings light up.'),
+      night: () => t('切至夜赛后，赛道、看台与周边建筑灯光将点亮。', 'Switch to night to illuminate the track, grandstands and skyline.'),
     },
   },
 };

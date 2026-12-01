@@ -12,11 +12,11 @@ export const isEn = () => lang === 'en';
 
 // 页面静态文字（index.html 中 data-i18n / data-i18n-title / data-i18n-aria）
 const DICT = {
-  day: ['白天', 'Day'],
-  night: ['黑夜', 'Night'],
-  dayNight: ['昼夜模式', 'Day / night'],
+  day: ['日间', 'Day'],
+  night: ['夜赛', 'Night'],
+  dayNight: ['日夜切换', 'Day / night'],
   pillList: ['看台与票价', 'Stands & prices'],
-  pillInfo: ['赛道信息', 'Circuit info'],
+  pillInfo: ['赛道档案', 'Circuit info'],
   pillSat: ['卫星图', 'Satellite'],
   listTitle: ['看台与票价', 'Grandstands & Prices'],
   zoomOut: ['缩小', 'Zoom out'],
@@ -24,7 +24,7 @@ const DICT = {
   home: ['全景', 'Overview'],
   homeTitle: ['回到全景', 'Back to overview'],
   osm: ['© OpenStreetMap 贡献者', '© OpenStreetMap contributors'],
-  splashStep: ['正在准备', 'Preparing'],
+  splashStep: ['正在备场', 'Preparing'],
   loadingProgress: ['加载进度', 'Loading progress'],
   langLabel: ['语言', 'Language'],
   switchCircuit: ['切换赛道', 'Switch circuit'],

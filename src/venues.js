@@ -2,7 +2,7 @@
 // 赛历每年会有调整，增删分站直接改这个列表即可。
 // id：本站已经做好三维模型的赛道（与 src/circuits/index.js 的 id 对应），启动页的地球会停在当前选中的那一站。
 export const GP_VENUES = [
-  { city: '墨尔本', gp: '澳大利亚大奖赛', cityEn: 'Melbourne', gpEn: 'Australian Grand Prix', lat: -37.85, lon: 144.97 },
+  { city: '墨尔本', gp: '澳大利亚大奖赛', cityEn: 'Melbourne', gpEn: 'Australian Grand Prix', lat: -37.85, lon: 144.97, id: 'au' },
   { city: '上海', gp: '中国大奖赛', cityEn: 'Shanghai', gpEn: 'Chinese Grand Prix', lat: 31.34, lon: 121.22, id: 'sh' },
   { city: '铃鹿', gp: '日本大奖赛', cityEn: 'Suzuka', gpEn: 'Japanese Grand Prix', lat: 34.84, lon: 136.54, id: 'jp' },
   { city: '萨基尔', gp: '巴林大奖赛', cityEn: 'Sakhir', gpEn: 'Bahrain Grand Prix', lat: 26.03, lon: 50.51 },

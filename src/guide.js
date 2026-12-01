@@ -6,7 +6,6 @@ const KEY = 'sic-guide-v5'; // 新增“切换赛道”并按赛道定制后升�
 let info = null; // 当前赛道档案的 info
 
 const ICON_HELP = '<svg viewBox="0 0 24 24"><path d="M9.2 9.2a3 3 0 0 1 5.6 1.4c0 2-2.8 2.4-2.8 4.2"/><circle cx="12" cy="18" r=".9" fill="currentColor" stroke="none"/></svg>';
-const ICON_FLAG = '<svg viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2.2 4.5L16 13H5"/></svg>';
 const ICON_MOVE = '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>';
 const ICON_SEAT = '<svg viewBox="0 0 24 24"><path d="M6 11V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4M4 13a2 2 0 0 1 4 0v2h8v-2a2 2 0 0 1 4 0v5H4zM7 18v2M17 18v2"/></svg>';
 
@@ -14,32 +13,32 @@ const mobile = () => innerWidth <= 860;
 // 步骤按当前赛道定制：没有看台的赛道不讲“看台与票价”“选座”，弯道数、夜间说明随赛道变化
 const switchNames = () => CIRCUITS.map((c) => L(c, 'name')).join(t('、', ', '));
 const buildSteps = () => [
-  { icon: ICON_FLAG, title: () => t(`欢迎来到${circuit.name}`, `Welcome to ${circuit.nameEn}`),
-    body: () => info.guide.welcome() },
   { target: '#brand', title: () => t('切换赛道', 'Switch circuit'),
-    body: () => t(`点这里可以在不同赛道之间切换（现有：${switchNames()}）。每次打开会回到你上次退出时看的赛道，第一次来默认是上海。`, `Tap here to switch between circuits (available: ${switchNames()}). Next time you open the site you will land on the circuit you last left; first-time visitors start in Shanghai.`) },
-  { icon: ICON_MOVE, title: () => t('自由查看', 'Look around'),
+    body: () => t(`点此切换各站赛道（${switchNames()}），下次自动回到上次一站。`, `Switch circuits (${switchNames()}); your last visit is remembered.`) },
+  { icon: ICON_MOVE, title: () => t('视角与漫游', 'View & walk'),
     body: () => (mobile()
-      ? t('单指拖动移动，双指捏合缩放，双指拖动旋转视角。一直放大到地面后继续放大，就能向前走，可以站在任何位置观察。', 'Drag with one finger to move, pinch to zoom, drag with two fingers to rotate. Keep zooming in at ground level to walk forward and look from anywhere.')
-      : t('按住左键拖动移动，右键拖动旋转视角，滚轮朝鼠标所指处缩放。一直放大到地面后继续滚动，就能向前走，可以站在任何位置观察。', 'Left-drag to move, right-drag to rotate, scroll to zoom towards the pointer. Keep scrolling at ground level to walk forward and look from anywhere.')) },
+      ? t('单指平移，双指缩放旋转；贴地继续放大可步行查看。', 'One finger to pan, two to zoom and orbit; keep zooming at ground level to walk.')
+      : t('左键平移，右键旋转，滚轮缩放；贴地继续前滚可步行查看。', 'Left-drag to pan, right-drag to orbit, scroll to zoom; keep scrolling at ground level to walk.')) },
   ...(circuit.hasStands ? [{ target: '#pillList', title: () => circuit.unpriced ? t('看台与座位', 'Grandstands & seats') : t('看台与票价', 'Grandstands & prices'),
     body: () => circuit.unpriced
-      ? t('点这里查看已建的示意看台；票价和官方细分票区尚未收录。', 'Open the list of schematic grandstands; prices and official ticket subdivisions are not recorded.')
-      : t('点这里展开看台列表，查看每个看台的位置和官方票价。点击任一看台，镜头会飞到那里，并显示看台详情。', 'Tap here to open the list of grandstands with their locations and official prices. Pick one to fly there and see its details.') }] : []),
-  { target: '#pillInfo', title: () => t('赛道信息', 'Circuit info'),
-    body: () => t('赛道长度、弯道与参考基准等基本信息及模型说明都在这里。', 'Track length, corners, reference edition and model notes are all here.') },
-  ...(circuit.hasSeats ? [{ title: () => t('选座与座位视角', 'Seats & seat view'), icon: ICON_SEAT,
-    body: () => t('在看台详情里点「进入选座」，再点选座位；双击座位或点「座位视角」，就能坐在这个座位上看赛道。', 'In a stand’s details, choose "Choose seats" and pick a seat. Double-click it or press "Seat view" to see the track from that seat.') }] : []),
+      ? t('查看看台位置；该站为官网动态定价。', 'Browse stand locations; this event uses dynamic pricing.')
+      : t('查看看台位置与票价，选中后镜头直达。', 'Browse stands and reference prices; select one to fly in.') }] : []),
+  { target: '#pillInfo', title: () => t('赛道档案', 'Circuit info'),
+    body: () => t('赛道参数、参考年份与建模说明。', 'Track facts, reference edition and modelling notes.') },
+  ...(circuit.hasSeats ? [{ title: () => t('座位视角', 'Seat view'), icon: ICON_SEAT,
+    body: () => (mobile()
+      ? t('进入选座后，轻点两下座椅即可切换第一人称视野。', 'Inside seat selection, double-tap any seat for a first-person view.')
+      : t('进入选座后，双击座椅即可切换第一人称视野。', 'Inside seat selection, double-click any seat for a first-person view.')) }] : []),
   { target: '#minimap', title: () => t('赛道小地图', 'Track map'),
-    body: () => t(`小地图标出了 ${circuit.turns} 个弯道和各看台的位置，点击看台圆点也能直接跳转。`, `The map shows all ${circuit.turns} turns and every stand — click a stand’s dot to jump there.`) },
-  { target: '#pillSat', title: () => t('卫星图', 'Satellite view'),
-    body: () => t('切换到卫星影像查看赛道和场馆位置，再点一下切回模型底图。', 'Switch to satellite imagery to see where the track and venue features sit. Tap again to return to the model ground.') },
-  { target: '#themeSeg', title: () => t('白天 / 黑夜', 'Day / night'),
+    body: () => t(`标有 ${circuit.turns} 个弯角与看台，点圆点可直达。`, `All ${circuit.turns} corners and stands — tap a dot to jump there.`) },
+  { target: '#pillSat', title: () => t('卫星图', 'Satellite'),
+    body: () => t('在三维底图与实景航拍间切换。', 'Toggle between the 3D terrain and real satellite imagery.') },
+  { target: '#themeSeg', title: () => t('日间 / 夜赛', 'Day / night'),
     body: () => info.guide.night() },
   { target: '#langSeg', title: () => t('中文 / English', 'English / 中文'),
-    body: () => t('随时切换界面语言。', 'Switch the interface language at any time.') },
+    body: () => t('切换界面语言。', 'Switch interface language.') },
   { target: '.dock', title: () => t('回到全景', 'Back to overview'),
-    body: () => t('看迷路了？随时点「全景」回到俯瞰视角。现在开始探索吧。', 'Lost? Press "Overview" to return to the bird’s-eye view. Enjoy exploring.') },
+    body: () => t('随时回到俯瞰全景。', 'Return to the aerial overview anytime.') },
 ];
 let STEPS = [];
 

@@ -124,7 +124,7 @@ export default {
     if (GROVE) buildSupertrees(scene, GROVE); // 滨海湾花园的超级树（位置示意，树丛轮廓取自 OSM）
     if (MERLION) buildMerlion(scene, MERLION); // 鱼尾狮（高 8.6 m）：位置取自 OSM Merlion Fountain
     if (FLYER) buildFlyer(scene, FLYER); // 新加坡摩天轮：轮径 150 m、总高 165 m、28 个轿厢（官网 / Wikipedia）
-    await step(0.72, tr('点亮城市与赛道', 'Lighting the city and the track'));
+    await step(0.72, tr('点亮滨海湾夜景', 'Lighting Marina Bay'));
     // 白天的太阳：2026-10-09（周五）当地 16:30、北纬 1.3° 算出的方位 —— 高度角约 35°、方位角约 261°（偏西）；
     // 夜间在现有路面上做连续补光，并单独控制滨水地标灯光。
     const { stands, hitboxes } = buildSGStands(scene, track, {
@@ -159,7 +159,7 @@ export default {
       [t('2026 年正赛', '2026 race'), t('10 月 11 日 · 当地 20:00 发车', 'Oct 11 · 20:00 local start')],
       [t('最高时速', 'Top speed'), t('约 325 km/h（6–7 号弯之间）', '≈ 325 km/h (Turns 6–7)')],
       [t('比赛圈速纪录', 'Race lap record'), t('1:33.808（汉密尔顿，2025）', '1:33.808 (Hamilton, 2025)')],
-      [t('有名字的弯', 'Named corners'), t('1 号 Sheares · 7 号 Memorial', 'T1 Sheares · T7 Memorial')],
+      [t('经典弯角', 'Signature corners'), t('1 号 Sheares · 7 号 Memorial', 'T1 Sheares · T7 Memorial')],
     ],
     notes: () => [
       t('赛道主要由滨海湾一带的城市道路围合而成，逆时针行驶；1 号弯是起终点直道尽头的 90° 左弯，13 号弯是赛道上最紧的左发卡。', 'The circuit is laid out on city streets around Marina Bay and runs anti-clockwise. Turn 1 is a 90° left at the end of the pit straight; Turn 13 is the tightest left-hand hairpin on the lap.'),
@@ -177,8 +177,7 @@ export default {
       '赛道中心线：<a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener">bacinger/f1-circuits</a>（MIT）。赛道资料与看台、标价：新加坡大奖赛官网（singaporegp.sg，含 Circuit Park Map）、Formula 1 官网。地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者（ODbL）。卫星影像（可选）© Esri, Maxar, Earthstar Geographics。三维渲染：three.js。',
       'Track centreline: <a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener">bacinger/f1-circuits</a> (MIT). Circuit facts, grandstands and prices: Singapore Grand Prix website (singaporegp.sg, incl. Circuit Park Map) and formula1.com. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL). Satellite imagery (optional) © Esri, Maxar, Earthstar Geographics. 3D rendering: three.js.'),
     guide: {
-      welcome: () => t('赛道与周边建筑按真实测绘数据还原。花 20 秒了解几个基本操作。', 'The track and the surrounding buildings are rebuilt from real survey data. Here are the basics in 20 seconds.'),
-      night: () => t('滨海湾是夜间比赛的赛道（2026 年正赛当地时间 20:00 发车），默认就是夜景。切到白天，可以看清赛道与周边环境。', 'Marina Bay is a night race (the 2026 race starts at 20:00 local time), so the view opens at night. Switch to day to see the track and its surroundings clearly.'),
+      night: () => t('默认夜赛夜景（20:00 发车），可切日间查看周边。', 'Opens at night for the 20:00 race start; switch to day to inspect the surroundings.'),
     },
   },
 };

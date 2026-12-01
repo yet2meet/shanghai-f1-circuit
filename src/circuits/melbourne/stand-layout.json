@@ -1,0 +1,1006 @@
+[
+  {
+    "code": "PIA",
+    "type": "seats",
+    "side": "outside",
+    "covered": true,
+    "partialRoof": true,
+    "bench": false,
+    "gate": "Gate 1 · Canterbury Road",
+    "gateZh": "1 号门 · Canterbury Road",
+    "front": [
+      28.4,
+      -9.6
+    ],
+    "target": [
+      44,
+      6
+    ],
+    "size": [
+      76,
+      14
+    ],
+    "seatingEye": [
+      55,
+      8.2,
+      -17
+    ],
+    "polygon": [
+      [
+        55.27,
+        -36.47
+      ],
+      [
+        1.53,
+        17.27
+      ],
+      [
+        -8.37,
+        7.37
+      ],
+      [
+        45.37,
+        -46.37
+      ]
+    ]
+  },
+  {
+    "code": "FAN",
+    "type": "seats",
+    "side": "outside",
+    "covered": true,
+    "partialRoof": true,
+    "bench": false,
+    "gate": "Gate 1 · Canterbury Road",
+    "gateZh": "1 号门 · Canterbury Road",
+    "front": [
+      134.4,
+      -117.6
+    ],
+    "target": [
+      150,
+      -102
+    ],
+    "size": [
+      156,
+      14
+    ],
+    "seatingEye": [
+      155,
+      8.2,
+      97
+    ],
+    "blockMaxDist": {
+      "std": 30,
+      "prem": 36
+    },
+    "polygon": [
+      [
+        189.55,
+        -172.75
+      ],
+      [
+        79.25,
+        -62.45
+      ],
+      [
+        69.35,
+        -72.35
+      ],
+      [
+        179.65,
+        -182.65
+      ]
+    ]
+  },
+  {
+    "code": "JON",
+    "type": "seats",
+    "side": "outside",
+    "covered": false,
+    "partialRoof": false,
+    "bench": false,
+    "gate": "Gate 1 · Canterbury Road",
+    "gateZh": "1 号门 · Canterbury Road",
+    "front": [
+      -165,
+      182
+    ],
+    "target": [
+      -148,
+      199
+    ],
+    "size": [
+      84,
+      14
+    ],
+    "polygon": [
+      [
+        -135.3,
+        152.3
+      ],
+      [
+        -194.7,
+        211.7
+      ],
+      [
+        -204.6,
+        201.8
+      ],
+      [
+        -145.2,
+        142.4
+      ]
+    ]
+  },
+  {
+    "code": "BRA",
+    "type": "seats",
+    "side": "inside",
+    "covered": false,
+    "partialRoof": false,
+    "bench": false,
+    "gate": "Gate 1 · Canterbury Road",
+    "gateZh": "1 号门 · Canterbury Road",
+    "arc": [
+      [
+        -136,
+        217
+      ],
+      [
+        -145,
+        236
+      ],
+      [
+        -142,
+        258
+      ],
+      [
+        -133,
+        280
+      ],
+      [
+        -128,
+        306
+      ]
+    ],
+    "depth": 14,
+    "target": [
+      -168,
+      255
+    ],
+    "polygon": [
+      [
+        -136,
+        217
+      ],
+      [
+        -145,
+        236
+      ],
+      [
+        -142,
+        258
+      ],
+      [
+        -133,
+        280
+      ],
+      [
+        -128,
+        306
+      ],
+      [
+        -114.25,
+        303.36
+      ],
+      [
+        -119.56,
+        276.08
+      ],
+      [
+        -128.49,
+        254.32
+      ],
+      [
+        -131.15,
+        238.03
+      ],
+      [
+        -123.35,
+        222.99
+      ]
+    ]
+  },
+  {
+    "code": "HIL",
+    "type": "seats",
+    "side": "outside",
+    "covered": false,
+    "partialRoof": false,
+    "bench": false,
+    "gate": "Gate 3 · Albert Road",
+    "gateZh": "3 号门 · Albert Road",
+    "arc": [
+      [
+        -538,
+        829
+      ],
+      [
+        -535,
+        845
+      ],
+      [
+        -523,
+        862
+      ],
+      [
+        -503,
+        871
+      ]
+    ],
+    "depth": 11,
+    "target": [
+      -511,
+      837
+    ],
+    "polygon": [
+      [
+        -538,
+        829
+      ],
+      [
+        -535,
+        845
+      ],
+      [
+        -523,
+        862
+      ],
+      [
+        -503,
+        871
+      ],
+      [
+        -507.51,
+        881.03
+      ],
+      [
+        -529.94,
+        870.54
+      ],
+      [
+        -545.01,
+        849.55
+      ],
+      [
+        -548.81,
+        831.03
+      ]
+    ]
+  },
+  {
+    "code": "RIC",
+    "type": "seats",
+    "side": "inside",
+    "covered": true,
+    "partialRoof": true,
+    "bench": false,
+    "gate": "Gate 2 · Canterbury Road",
+    "gateZh": "2 号门 · Canterbury Road",
+    "front": [
+      -460,
+      826
+    ],
+    "target": [
+      -466,
+      853
+    ],
+    "size": [
+      64,
+      12
+    ],
+    "seatingEye": [
+      -460,
+      7.8,
+      -870
+    ],
+    "polygon": [
+      [
+        -428.76,
+        832.94
+      ],
+      [
+        -491.24,
+        819.06
+      ],
+      [
+        -488.64,
+        807.35
+      ],
+      [
+        -426.16,
+        821.23
+      ]
+    ]
+  },
+  {
+    "code": "AMX",
+    "type": "seats",
+    "side": "outside",
+    "covered": false,
+    "partialRoof": false,
+    "bench": false,
+    "gate": "Gate 3 · Albert Road",
+    "gateZh": "3 号门 · Albert Road",
+    "front": [
+      -410,
+      902
+    ],
+    "target": [
+      -383,
+      874
+    ],
+    "size": [
+      42,
+      5.5
+    ],
+    "polygon": [
+      [
+        -425.12,
+        887.42
+      ],
+      [
+        -394.88,
+        916.58
+      ],
+      [
+        -398.7,
+        920.54
+      ],
+      [
+        -428.94,
+        891.38
+      ]
+    ]
+  },
+  {
+    "code": "STE",
+    "type": "seats",
+    "side": "outside",
+    "covered": false,
+    "partialRoof": false,
+    "bench": false,
+    "gate": "Gate 3 · Albert Road",
+    "gateZh": "3 号门 · Albert Road",
+    "front": [
+      -379,
+      1126
+    ],
+    "target": [
+      -364,
+      1109
+    ],
+    "size": [
+      48,
+      14
+    ],
+    "polygon": [
+      [
+        -397,
+        1110.12
+      ],
+      [
+        -361,
+        1141.88
+      ],
+      [
+        -370.26,
+        1152.38
+      ],
+      [
+        -406.26,
+        1120.62
+      ]
+    ]
+  },
+  {
+    "code": "BUT",
+    "type": "seats",
+    "side": "outside",
+    "covered": true,
+    "partialRoof": true,
+    "bench": false,
+    "gate": "Gate 5 · Albert Road",
+    "gateZh": "5 号门 · Albert Road",
+    "arc": [
+      [
+        148,
+        1264
+      ],
+      [
+        176,
+        1257
+      ],
+      [
+        205,
+        1245
+      ],
+      [
+        232,
+        1230
+      ],
+      [
+        255,
+        1214
+      ]
+    ],
+    "depth": 12,
+    "target": [
+      196,
+      1222
+    ],
+    "polygon": [
+      [
+        148,
+        1264
+      ],
+      [
+        176,
+        1257
+      ],
+      [
+        205,
+        1245
+      ],
+      [
+        232,
+        1230
+      ],
+      [
+        255,
+        1214
+      ],
+      [
+        261.85,
+        1223.85
+      ],
+      [
+        238.32,
+        1240.2
+      ],
+      [
+        210.21,
+        1255.81
+      ],
+      [
+        179.79,
+        1268.38
+      ],
+      [
+        150.91,
+        1275.64
+      ]
+    ]
+  },
+  {
+    "code": "CLA",
+    "type": "seats",
+    "side": "outside",
+    "covered": true,
+    "partialRoof": true,
+    "bench": false,
+    "gate": "Gate 8 · Queens Road / Gate 5 · Albert Road",
+    "gateZh": "8 号门 · Queens Road / 5 号门 · Albert Road",
+    "arc": [
+      [
+        255,
+        505
+      ],
+      [
+        260,
+        474
+      ],
+      [
+        268,
+        444
+      ],
+      [
+        278,
+        415
+      ]
+    ],
+    "depth": 12,
+    "target": [
+      244,
+      456
+    ],
+    "polygon": [
+      [
+        255,
+        505
+      ],
+      [
+        260,
+        474
+      ],
+      [
+        268,
+        444
+      ],
+      [
+        278,
+        415
+      ],
+      [
+        289.34,
+        418.91
+      ],
+      [
+        279.48,
+        447.5
+      ],
+      [
+        271.74,
+        476.5
+      ],
+      [
+        266.85,
+        506.91
+      ]
+    ]
+  },
+  {
+    "code": "WAI",
+    "type": "seats",
+    "side": "outside",
+    "covered": false,
+    "partialRoof": false,
+    "bench": false,
+    "gate": "Gate 8 · Queens Road",
+    "gateZh": "8 号门 · Queens Road",
+    "front": [
+      545,
+      200
+    ],
+    "target": [
+      545,
+      179
+    ],
+    "size": [
+      92,
+      14
+    ],
+    "polygon": [
+      [
+        499,
+        200
+      ],
+      [
+        591,
+        200
+      ],
+      [
+        591,
+        214
+      ],
+      [
+        499,
+        214
+      ]
+    ]
+  },
+  {
+    "code": "VET",
+    "type": "seats",
+    "side": "outside",
+    "covered": false,
+    "partialRoof": false,
+    "bench": false,
+    "gate": "Gate 9 · Queens Road",
+    "gateZh": "9 号门 · Queens Road",
+    "front": [
+      939,
+      -310
+    ],
+    "target": [
+      916,
+      -316
+    ],
+    "size": [
+      66,
+      12
+    ],
+    "polygon": [
+      [
+        930.67,
+        -278.07
+      ],
+      [
+        947.33,
+        -341.93
+      ],
+      [
+        958.94,
+        -338.9
+      ],
+      [
+        942.28,
+        -275.04
+      ]
+    ]
+  },
+  {
+    "code": "WEB",
+    "type": "seats",
+    "side": "inside",
+    "covered": false,
+    "partialRoof": false,
+    "bench": false,
+    "gate": "Gate 9 / Gate 10 · Queens Road",
+    "gateZh": "9 / 10 号门 · Queens Road",
+    "arc": [
+      [
+        906,
+        -356
+      ],
+      [
+        908,
+        -369
+      ],
+      [
+        900,
+        -376
+      ],
+      [
+        886,
+        -381
+      ]
+    ],
+    "depth": 8.5,
+    "target": [
+      926,
+      -384
+    ],
+    "polygon": [
+      [
+        906,
+        -356
+      ],
+      [
+        908,
+        -369
+      ],
+      [
+        900,
+        -376
+      ],
+      [
+        886,
+        -381
+      ],
+      [
+        883.14,
+        -373
+      ],
+      [
+        895.93,
+        -368.54
+      ],
+      [
+        899.86,
+        -366.56
+      ],
+      [
+        897.6,
+        -357.29
+      ]
+    ]
+  },
+  {
+    "code": "LAU",
+    "type": "seats",
+    "side": "outside",
+    "covered": false,
+    "partialRoof": false,
+    "bench": false,
+    "gate": "Gate 10 · Queens Road",
+    "gateZh": "10 号门 · Queens Road",
+    "arc": [
+      [
+        714,
+        -491
+      ],
+      [
+        692,
+        -492
+      ],
+      [
+        669,
+        -486
+      ],
+      [
+        649,
+        -474
+      ]
+    ],
+    "depth": 12,
+    "target": [
+      684,
+      -464
+    ],
+    "polygon": [
+      [
+        714,
+        -491
+      ],
+      [
+        692,
+        -492
+      ],
+      [
+        669,
+        -486
+      ],
+      [
+        649,
+        -474
+      ],
+      [
+        642.83,
+        -484.29
+      ],
+      [
+        664.37,
+        -497.07
+      ],
+      [
+        690.67,
+        -503.93
+      ],
+      [
+        714.54,
+        -502.99
+      ]
+    ]
+  },
+  {
+    "code": "SCH",
+    "type": "seats",
+    "side": "outside",
+    "covered": true,
+    "partialRoof": true,
+    "bench": false,
+    "gate": "Gate 10 · Queens Road",
+    "gateZh": "10 号门 · Queens Road",
+    "front": [
+      514,
+      -316
+    ],
+    "target": [
+      496,
+      -300
+    ],
+    "size": [
+      62,
+      14
+    ],
+    "polygon": [
+      [
+        534.6,
+        -292.83
+      ],
+      [
+        493.4,
+        -339.17
+      ],
+      [
+        503.86,
+        -348.47
+      ],
+      [
+        545.06,
+        -302.13
+      ]
+    ]
+  },
+  {
+    "code": "PRO",
+    "type": "seats",
+    "side": "outside",
+    "covered": true,
+    "partialRoof": true,
+    "bench": false,
+    "gate": "Gate 10 · Queens Road",
+    "gateZh": "10 号门 · Queens Road",
+    "arc": [
+      [
+        474,
+        -365
+      ],
+      [
+        451,
+        -378
+      ],
+      [
+        424,
+        -382
+      ],
+      [
+        398,
+        -375
+      ],
+      [
+        379,
+        -362
+      ]
+    ],
+    "depth": 14,
+    "target": [
+      426,
+      -352
+    ],
+    "polygon": [
+      [
+        474,
+        -365
+      ],
+      [
+        451,
+        -378
+      ],
+      [
+        424,
+        -382
+      ],
+      [
+        398,
+        -375
+      ],
+      [
+        379,
+        -362
+      ],
+      [
+        371.09,
+        -373.55
+      ],
+      [
+        392.31,
+        -387.79
+      ],
+      [
+        423.21,
+        -395.98
+      ],
+      [
+        455.51,
+        -391.25
+      ],
+      [
+        480.89,
+        -377.19
+      ]
+    ]
+  },
+  {
+    "code": "SEN",
+    "type": "seats",
+    "side": "outside",
+    "covered": true,
+    "partialRoof": true,
+    "bench": false,
+    "gate": "Gate 10 · Queens Road / Gate 1 · Canterbury Road",
+    "gateZh": "10 号门 · Queens Road / 1 号门 · Canterbury Road",
+    "front": [
+      282.4,
+      -267.6
+    ],
+    "target": [
+      298,
+      -252
+    ],
+    "size": [
+      142,
+      14
+    ],
+    "polygon": [
+      [
+        332.6,
+        -317.8
+      ],
+      [
+        232.2,
+        -217.4
+      ],
+      [
+        222.3,
+        -227.3
+      ],
+      [
+        322.7,
+        -327.7
+      ]
+    ]
+  },
+  {
+    "code": "PAD",
+    "type": "hospitality",
+    "side": "inside",
+    "covered": true,
+    "partialRoof": false,
+    "bench": false,
+    "gate": "Gate 1 · Canterbury Road",
+    "gateZh": "1 号门 · Canterbury Road",
+    "aboveGarage": true,
+    "baseY": 5.5,
+    "height": 5,
+    "target": [
+      152,
+      -104
+    ],
+    "polygon": [
+      [
+        244.91,
+        -172.82
+      ],
+      [
+        270.01,
+        -148.17
+      ],
+      [
+        100.51,
+        24.4
+      ],
+      [
+        75.41,
+        -0.26
+      ]
+    ],
+    "overviewEye": [
+      45,
+      72,
+      200
+    ]
+  },
+  {
+    "code": "GA",
+    "type": "grass",
+    "side": "outside",
+    "covered": false,
+    "partialRoof": false,
+    "bench": false,
+    "gate": "All Gates (1, 2, 3, 5, 8, 9, 10)",
+    "gateZh": "各观众门均可入场（1、2、3、5、8、9、10 号门）",
+    "front": [
+      356,
+      886
+    ],
+    "target": [
+      328,
+      886
+    ],
+    "size": [
+      58,
+      22
+    ],
+    "polygon": [
+      [
+        356,
+        915
+      ],
+      [
+        356,
+        857
+      ],
+      [
+        378,
+        857
+      ],
+      [
+        378,
+        915
+      ]
+    ]
+  }
+]

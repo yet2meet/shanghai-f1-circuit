@@ -202,7 +202,7 @@ export default {
     const start = track.pts[grid.index], normal = track.nor[grid.index];
     this.minimap.startLine = `<line class="mm-start" x1="${start.x - normal.x * 10}" y1="${start.z - normal.z * 10}" x2="${start.x + normal.x * 10}" y2="${start.z + normal.z * 10}"/>`;
     buildPit(scene, track);
-    await step(0.55, tr('加载场馆轮廓', 'Loading venue footprints'));
+    await step(0.55, tr('加载场馆与银石之翼', 'Loading venue & Wing'));
     const specs = silverstoneStandSpecs(track);
     const inside = (x, n, poly) => {
       let c = false;
@@ -222,7 +222,7 @@ export default {
     buildSilverstoneSigns(scene);
     const displayTrack = track.pts.slice(grid.index).concat(track.pts.slice(0, grid.index)).map((p) => [p.x, -p.z]);
     const pitb = buildSilverstonePit(scene, brand, track, displayTrack);
-    await step(0.65, tr('搭建示意看台', 'Building schematic grandstands'));
+    await step(0.65, tr('布置看台与座席', 'Placing grandstands & seats'));
     const { stands, hitboxes } = buildSilverstoneStands(scene, track, specs);
     STANDS.splice(0, STANDS.length, ...stands.map((stand) => stand.spec));
     // 2025-07-06 15:00 BST（14:00 UTC）当地太阳约方位 226.5°、高度 53.7°。
@@ -248,8 +248,7 @@ export default {
     trademarks: () => t('场馆及赛事名称归各自权利人所有。', 'Venue and event names belong to their respective owners.'),
     sources: () => t('中心线：bacinger/f1-circuits（MIT）；地图数据 © OpenStreetMap 贡献者（ODbL）；赛事参考：FIA 与银石赛道 2025 年官方图。', 'Centreline: bacinger/f1-circuits (MIT); map data © OpenStreetMap contributors (ODbL); event references: FIA and Silverstone 2025 maps.'),
     guide: {
-      welcome: () => t('按 2025 年英国大奖赛布局探索银石的赛道、看台与场馆。', 'Explore the track, grandstands and venue at Silverstone in its 2025 British Grand Prix layout.'),
-      night: () => t('可切换昼夜；夜间照明为示意。', 'Switch between day and night; night lighting is illustrative.'),
+      night: () => t('默认正赛发车日光，可切夜赛示意。', 'Opens in race-start daylight; night mode is illustrative.'),
     },
   },
 };

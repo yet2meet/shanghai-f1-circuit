@@ -287,11 +287,21 @@ export function standPlans(track, items) {
     const front = curvePlan ? stations.map(s => curvePlan.at(s, 0)) : straight.slice(0, 2);
     const rear = curvePlan ? stations.map(s => curvePlan.at(s, curvePlan.D)) : straight.slice(2).reverse();
     const pad = [...front, ...rear.slice().reverse()].map(p => [p.x, -p.z]);
+    const REAR_BASE_Y = {
+      V2: 5.0, VIP: 5.0,
+      'A1-2': 5.2,
+      B2: 3.8,
+      'D-6': 5.6, 'D-7': 5.2, 'D-8': 5.2,
+      'E-3': 6.6, 'E-4': 6.6, 'E-5': 6.6, 'E-6': 6.6,
+      'G-3': 4.0, 'G-5': 4.6,
+      'M-1': 4.6, 'M-2': 4.6, 'M-3': 4.6,
+      'Q1-2': 3.6, Q2: 3.8,
+    };
     const raisedTier = code === 'V2' || code === 'VIP';
-    const baseY = raisedTier ? 4.2 : 0.18;
+    const zoneKey = section ?? gSections[id] ?? code;
+    const baseY = REAR_BASE_Y[sectionDetail] ?? REAR_BASE_Y[zoneKey] ?? REAR_BASE_Y[code] ?? 0.18;
     const subsectionBounds = id === v2.id ? v2Bands.flatMap(([setback, depth, cuts, sections]) =>
       seatSections(sections, cuts, { depth: [setback, setback + depth] })) : subsections;
-    const zoneKey = section ?? gSections[id] ?? code;
     const familyZoneKeys = [...new Set([zoneKey, ...(subsections?.filter(s => s.zoneByName).map(s => s.name) ?? [])])];
     const familyZones = family ? Object.fromEntries(familyZoneKeys.map(k => [k, suzukaZone(k, color)])) : undefined;
     return {

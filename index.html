@@ -5,21 +5,21 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>F1 赛道 3D 浏览器 · F1 Circuit 3D Viewer</title>
-  <meta name="description" content="探索上海、滨海湾、银石、铃鹿和蒙扎的 3D 赛道与场馆。查看看台分区、座位视角及已收录的参考票价。" />
+  <meta name="description" content="上海、新加坡、银石、铃鹿、蒙扎与墨尔本 F1 3D 赛道。看台视野、参考票价与实景卫星底图。" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <!-- 分享卡片（微信、QQ、iMessage、Telegram、X 等读取） -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="F1 赛道 3D 浏览器 · F1 Circuit 3D Viewer" />
   <meta property="og:title" content="F1 赛道 3D 浏览器" />
-  <meta property="og:description" content="浏览上海、滨海湾、银石、铃鹿和蒙扎的 3D 赛道、看台与场馆。支持座位视角、卫星底图和中英双语。" />
+  <meta property="og:description" content="上海、新加坡、银石、铃鹿、蒙扎与墨尔本 F1 3D 赛道。看台视野、参考票价与实景卫星底图。" />
   <meta property="og:url" content="https://shanghai-f1-circuit.pages.dev/" />
   <meta property="og:image" content="https://shanghai-f1-circuit.pages.dev/og.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="F1 赛道 3D 浏览器" />
-  <meta name="twitter:description" content="浏览上海、滨海湾、银石、铃鹿和蒙扎的 3D 赛道、看台与场馆。支持座位视角、卫星底图和中英双语。" />
+  <meta name="twitter:description" content="上海、新加坡、银石、铃鹿、蒙扎与墨尔本 F1 3D 赛道。看台视野、参考票价与实景卫星底图。" />
   <meta name="twitter:image" content="https://shanghai-f1-circuit.pages.dev/og.jpg" />
   <meta name="theme-color" content="#e10600" />
   <meta name="author" content="yet2meet" />
@@ -46,22 +46,22 @@
       <button data-lang="zh" class="on" role="tab">中</button>
       <button data-lang="en" role="tab">EN</button>
     </div>
-    <div class="segmented glass" id="themeSeg" role="tablist" data-i18n-aria="dayNight" aria-label="昼夜模式">
+    <div class="segmented glass" id="themeSeg" role="tablist" data-i18n-aria="dayNight" aria-label="日夜切换">
       <div class="seg-thumb"></div>
       <button data-mode="day" class="on" role="tab">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
-        <span data-i18n="day">白天</span>
+        <span data-i18n="day">日间</span>
       </button>
       <button data-mode="night" role="tab">
         <svg viewBox="0 0 24 24"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2Z"/></svg>
-        <span data-i18n="night">黑夜</span>
+        <span data-i18n="night">夜赛</span>
       </button>
     </div>
   </div>
 
   <nav class="pills" id="pills">
     <button id="pillList" class="pill glass" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 18h16M6 14h12M8 10h8M10 6h4"/></svg><span data-i18n="pillList">看台与票价</span><i class="chev"></i></button>
-    <button id="pillInfo" class="pill glass" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/></svg><span data-i18n="pillInfo">赛道信息</span><i class="chev"></i></button>
+    <button id="pillInfo" class="pill glass" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/></svg><span data-i18n="pillInfo">赛道档案</span><i class="chev"></i></button>
     <button id="pillSat" class="pill glass" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 7l5-2.5 6 3 5-2.5v12.5l-5 2.5-6-3-5 2.5z"/><path d="M9 4.5v12.5M15 7.5V20"/></svg><span data-i18n="pillSat">卫星图</span></button>
   </nav>
   <div id="satCredit" class="sat-credit"></div>
@@ -87,7 +87,7 @@
   </nav>
 
   <a class="osm-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-i18n="osm">© OpenStreetMap 贡献者</a>
-  <div class="hint" id="hint">拖动平移 · 右键旋转 · 滚轮缩放（贴地后继续滚动 = 前进）· 点击看台探索</div>
+  <div class="hint" id="hint">拖动平移 · 右键旋转 · 滚轮缩放 · 点击看台</div>
   <div id="tooltip" class="glass"></div>
   <div id="toast" class="glass"></div>
 
@@ -100,7 +100,7 @@
     </div>
     <div class="sp-bottom">
       <div class="sp-venue"><b class="sp-city">&nbsp;</b><span class="sp-gp">&nbsp;</span></div>
-      <div class="sp-meta"><span class="sp-step" data-i18n="splashStep">正在准备</span><span class="sp-count">0 / 24</span></div>
+      <div class="sp-meta"><span class="sp-step" data-i18n="splashStep">正在备场</span><span class="sp-count">0 / 24</span></div>
       <div class="sp-bar" role="progressbar" aria-label="加载进度" data-i18n-aria="loadingProgress" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0"><i></i></div>
       <div class="sp-credit">© 2026 yet2meet</div>
     </div>
