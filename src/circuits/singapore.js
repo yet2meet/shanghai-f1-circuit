@@ -167,15 +167,14 @@ export default {
       t(`看台位置依据官网各看台页面与官方 Circuit Park Map（该图不按比例绘制）；官网没有公布看台的长度、进深、高度和座位数，3D 体量和座位数为示意（座位按常规尺寸排满，可以选座、进入座位视角，但座位数不是官方数字）。标价是官网当前显示的三日票成人价（页面为 2027 年赛事，未找到 2026 年价格）。${SG_STANDS_NOTE}`, 'Stand locations follow the official grandstand pages and the official Circuit Park Map (not drawn to scale). The website gives no length, depth, height or seat count, so the 3D volumes and seat counts are schematic (seats are laid out at standard spacing — you can pick seats and view from them, but the count is not the official capacity). Prices are the 3-day adult prices currently shown on the website (the page is for the 2027 event; no 2026 prices were found). Promenade and Chicane @ Turn 2 have no location description on the website and are not included.'),
       t('维修楼和维修通道的走向取自 OSM，41 个车库开间的分配以及每队一个比赛换胎位参考 FIA 2026 新加坡站维修通道图。快车道与车库侧工作区用白线分隔，车队指挥台沿维修墙布置。车库开间尺寸、通道宽度、指挥台位置和内部陈设为示意。', 'The pit building and pit lane alignment use OSM data. The FIA 2026 Singapore pit lane diagram guides the allocation of 41 garage bays and one race pit-stop position per team. A white line divides the fast lane from the garage-side working lane, with team consoles along the pit wall. Bay dimensions, lane widths, console positions and interiors are illustrative.'),
     ],
-    disclaimer: () => t(
-      '本网站为个人非官方作品，与 Formula 1、FIA、新加坡大奖赛组织方及各车队均无隶属、赞助或合作关系。赛道、道路与建筑根据公开测绘数据与资料还原，可能与实际存在差异，部分细节为示意（如路宽、灯光、看台与车库的外形尺寸）。票价为官网当前显示的标价，仅供参考，本站不提供任何售票服务，观赛与购票请以官方渠道发布为准。',
-      'This is an unofficial personal project, not affiliated with, sponsored by or endorsed by Formula 1, the FIA, the Singapore Grand Prix organisers or any team. The track, roads and buildings are reconstructed from public survey data and sources and may differ from reality; some details are illustrative (such as road width, lighting, and the size of stands and garages). Prices are those currently shown on the website, for reference only. This site does not sell tickets — always rely on official channels for tickets and event information.'),
-    trademarks: () => t(
-      'Formula 1、F1 标志及各车队名称、标志均为其各自权利人所有，本站按项目方获得的授权使用，仅用于识别与展示。场景中出现的赛事名称 FORMULA 1 SINGAPORE AIRLINES SINGAPORE GRAND PRIX（新加坡航空为冠名赞助商）同属其各自权利人，仅以文字形式还原现场，不代表任何合作或背书。',
-      'Formula 1, the F1 logo and all team names and logos are the property of their respective owners and are used under authorisation obtained by the project, for identification and display only. The event name FORMULA 1 SINGAPORE AIRLINES SINGAPORE GRAND PRIX (Singapore Airlines is the title sponsor) shown in the scene belongs to its respective owners; it appears as plain text to reflect the venue and implies no partnership or endorsement.'),
+    trademarkNote: () => t(
+      '场景中还原的赛事冠名 FORMULA 1 SINGAPORE AIRLINES SINGAPORE GRAND PRIX（新加坡航空为冠名赞助商）同属其各自权利人，仅以现场文字形式呈现。',
+      'The event title FORMULA 1 SINGAPORE AIRLINES SINGAPORE GRAND PRIX (Singapore Airlines) appears solely as plain-text venue details.',
+    ),
     sources: () => t(
-      '赛道中心线：<a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener">bacinger/f1-circuits</a>（MIT）。赛道资料与看台、标价：新加坡大奖赛官网（singaporegp.sg，含 Circuit Park Map）、Formula 1 官网。地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者（ODbL）。卫星影像（可选）© Esri, Maxar, Earthstar Geographics。三维渲染：three.js。',
-      'Track centreline: <a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener">bacinger/f1-circuits</a> (MIT). Circuit facts, grandstands and prices: Singapore Grand Prix website (singaporegp.sg, incl. Circuit Park Map) and formula1.com. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL). Satellite imagery (optional) © Esri, Maxar, Earthstar Geographics. 3D rendering: three.js.'),
+      '赛道中心线：<a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener">bacinger/f1-circuits</a>（MIT）；赛事与票务参考：新加坡大奖赛官网（singaporegp.sg，含 Circuit Park Map）、Formula 1 官网',
+      'Track centreline: <a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener">bacinger/f1-circuits</a> (MIT); Event & ticketing references: Singapore GP website (singaporegp.sg, incl. Circuit Park Map) and formula1.com',
+    ),
     guide: {
       night: () => t('默认夜赛夜景（20:00 发车），可切日间查看周边。', 'Opens at night for the 20:00 race start; switch to day to inspect the surroundings.'),
     },

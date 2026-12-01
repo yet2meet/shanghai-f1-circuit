@@ -198,11 +198,9 @@ export default {
       t('比赛线路以地图为基准，场地使用平面底图。交叉桥及引坡、护墙、维修区尺寸与看台座席为示意。', 'The circuit follows mapped alignments on a flat site. The crossover and its approaches, barriers, pit dimensions and individual seats are illustrative.'),
       t('正门通道、S‑PLAZA 与首段 S 弯的樱花位置参考现场资料，其余林地采用春季樱花景观示意。', 'Cherry blossom locations around the Main Gate, S‑PLAZA and first Esses are based on venue references and photographs. Other wooded areas depict a stylized spring cherry blossom landscape.'),
     ],
-    disclaimer: () => t('本网站为独立爱好者作品。观赛安排和购票信息以场馆及赛事组织方发布为准。', 'This is an independent fan project. Consult the venue and organiser for current access and ticket information.'),
-    trademarks: () => t('场馆及赛事名称归各自权利人所有。', 'Venue and event names belong to their respective owners.'),
     sources: () => t(
-      '地图 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 贡献者</a>（ODbL）。赛事与景观参考 FIA、铃鹿赛道和铃鹿市观光协会。',
-      'Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). References: FIA, Suzuka Circuit and Suzuka City Tourism Association.',
+      '赛事、票务与景观参考：FIA、铃鹿赛道及铃鹿市观光协会',
+      'Event, ticketing & scenery references: FIA, Suzuka Circuit and Suzuka City Tourism Association',
     ),
     guide: {
       night: () => t('默认正赛发车日光，切夜赛可看樱花与摩天轮灯光。', 'Opens in race-start daylight; switch to night for the illuminated sakura and Wheel.'),

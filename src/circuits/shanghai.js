@@ -99,15 +99,14 @@ export default {
       t('赛道平面取汉字“上”的造型；1–2 号弯是一个不断收紧的蜗牛形右弯，14 号弯是全年最重的刹车点之一。', 'The layout is shaped like the Chinese character 上 (“shang”). Turns 1–2 form a tightening snail-shaped right-hander; Turn 14 is one of the heaviest braking points of the season.'),
       t('赛车场建在嘉定原有的沼泽地上，地基靠大量桩基和发泡聚苯乙烯块稳定，整体地势平坦。', 'The circuit was built on former marshland in Jiading, stabilised with extensive piling and expanded polystyrene blocks; the site is essentially flat.'),
     ],
-    disclaimer: () => t(
-      '本网站为个人非官方作品，与 Formula 1、FIA、上海国际赛车场及各车队均无隶属、赞助或合作关系。票价、票区、座位与入口信息仅供参考，购票与观赛请以官方渠道发布为准；本站不提供任何售票服务。场馆、赛道与建筑模型根据公开测绘数据与资料还原，可能与实际存在差异，部分细节为推测或示意。',
-      'This is an unofficial personal project, not affiliated with, sponsored by or endorsed by Formula 1, the FIA, Shanghai International Circuit or any team. Prices, zones, seats and gates are for reference only — always rely on official channels for tickets and event information. This site does not sell tickets. The venue, track and buildings are reconstructed from public survey data and sources and may differ from reality; some details are inferred or illustrative.'),
-    trademarks: () => t(
-      'Formula 1、F1 标志及各车队名称、标志均为其各自权利人所有，本站按项目方获得的授权使用，仅用于识别与展示。场景中出现的赛事冠名（喜力 Heineken）与官方计时（TAG Heuer）名称同属其各自权利人，仅以文字形式还原现场，不代表任何合作或背书。',
-      'Formula 1, the F1 logo and all team names and logos are the property of their respective owners and are used under authorisation obtained by the project, for identification and display only. The race title sponsor (Heineken) and official timekeeper (TAG Heuer) names shown in the scene belong to their respective owners; they appear as plain text to reflect the venue and imply no partnership or endorsement.'),
+    trademarkNote: () => t(
+      '场景中还原的赛事冠名（喜力 Heineken）与官方计时（TAG Heuer）同属其各自权利人，仅以现场文字形式呈现。',
+      'The event title sponsor (Heineken) and official timekeeper (TAG Heuer) appear solely as plain-text venue details.',
+    ),
     sources: () => t(
-      '票价：2026 F1 喜力中国大奖赛官方票价表（久事体育）。地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者（ODbL）。卫星影像（可选）© Esri, Maxar, Earthstar Geographics。三维渲染：three.js。',
-      'Prices: official 2026 F1 Heineken Chinese Grand Prix price list (Juss Sports). Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL). Satellite imagery (optional) © Esri, Maxar, Earthstar Geographics. 3D rendering: three.js.'),
+      '赛道中心线：<a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener">bacinger/f1-circuits</a>（MIT）；票价：2026 F1 喜力中国大奖赛官方票价表（久事体育）',
+      'Track centreline: <a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener">bacinger/f1-circuits</a> (MIT); Prices: official 2026 F1 Heineken Chinese Grand Prix price list (Juss Sports)',
+    ),
     // 新手引导里与本赛道相关的文字
     guide: {
       night: () => t('切至夜赛后，赛道、看台与周边建筑灯光将点亮。', 'Switch to night to illuminate the track, grandstands and skyline.'),

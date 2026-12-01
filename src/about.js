@@ -8,13 +8,33 @@ export const YEAR = 2026;
 
 let info = null; // 当前赛道档案的 info
 let placeBar;
+const disclaimerText = () => info?.disclaimer?.() ?? t(
+  '本网站为个人非官方作品，与 Formula 1、FIA、各分站赛事组织方、赛道方及车队均无隶属、赞助或合作关系。场景依据公开测绘数据与赛事资料还原，局部细节为示意；票价、分区与通行信息仅供参考，不提供任何售票服务，观赛与购票请以官方渠道发布为准。',
+  'This is an unofficial personal project, not affiliated with, sponsored by, or endorsed by Formula 1, the FIA, any Grand Prix organiser, circuit, or team. Scenes are reconstructed from public survey data and event materials, with illustrative details; ticket prices, zones, and access information are for reference only. This site does not sell tickets — always consult official channels.',
+);
+const trademarksText = () => {
+  const base = info?.trademarks?.() ?? t(
+    'Formula 1、F1 标志及各场馆、赛事、车队名称与标识均归各自权利人所有，仅用于识别与展示，不代表任何合作或背书。',
+    'Formula 1, the F1 logo, and all venue, event, and team names and marks belong to their respective owners and appear strictly for identification and display, implying no partnership or endorsement.',
+  );
+  const note = info?.trademarkNote?.();
+  return note ? `${base} ${note}` : base;
+};
+const sourcesText = () => {
+  const site = info?.sources?.();
+  const base = t(
+    '地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者（ODbL）；卫星影像（可选）© Esri, Maxar, Earthstar Geographics；三维渲染：three.js。',
+    'Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL); Satellite imagery (optional) © Esri, Maxar, Earthstar Geographics; 3D rendering: three.js.',
+  );
+  return site ? `${site}${t('；', '; ')}${base}` : base;
+};
 const sections = () => [
-  [t('免责声明', 'Disclaimer'), info.disclaimer()],
+  [t('免责声明', 'Disclaimer'), disclaimerText()],
   [t('版权声明', 'Copyright'), t(
     `© ${YEAR} ${AUTHOR}，保留所有权利。本站的源代码、程序化三维模型、界面设计与文案均为作者原创，未经书面许可，不得复制、修改、转载、分发或部署本站及其任何部分。`,
     `© ${YEAR} ${AUTHOR}. All rights reserved. The source code, procedural 3D models, interface design and text of this site are original works of the author. Copying, modifying, republishing, distributing or deploying this site or any part of it without written permission is prohibited.`)],
-  [t('商标与素材', 'Trademarks & assets'), info.trademarks()],
-  [t('数据来源', 'Data sources'), info.sources()],
+  [t('商标与素材', 'Trademarks & assets'), trademarksText()],
+  [t('数据来源', 'Data sources'), sourcesText()],
 ];
 
 export function initAbout(circuitInfo) {

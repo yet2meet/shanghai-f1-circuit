@@ -170,10 +170,7 @@ export default {
       t('维修区沿用 FIA 2026 澳大利亚大奖赛维修道图排列 11 支车队车房（北端 Pit Exit → 南端 Pit Entry：McLaren 至 Cadillac）。园区开放 Gate 1、2、3、5、8、9、10 七处观众入口及跨赛道人行桥。',
         'The pit building arranges all 11 2026 teams per the FIA diagram (Pit Exit to Pit Entry: McLaren through Cadillac). Seven active spectator gates (1, 2, 3, 5, 8, 9, 10) and track footbridges are modeled.'),
     ],
-    disclaimer: () => t('本网站为独立爱好者作品，与 Formula 1、FIA、Australian Grand Prix Corporation 及各车队均无关联。票价为 2026 年公开资料整理，购票与现场入场请以官方发布为准。',
-      'This is an independent fan project unaffiliated with Formula 1, the FIA, the Australian Grand Prix Corporation or any team. Prices reflect published 2026 figures; consult official channels for tickets and access.'),
-    trademarks: () => t('场馆、赛事及车队名称归各自权利人所有。', 'Venue, event and team names belong to their respective owners.'),
-    sources: () => `${t('地图数据', 'Map data')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) · <a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener">bacinger/f1-circuits</a> (MIT) · <a href="${fiaSource}" target="_blank" rel="noopener">FIA 2026</a> · <a href="${gpTickets}" target="_blank" rel="noopener">${t('官方票务', 'Official tickets')}</a> · <a href="${gpMap}" target="_blank" rel="noopener">${t('官方园区图', 'Official event map')}</a>`,
+    sources: () => `${t('赛道中心线：', 'Track centreline: ')}<a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener">bacinger/f1-circuits</a>${t('（MIT）；赛事与票务参考：', ' (MIT); Event & ticketing references: ')}<a href="${fiaSource}" target="_blank" rel="noopener">FIA 2026</a>${t('、', ', ')}<a href="${gpTickets}" target="_blank" rel="noopener">${t('官方票务', 'Official tickets')}</a>${t('、', ', ')}<a href="${gpMap}" target="_blank" rel="noopener">${t('官方园区图', 'Official event map')}</a>`,
     guide: {
       night: () => t('默认正赛发车日光（15:00 AEDT），可切夜赛示意。',
         'Opens in race-start daylight (15:00 AEDT); night mode is illustrative.'),

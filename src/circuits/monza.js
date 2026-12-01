@@ -157,10 +157,7 @@ export default {
       t('看台名称和推荐入场门来自赛事资料。台体细部、未测边界、步道接头和排座均为示意。',
         'Grandstand names and recommended gates follow the event references. Stand details, unmeasured boundaries, pedestrian connections and individual seats are illustrative.'),
     ],
-    disclaimer: () => t('本网站为独立爱好者作品。购票及现场通行安排以赛事组织方发布的信息为准。',
-      'This is an independent fan project. Consult the organiser for current ticketing and access information.'),
-    trademarks: () => t('场馆及赛事名称归各自权利人所有。', 'Venue and event names belong to their respective owners.'),
-    sources: () => `${t('地图数据', 'Map data')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) · <a href="${source}" target="_blank" rel="noopener">FIA 2026</a> · <a href="${ticketMap}" target="_blank" rel="noopener">${t('官方票区图', 'Official grandstand map')}</a> · <a href="${spectatorGuide}" target="_blank" rel="noopener">${t('观众入场指南', 'Spectator guide')}</a>`,
+    sources: () => `${t('赛事与票务参考：', 'Event & ticketing references: ')}<a href="${source}" target="_blank" rel="noopener">FIA 2026</a>${t('、', ', ')}<a href="${ticketMap}" target="_blank" rel="noopener">${t('官方票区图', 'Official grandstand map')}</a>${t('、', ', ')}<a href="${spectatorGuide}" target="_blank" rel="noopener">${t('观众入场指南', 'Spectator guide')}</a>`,
     guide: {
       night: () => t('默认正赛发车日光，可切夜赛示意。', 'Opens in race-start daylight; night mode is illustrative.'),
     },
