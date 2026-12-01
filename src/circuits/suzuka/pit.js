@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { asGround } from '../../osm.js';
 import { TEAMS } from '../../teams.js';
 import { makePath, ribbon, std, V } from '../../util.js';
+import { buildPitConsoles } from '../pit-consoles.js';
 import { indexPath, sampleLine } from './terrain.js';
 import { meshBatch, sign } from './meshes.js';
 import { garageInterior } from './garage-interior.js';
@@ -10,6 +11,8 @@ const mix = THREE.MathUtils.lerp;
 const smoothstep = THREE.MathUtils.smoothstep;
 const PAVEMENT_Y = 0.162;
 const FAST_HALF = 4; // OSM way 120917578 width=8, excluding the adjoining apron.
+const WALL_OFF = 6.06;
+const BOOTH_OFF = 4.90;
 
 export function pitPath(points) {
   return makePath(sampleLine(points, 1.65));
@@ -70,19 +73,21 @@ export function buildPit(scene, path, track, trackAt, frame, building, trackPoin
   };
   band(3.51, 3.71, true);
   band(-3.96, -3.71);
+  const dark = std('#253032', {}, 0.3), steel = std('#9da7a4', { metalness: 0.35 }, 0.34);
   const clear = path.pts.map((p, i) => {
-    const edge = p.clone().addScaledVector(path.nor[i], 4.58), race = trackAt(edge.x, edge.z, p.y);
-    return race && race.d > track.widthAt(race.i) + 0.38 && race.d < 19 && !merge(i);
+    const edge = p.clone().addScaledVector(path.nor[i], WALL_OFF), race = trackAt(edge.x, edge.z, p.y);
+    return race && race.d > track.widthAt(race.i) + 0.30 && race.d < 19 && !merge(i);
   });
   const walls = meshBatch(root);
   for (let i = 1; i < path.N; i++) {
     if (!clear[i - 1] || !clear[i]) continue;
-    for (const y of [0.48, 1.0, 1.34]) {
-      const p = path.pts[i - 1].clone().addScaledVector(path.nor[i - 1], 4.56);
-      const q = path.pts[i].clone().addScaledVector(path.nor[i], 4.56);
-      p.y += y; q.y += y;
-      walls.beam(concrete, p, q, y < 0.6 ? 0.94 : y === 1 ? 0.25 : 0.04);
-    }
+    const p = path.pts[i - 1].clone().addScaledVector(path.nor[i - 1], WALL_OFF);
+    const q = path.pts[i].clone().addScaledVector(path.nor[i], WALL_OFF);
+    p.y += PAVEMENT_Y + 0.38; q.y += PAVEMENT_Y + 0.38;
+    walls.beam(concrete, p, q, 0.56);
+    walls.beam(concrete, p.clone().setY(PAVEMENT_Y + 0.78), q.clone().setY(PAVEMENT_Y + 0.78), 0.24);
+    walls.beam(steel, p.clone().setY(PAVEMENT_Y + 1.41), q.clone().setY(PAVEMENT_Y + 1.41), 0.08);
+    if (i % 3 === 0) walls.beam(steel, p.clone().setY(PAVEMENT_Y + 0.85), p.clone().setY(PAVEMENT_Y + 1.46), 0.07);
   }
   walls.flush();
 
@@ -95,7 +100,6 @@ export function buildPit(scene, path, track, trackAt, frame, building, trackPoin
   buildingRoot.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, yAxis, right));
   root.add(buildingRoot);
   const { box, flush } = meshBatch(buildingRoot);
-  const dark = std('#253032', {}, 0.3), steel = std('#9da7a4', { metalness: 0.35 }, 0.34);
   const glass = std('#58727b', { roughness: 0.28, metalness: 0.28 }, 0.23);
   const floor = std('#898e8b', {}, 0.48);
   const facade = 5.1;
@@ -126,6 +130,7 @@ export function buildPit(scene, path, track, trackAt, frame, building, trackPoin
       for (let y = 0.20; y < 3.80; y += 0.19) box(dark, x, y, -0.024, bayWidth - 0.31, 0.021, 0.02);
     }
   }
+  const consoleSpots = [];
   for (const team of TEAMS) {
     const first = bays.indexOf(team), last = bays.lastIndexOf(team);
     if (first < 0) continue;
@@ -146,21 +151,26 @@ export function buildPit(scene, path, track, trackAt, frame, building, trackPoin
       workMark(x + side * 3, -stop, 0.12, 2.4);
       workMark(x + side * 2.55, -stop - 1.14, 0.94, 0.12);
     }
-    const k = pit.i, point = path.pts[k].clone().addScaledVector(path.nor[k], 5.37);
+    const k = pit.i, point = path.pts[k].clone().addScaledVector(path.nor[k], BOOTH_OFF);
     const race = trackAt(point.x, point.z, point.y);
-    if (!race || race.d < track.widthAt(race.i) + 1.05) continue;
-    const pod = new THREE.Group();
-    pod.position.copy(point);
-    pod.rotation.y = Math.atan2(path.tan[k].x, path.tan[k].z);
-    const booth = meshBatch(pod);
-    booth.box(dark, 0, 0.36, 0, 1.32, 0.72, 6.0);
-    booth.box(glass, 0.34, 1.42, 0, 0.12, 1.12, 5.9);
-    booth.box(teamMats[team.id], 0, 2.20, 0, 1.58, 0.15, 6.2);
-    for (const side of [-1, 1]) booth.box(steel, -0.5, 1.42, side * 2.91, 0.11, 1.42, 0.12);
-    booth.flush();
-    root.add(pod);
+    if (!race || race.d >= track.widthAt(race.i) + 0.45) consoleSpots.push({ team, i: k });
   }
   flush();
+  if (consoleSpots.length) {
+    buildPitConsoles({
+      root,
+      spots: consoleSpots,
+      path,
+      trackPoints,
+      trackLabel: 'SUZUKA',
+      dark,
+      steel,
+      offset: BOOTH_OFF,
+      surfaceY: PAVEMENT_Y,
+      prefix: 'suzuka-pit-consoles',
+      seed: 2027,
+    });
+  }
   const { room, cameraBay } = garageInterior(buildingRoot, bays, bayWidth, depth, trackPoints);
   scene.add(root);
   const gallery = cameraBay ?? length / 2;

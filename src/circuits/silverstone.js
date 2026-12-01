@@ -184,7 +184,7 @@ export default {
   center: [0, 0], defaultNight: false,
   home: { span: [1100, 1100], ref: 2013, offsets: (portrait) => ({ target: [0, 0, 0], pos: portrait ? [0, 2500, 350] : [-1400, 1700, 1550] }) },
   minimap: { orient: 'north-up', turnOffset: 50, startLine: '' },
-  landmarks: [{ name: 'Silverstone Wing（示意）', nameEn: 'Silverstone Wing (schematic)', at: [...wingCenter, 18], view: [-180, 100, 180] }],
+  landmarks: [{ name: 'Silverstone Wing', nameEn: 'Silverstone Wing', at: [...wingCenter, 18], view: [-180, 100, 180] }],
   async build(scene, { renderer, step, tr, brand }) {
     await step(0.3, tr('铺设银石赛道', 'Laying Silverstone circuit'));
     const track = buildTrack(scene, {

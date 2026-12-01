@@ -2,12 +2,15 @@ import * as THREE from 'three';
 import { asGround } from '../../osm.js';
 import { TEAMS } from '../../teams.js';
 import { makePath, ribbon, std, V } from '../../util.js';
+import { buildPitConsoles } from '../pit-consoles.js';
 import { garageInterior } from '../suzuka/garage-interior.js';
 import { footprint, meshBatch, sign } from '../suzuka/meshes.js';
 import { indexPath, sampleLine } from '../suzuka/terrain.js';
 
 const SURFACE = 0.163;
 const FAST = 3.30;
+const WALL_OFF = 5.56;
+const BOOTH_OFF = 4.35;
 const blend = THREE.MathUtils.smoothstep;
 const pitBoxes = [
   [8, 12], [13, 17], [18, 22], [23, 27], [29, 33], [34, 38],
@@ -66,9 +69,9 @@ export function buildPit(scene, track, map, path) {
   paint(-FAST + 0.15, -FAST + 0.30, line, i => joins(i, -FAST) || apron[i] < FAST + 0.7);
   paint(-FAST - 1.8, -FAST - 0.14, maroon, i => apron[i] < FAST + 2.15);
   for (let i = 1; i < path.N; i++) {
-    if (joins(i, FAST + 0.8, 1.5) || joins(i - 1, FAST + 0.8, 1.5)) continue;
-    const p = position(i, FAST + 0.55, 0.63), q = position(i - 1, FAST + 0.55, 0.63);
-    batch.beam(concrete, p, q, 0.86);
+    if (joins(i, WALL_OFF, 0.85) || joins(i - 1, WALL_OFF, 0.85)) continue;
+    const p = position(i, WALL_OFF, 0.63), q = position(i - 1, WALL_OFF, 0.63);
+    batch.beam(concrete, p, q, 0.56);
     batch.beam(rails, p.clone().setY(1.57), q.clone().setY(1.57), 0.09);
     if (i % 3 === 0) batch.beam(rails, p.clone().setY(1.01), p.clone().setY(1.62), 0.07);
   }
@@ -103,6 +106,7 @@ export function buildPit(scene, track, map, path) {
     body.box(concrete, x, -0.045, -0.23, bayWidth - 0.24, 0.09, 0.50);
   }
 
+  const consoleSpots = [];
   for (const team of TEAMS) {
     const first = bays.indexOf(team), last = bays.lastIndexOf(team);
     const x = (first + last + 1) * bayWidth / 2;
@@ -116,20 +120,25 @@ export function buildPit(scene, track, map, path) {
     const reach = Math.min(5.2, lane.d - FAST - 1.6);
     body.box(line, x, 0.039, -reach - 0.94, 4.4, 0.015, 0.12);
     for (const side of [-1, 1]) body.box(line, x + side * 2.18, 0.039, -reach, 0.12, 0.015, 1.9);
-    const p = position(lane.i, FAST + 1.11, SURFACE);
-    if (!joins(lane.i, FAST + 1.1, 3)) {
-      const booth = new THREE.Group();
-      booth.position.copy(p);
-      booth.rotation.y = Math.atan2(path.tan[lane.i].x, path.tan[lane.i].z);
-      const b = meshBatch(booth);
-      b.box(dark, 0, 0.37, 0, 1.06, 0.72, 5.8);
-      b.box(glass, 0, 1.36, 0, 0.96, 1.17, 5.65);
-      b.box(colors.get(team), 0, 2.02, 0, 1.23, 0.16, 6.0);
-      b.flush();
-      root.add(booth);
-    }
+    if (!joins(lane.i, BOOTH_OFF, 1.0)) consoleSpots.push({ team, i: lane.i });
   }
   body.flush();
+  if (consoleSpots.length) {
+    buildPitConsoles({
+      root,
+      spots: consoleSpots,
+      path,
+      position,
+      trackPoints: map.track,
+      trackLabel: 'MONZA',
+      dark,
+      steel: rails,
+      offset: BOOTH_OFF,
+      surfaceY: SURFACE,
+      prefix: 'monza-pit-consoles',
+      seed: 2028,
+    });
+  }
   const interiorDepth = Math.min(depth - 0.4, 16.4);
   const { room } = garageInterior(garages, bays, bayWidth, interiorDepth, map.track, { name: 'MONZA', km: '5.793 km' });
   const podium = footprint(map.podium, 5.2, 0.62);
