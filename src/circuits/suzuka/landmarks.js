@@ -195,7 +195,6 @@ export function buildSakura(scene, groundAt, occupied, area) {
     petals.setMatrixAt(i, o.matrix);
   });
   leaves.receiveShadow = true;
-  leaves.castShadow = true;
   root.add(leaves, petals);
   root.userData.treeCount = trees.length;
   return trees;

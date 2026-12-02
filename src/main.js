@@ -162,11 +162,14 @@ export async function prepareCircuit(circuit, progress, initialProfile) {
   renderPass.camera = camera;
   rendererLighting(lighting);
   renderer.shadowMap.needsUpdate = true;
-  // 用小尺寸离屏画面上传纹理并准备后期处理，正式入场再按屏幕尺寸绘制。
-  composer.setPixelRatio(1);
-  composer.setSize(320, Math.round(320 / camera.aspect));
-  composer.renderToScreen = false;
-  try { composer.render(); } finally { composer.renderToScreen = true; composerDirty = true; }
+  composerDirty = true;
+  if (bloom.enabled) {
+    // 夜间赛道提前以小尺寸离屏预热 Bloom 与后期着色器；日间赛道直接跳过，加速启动与切图
+    composer.setPixelRatio(1);
+    composer.setSize(320, Math.round(320 / camera.aspect));
+    composer.renderToScreen = false;
+    try { composer.render(); } finally { composer.renderToScreen = true; composerDirty = true; }
+  }
   shadowTarget = env.sun.shadow.map;
   prepared.set(circuit.id, entry);
   progress(1, tr('已就绪', 'Ready'));
@@ -938,8 +941,8 @@ export function mountCircuit(entry) {
     const near = THREE.MathUtils.clamp(Math.min(dist, camera.position.y) * 0.02, 0.3, 30);
     if (Math.abs(camera.near - near) / near > 0.15) { camera.near = near; camera.updateProjectionMatrix(); }
     const shadowMoved = fitShadow(env, controls.target, dist, camera.position);
-    // 阴影：视角视锥跨越阈值或间隔帧数才重绘，避免拖拽时每帧全量渲染阴影贴图
-    const shadowInterval = camMoved ? 3 : 6;
+    // 阴影：夜间减弱且变化不明显，拉长重绘间隔；日间跨阈值或按固定帧间隔更新
+    const shadowInterval = state.t > 0.8 ? (camMoved ? 6 : 12) : (camMoved ? 3 : 6);
     if (shadowMoved || perf.frame - perf.lastShadow >= shadowInterval) { renderer.shadowMap.needsUpdate = true; perf.lastShadow = perf.frame; }
     // 看台细节层级：镜头离看台较远时用座面条带代替逐个座位
     for (const s of stands) {

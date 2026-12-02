@@ -90,9 +90,9 @@ function run(root, { fromId, toId }) {
   const closed = new Promise((resolve) => { resolveClosed = resolve; });
 
   function resize() {
-    S.dpr = Math.min(devicePixelRatio || 1, 2);
     S.w = Math.max(1, root.clientWidth || innerWidth);
     S.h = Math.max(1, root.clientHeight || innerHeight);
+    S.dpr = Math.min(devicePixelRatio || 1, S.w * S.h > 1_500_000 ? 1.5 : 2);
     cv.width = Math.max(1, Math.round(S.w * S.dpr));
     cv.height = Math.max(1, Math.round(S.h * S.dpr));
     S.split = S.w > S.h && S.h <= 540;

@@ -10,7 +10,7 @@ export function garageInterior(building, bays, bayWidth, depth, trackPoints, cir
   const room = new THREE.Group();
   room.name = `${circuit.name.toLowerCase()}-garage-interiors`;
   building.add(room);
-  const { box, add, flush } = meshBatch(room);
+  const { box, add, flush } = meshBatch(room, { castShadow: false, receiveShadow: true });
   const dark = std('#323941', { roughness: 0.58, metalness: 0.2 }, 0.47);
   const steel = std('#8a959d', { metalness: 0.55 }, 0.55);
   const jackMat = dark.clone(), hoseMat = steel.clone();

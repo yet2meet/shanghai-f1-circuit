@@ -353,7 +353,6 @@ export function buildSkyParkDetail(scene, { deck, tower3 }) {
       trunks.setMatrixAt(idx, m4.compose(pos.set(wx, wy, wz), q, s3.set(1, h, 1)));
       crowns.setMatrixAt(idx, m4.compose(pos.set(wx, wy + h, wz), q, s3.set(1, 1, 1)));
     });
-    trunks.castShadow = crowns.castShadow = true;
     g.add(trunks, crowns);
   }
 

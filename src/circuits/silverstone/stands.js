@@ -45,6 +45,7 @@ export function buildSilverstoneStands(scene, track, specs) {
   const benchGeo = specs.some(spec => spec.bench)
     ? new THREE.BoxGeometry(PITCH - 0.015, 0.10, 0.33).translate(0, 0.25, 0) : null;
   const seatMat = floodlit(new THREE.MeshStandardMaterial({ roughness: 0.55 }), 0.58);
+  const carpetMat = floodlit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }), 0.58);
   const deckMat = std('#a6adb2', { roughness: 0.9 }, 0.28);
   const stairMat = std('#91a5b4', { roughness: 0.95 }, 0.24);
   const portalMat = std('#c9ced5', { roughness: 0.5, metalness: 0.25 }, 0.18);
@@ -110,6 +111,7 @@ export function buildSilverstoneStands(scene, track, specs) {
     const segments = segmentsAt();
     const batches = new Map();
     const seats = [], base = [], rot = [], rowSpans = [];
+    const carpetPos = [], carpetCol = [], carpetColor = new THREE.Color(spec.zones?.g?.color ?? spec.color ?? '#8090a0');
     const add = (material, geometry) => {
       if (!batches.has(material)) batches.set(material, []);
       batches.get(material).push(geometry.index ? geometry.toNonIndexed() : geometry);
@@ -217,6 +219,16 @@ export function buildSilverstoneStands(scene, track, specs) {
           const section = subsections?.find(s => u >= s.u[0] && u <= s.u[1] && v >= s.v[0] && v <= s.v[1]);
           seats.push({ zone: 'g', section: section?.zone, detail: section?.name ?? spec.sectionDetail,
             row: r + 1, num: 0, part: 0, j: Math.random() });
+        }
+        const qv0 = v - rowDepth * 0.42, qv1 = v + rowDepth * 0.42;
+        for (let i = 1; i < stations.length; i++) {
+          const ua = stations[i - 1], ub = stations[i];
+          const a0 = toWorld(ua, qv0), b0 = toWorld(ub, qv0);
+          const a1 = toWorld(ua, qv1), b1 = toWorld(ub, qv1);
+          for (const pt of [a0, b0, b1, a0, b1, a1]) {
+            carpetPos.push(pt.x, baseY + offset(pt.x, pt.z) + y + 0.50, pt.z);
+            carpetCol.push(carpetColor.r, carpetColor.g, carpetColor.b);
+          }
         }
       }
       for (let i = first; i < seats.length; i++) seats[i].num = i - first + 1;
@@ -402,12 +414,19 @@ export function buildSilverstoneStands(scene, track, specs) {
       raise(mesh);
       scene.add(mesh);
     }
+    const carpetGeo = new THREE.BufferGeometry();
+    carpetGeo.setAttribute('position', new THREE.Float32BufferAttribute(carpetPos, 3));
+    carpetGeo.setAttribute('color', new THREE.Float32BufferAttribute(carpetCol, 3));
+    carpetGeo.computeVertexNormals();
+    const carpet = new THREE.Mesh(carpetGeo, carpetMat);
+    carpet.visible = false;
+    scene.add(carpet);
     const normal = grade ? new THREE.Vector3(-grade.dx, 1, -grade.dz) : new THREE.Vector3(0, 1, 0);
     const plane = new THREE.Plane(normal, 0), intersection = new THREE.Vector3();
     const s = { spec, center, labelPos: center.clone().add(new THREE.Vector3(0, H / 2 + 5, 0)), radius: Math.max(L, D) / 2 + 10, L, D, H, f,
       parts: [{ front: front.clone().setY(baseY + offset(front.x, front.z)), f, L, D, H,
         noLimits: Boolean(spec.curveOutline || spec.curvePlan), pick: { arc: true } }],
-      seats, base: baseF, rot: rotF, mesh: seatMesh, carpet: new THREE.Object3D(),
+      seats, base: baseF, rot: rotF, mesh: seatMesh, carpet,
       blocks,
       pickSeat(ray) {
         let best = -1, bestDistance = Infinity;

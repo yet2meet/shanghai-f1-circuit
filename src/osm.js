@@ -991,7 +991,7 @@ export function buildOSM(scene, data, opts = {}) {
       crown.setMatrixAt(i, m4.compose(p.set(x, h * 0.66, -n), q.setFromAxisAngle(UP, rand() * 6), s.set(w, h * 0.42, w)));
       crown.setColorAt(i, c.setHSL(0.27 + rand() * 0.05, 0.38 + rand() * 0.12, 0.34 + rand() * 0.09)); // 自然的绿色
     }
-    trunk.castShadow = crown.castShadow = true;
+    crown.receiveShadow = true;
     root.add(trunk, crown);
   }
 
@@ -1008,7 +1008,6 @@ export function buildOSM(scene, data, opts = {}) {
       im.setMatrixAt(i, m4.compose(p.set(carSpots[i * 3], 0, -carSpots[i * 3 + 1]), q, one));
       im.setColorAt(i, c.set(cols[(rand() * cols.length) | 0]));
     }
-    im.castShadow = true;
     root.add(im);
   }
 

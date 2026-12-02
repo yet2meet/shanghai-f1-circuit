@@ -544,7 +544,6 @@ function buildStripPalms(scene, track, spatial, rand) {
     m.compose(pos.set(x, h, -n), q, s.set(1, 1, 1));
     crowns.setMatrixAt(idx, m);
   });
-  trunks.castShadow = crowns.castShadow = true;
   scene.add(trunks, crowns);
 }
 

@@ -4,7 +4,7 @@ import { canvasTex } from '../../util.js';
 
 const up = new THREE.Vector3(0, 1, 0);
 
-export function meshBatch(group) {
+export function meshBatch(group, { castShadow = true, receiveShadow = true } = {}) {
   const batches = new Map();
   const add = (material, geo) => {
     if (!batches.has(material)) batches.set(material, []);
@@ -24,7 +24,8 @@ export function meshBatch(group) {
     flush() {
       for (const [material, geos] of batches) {
         const mesh = new THREE.Mesh(mergeGeometries(geos), material);
-        mesh.castShadow = mesh.receiveShadow = true;
+        mesh.castShadow = castShadow;
+        mesh.receiveShadow = receiveShadow;
         group.add(mesh);
       }
     },

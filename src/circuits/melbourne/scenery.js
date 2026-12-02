@@ -1300,8 +1300,6 @@ function buildTrees(scene, map, track, pitAt, raceAt, roadAt, usedBuildings, bri
       canopy.setMatrixAt(i, matrix.makeScale(radius, h * 0.44, radius * 0.95).setPosition(x, h * 0.66, z));
       canopy.setColorAt(i, color.set(palette[Math.floor(rand() * palette.length)]));
     });
-    trunks.castShadow = true;
-    canopy.castShadow = true;
     canopy.receiveShadow = true;
     scene.add(trunks, canopy);
   }

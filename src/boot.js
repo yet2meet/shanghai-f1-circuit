@@ -21,27 +21,36 @@ async function start() {
   let active = mountCircuit(entry);
   let switching = true;
   const others = CIRCUITS.filter((target) => target.id !== initialCircuit.id);
-  let prefetchPending = false;
+  let prefetchPending = false, prefetchTimer = 0;
 
-  // 空闲时逐个载入模块。场景搭建和预渲染留给切换时的共享渲染器。
-  function schedulePrefetch() {
+  // 空闲时错峰逐个载入模块，避开开场俯冲动画与正在切台时的 GPU/CPU 高峰。
+  function schedulePrefetch(delay = 900) {
     if (switching || prefetchPending || !others.length) return;
     prefetchPending = true;
-    const loadNext = async () => {
-      try {
-        if (!switching) await prefetchCircuit(others.shift());
-      } catch {
-        // 单个模块失败后继续预取队列。
-      } finally {
-        prefetchPending = false;
-        schedulePrefetch();
+    const queueIdle = () => {
+      if (switching || !others.length) { prefetchPending = false; return; }
+      if (document.hidden) {
+        prefetchTimer = window.setTimeout(queueIdle, 1500);
+        return;
+      }
+      const loadNext = async () => {
+        try {
+          if (!switching && others.length) await prefetchCircuit(others.shift());
+        } catch {
+          // 单个模块失败后继续预取队列。
+        } finally {
+          prefetchPending = false;
+          schedulePrefetch(900);
+        }
+      };
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(loadNext, { timeout: 4000 });
+      } else {
+        window.setTimeout(loadNext, 250);
       }
     };
-    if (typeof window.requestIdleCallback === 'function') {
-      window.requestIdleCallback(loadNext, { timeout: 2500 });
-    } else {
-      window.setTimeout(loadNext, 250);
-    }
+    window.clearTimeout(prefetchTimer);
+    prefetchTimer = window.setTimeout(queueIdle, delay);
   }
 
   const renderSwitcher = initSwitcher(async (id) => {
@@ -89,7 +98,7 @@ async function start() {
   active.reveal({ startup: true, guide: true });
   switching = false;
   await splash.closed;
-  schedulePrefetch();
+  schedulePrefetch(2500);
 }
 
 start().catch((error) => {
