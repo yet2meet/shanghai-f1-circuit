@@ -60,7 +60,7 @@ export default {
     const { stands, hitboxes } = buildStands(scene, track);
     await step(0.6, tr('搭建维修区与围场', 'Building pit lane & paddock'));
     const pitb = buildPitBuilding(scene, brand, { P: OSM_STANDS.P[0], trackPoints: TRACK_POINTS });
-    buildVenue(scene, track, pitb);
+    const venue = buildVenue(scene, track, pitb);
     await step(0.68, tr('加载周边道路与建筑', 'Loading roads & buildings'));
     buildOSM(scene, { OSM_BUILDINGS, OSM_AREAS, OSM_LINES }, { venueZone });
     const karting = buildKarting(scene);
@@ -71,11 +71,12 @@ export default {
     const _p = new THREE.Vector3();
     return {
       track, stands, hitboxes, env, cars,
-      /** 每帧：卡丁车、车库内部细节（离维修楼 260 m 以内才画） */
+      /** 每帧：卡丁车、维修区时钟、车库内部细节（离维修楼 260 m 以内才画） */
       update(dt, camera) {
         pitb.axis.closestPointToPoint(camera.position, true, _p);
         const near = camera.position.distanceTo(_p) < 260;
         if (pitb.detail[0].visible !== near) for (const m of pitb.detail) m.visible = near;
+        venue.updateClock(camera);
         karting.update(dt);
       },
     };

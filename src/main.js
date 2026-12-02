@@ -20,26 +20,50 @@ const $ = (s) => document.querySelector(s);
 const canvas = $('#scene');
 
 // ───────────────────────── 渲染器 ─────────────────────────
-// 性能档位：手机 / 平板用更低的像素比与抗锯齿采样
+// 性能档位：桌面端 / 移动端统一按总像素预算自适应像素比，兼容 Win / Mac / iOS / Android 横竖屏全屏
 const MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth <= 860;
-// 手机屏幕像素密度高（iPhone 为 3），1.25 倍会被拉伸约 2.4 倍而发糊：手机上限提到 2，掉帧时再自动下调（最低 1）
-const DPR_CAP = Math.min(devicePixelRatio, MOBILE ? 2 : 1.5);
-const DPR_MIN = Math.min(DPR_CAP, MOBILE ? 1 : 0.75);
-// 画面先渲染到后期处理缓冲（自带多重采样抗锯齿），画布本身不再开抗锯齿；
+const MAX_PIXELS = MOBILE ? 2_400_000 : 4_800_000;
+function dprCap() {
+  const dpr = devicePixelRatio || 1;
+  const budget = Math.sqrt(MAX_PIXELS / Math.max(1, innerWidth * innerHeight));
+  const capped = Math.round(Math.min(dpr, 2, budget) * 20) / 20;
+  return Math.max(Math.min(dpr, 1), capped);
+}
+// 画布开启原生硬件多重采样抗锯齿（日间直接出图清晰且轻量）；
 // 不用对数深度缓冲（会让显卡的提前深度剔除失效），改为按镜头距离动态调整近裁剪面来保证深度精度
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(DPR_CAP);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(dprCap());
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap; // 柔和阴影边缘
 renderer.shadowMap.autoUpdate = false; // 阴影只在视角变化或每隔几帧更新一次
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: MOBILE ? 2 : 4 }));
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 }));
 const renderPass = new RenderPass(null, null);
 composer.addPass(renderPass);
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0, 0.55, 0.92);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
+
+let composerDirty = true;
+function syncComposer() {
+  if (!composerDirty || !bloom.enabled) return;
+  const w = innerWidth, h = innerHeight;
+  if (!w || !h) return;
+  const pr = renderer.getPixelRatio();
+  composer.setPixelRatio(pr);
+  composer.setSize(w, h);
+  bloom.setSize(Math.ceil((w * pr) / 2), Math.ceil((h * pr) / 2)); // 泛光用半分辨率
+  composerDirty = false;
+}
+function renderActive() {
+  if (bloom.enabled) {
+    syncComposer();
+    composer.render();
+  } else if (renderPass.scene && renderPass.camera) {
+    renderer.render(renderPass.scene, renderPass.camera);
+  }
+}
 
 const profiles = new Map();
 const prepared = new Map();
@@ -119,7 +143,6 @@ export async function prepareCircuit(circuit, progress, initialProfile) {
     emissives = nightEmissives.splice(0);
   }
   const { env, stands } = built;
-  if (!MOBILE) env.sun.shadow.mapSize.set(4096, 4096);
   // 每次只绘制一条赛道，各场景可轮流使用同一个阴影缓冲。
   if (shadowTarget) env.sun.shadow.map = shadowTarget;
   const sat = createSatellite(scene, { mobile: MOBILE, projection: profile.projection, venue: profile.venue });
@@ -131,7 +154,7 @@ export async function prepareCircuit(circuit, progress, initialProfile) {
   camera.position.copy(home.target).add(new THREE.Vector3(-500, 6000, 0));
   camera.lookAt(home.target);
   const lighting = sceneLighting(entry, Number(Boolean(profile.defaultNight)));
-  fitShadow(env, home.target, camera.position.distanceTo(home.target), camera.position);
+  fitShadow(env, home.target, camera.position.distanceTo(home.target), camera.position, true);
   await step(0.85, tr('加载光影与材质', 'Lighting & shaders'));
   try { await renderer.compileAsync(scene, camera); } catch { /* 首帧可以同步编译 */ }
 
@@ -143,7 +166,7 @@ export async function prepareCircuit(circuit, progress, initialProfile) {
   composer.setPixelRatio(1);
   composer.setSize(320, Math.round(320 / camera.aspect));
   composer.renderToScreen = false;
-  try { composer.render(); } finally { composer.renderToScreen = true; }
+  try { composer.render(); } finally { composer.renderToScreen = true; composerDirty = true; }
   shadowTarget = env.sun.shadow.map;
   prepared.set(circuit.id, entry);
   progress(1, tr('已就绪', 'Ready'));
@@ -837,14 +860,22 @@ export function mountCircuit(entry) {
   }
   setNight(Boolean(profile.defaultNight), { instant: true, silent: true });
 
+  // ── 运行时的性能控制 ──
+  let prevCap = dprCap();
+  const perf = { ema: 16.6, dpr: prevCap, slow: 0, fast: 0, frame: 0, lastShadow: -99, warmup: 2.0 };
+  const lastCam = new THREE.Vector3(), lastTgt = new THREE.Vector3();
+  let camMoved = true;
+
   // ───────────────────────── 循环 ─────────────────────────
   function resize() {
     const w = innerWidth, h = innerHeight;
     if (!w || !h) return;
+    const cap = dprCap();
+    if (perf.dpr === prevCap || perf.dpr > cap) perf.dpr = cap;
+    prevCap = cap;
+    renderer.setPixelRatio(perf.dpr);
     renderer.setSize(w, h, false);
-    composer.setPixelRatio(renderer.getPixelRatio());
-    composer.setSize(w, h);
-    bloom.setSize(Math.ceil((w * renderer.getPixelRatio()) / 2), Math.ceil((h * renderer.getPixelRatio()) / 2)); // 泛光用半分辨率
+    composerDirty = true;
     camera.aspect = w / h;
     const seatFov = seatCam ? camera.fov : null;
     updateHome();
@@ -856,18 +887,16 @@ export function mountCircuit(entry) {
   resize();
 
   const clock = new THREE.Clock();
-  // ── 运行时的性能控制 ──
-  const perf = { ema: 16, dpr: DPR_CAP, slow: 0, fast: 0, frame: 0, lastShadow: -99 };
-  const lastCam = new THREE.Vector3(), lastTgt = new THREE.Vector3();
-  let camMoved = true;
-  /** 自适应画质：持续掉帧时降低像素比，长时间流畅再升回去 */
+  /** 自适应画质：持续掉帧时降低像素比（不低于 1x），稳定流畅再升回；兼容 60Hz/120Hz+ 屏幕 */
   function governor(dt) {
+    if (perf.warmup > 0) { perf.warmup = Math.max(0, perf.warmup - dt); return; }
     perf.ema = perf.ema * 0.95 + dt * 1000 * 0.05;
-    if (perf.ema > 26) { perf.slow += dt; perf.fast = 0; } else if (perf.ema < 14) { perf.fast += dt; perf.slow = 0; } else { perf.slow = perf.fast = 0; }
+    if (perf.ema > 34) { perf.slow += dt; perf.fast = 0; } else if (perf.ema < 20) { perf.fast += dt; perf.slow = 0; } else { perf.slow = perf.fast = 0; }
+    const cap = dprCap(), floor = Math.min(cap, 1);
     let next = perf.dpr;
-    if (perf.slow > 1.5 && perf.dpr > DPR_MIN) next = Math.max(DPR_MIN, perf.dpr - 0.25);
-    if (perf.fast > 4 && perf.dpr < DPR_CAP) next = Math.min(DPR_CAP, perf.dpr + 0.25);
-    if (next !== perf.dpr) { perf.dpr = next; perf.slow = perf.fast = 0; renderer.setPixelRatio(next); resize(); }
+    if (perf.slow > 2.5 && perf.dpr > floor) next = Math.max(floor, Math.round((perf.dpr - 0.25) * 20) / 20);
+    if (perf.fast > 3.0 && perf.dpr < cap) next = Math.min(cap, Math.round((perf.dpr + 0.25) * 20) / 20);
+    if (next !== perf.dpr) { perf.dpr = next; perf.slow = perf.fast = 0; resize(); }
   }
   let skip = false, frameId = 0;
   function frame() {
@@ -876,7 +905,7 @@ export function mountCircuit(entry) {
     const dt = Math.min(elapsed, 0.05);
     // 画面静止时降到约 30 帧/秒（赛道上的赛车仍在动），节省一半的显卡开销
     const busy = fly || camMoved || state.t !== state.nightTarget || performance.now() - lastPointerMove < 600;
-    if (busy) governor(dt); // 只用连续渲染时的真实帧间隔来判断是否掉帧
+    if (busy && !fly) governor(dt); // 避开开场/切角飞行，用真实交互帧间隔判断是否掉帧
     skip = !busy && !skip;
     if (skip) { perfClock.dt += dt; return; }
     const step = Math.min(dt + perfClock.dt, 0.1); perfClock.dt = 0;
@@ -909,18 +938,19 @@ export function mountCircuit(entry) {
     const near = THREE.MathUtils.clamp(Math.min(dist, camera.position.y) * 0.02, 0.3, 30);
     if (Math.abs(camera.near - near) / near > 0.15) { camera.near = near; camera.updateProjectionMatrix(); }
     const shadowMoved = fitShadow(env, controls.target, dist, camera.position);
-    // 阴影：视角变化时立即重画，否则每 4 帧一次（让行驶中的赛车阴影跟上）
-    if (shadowMoved || camMoved || perf.frame - perf.lastShadow >= 4) { renderer.shadowMap.needsUpdate = true; perf.lastShadow = perf.frame; }
+    // 阴影：视角视锥跨越阈值或间隔帧数才重绘，避免拖拽时每帧全量渲染阴影贴图
+    const shadowInterval = camMoved ? 3 : 6;
+    if (shadowMoved || perf.frame - perf.lastShadow >= shadowInterval) { renderer.shadowMap.needsUpdate = true; perf.lastShadow = perf.frame; }
     // 看台细节层级：镜头离看台较远时用座面条带代替逐个座位
     for (const s of stands) {
       if (!s.carpet) continue;
-      const near = camera.position.distanceTo(s.center) < 280 + s.L * 0.5 || state.stand === s;
+      const near = camera.position.distanceTo(s.center) < (MOBILE ? 170 : 220) + s.L * 0.35 || state.stand === s;
       s.mesh.visible = near; s.carpet.visible = !near;
     }
     if (pointer && !fly && !down?.dragging) pick(pointer.x, pointer.y);
     cars.update(dt);
     built.update?.(dt, camera); // 赛道自己的逐帧更新（上海：卡丁车、车库内部细节）
-    composer.render();
+    renderActive();
     updateLabels();
     updateMinimap();
 
@@ -930,9 +960,9 @@ export function mountCircuit(entry) {
   syncList();
   initGuide(profile.info, { offer: false });
   initAbout(profile.info);
-  if (!$('#shareBtn')) initShare(toast, () => { composer.render(); return renderer.domElement; });
+  if (!$('#shareBtn')) initShare(toast, () => { renderActive(); return renderer.domElement; });
   initDrawers(profile.info, { signal });
-  fitShadow(env, controls.target, camera.position.distanceTo(controls.target), camera.position);
+  fitShadow(env, controls.target, camera.position.distanceTo(controls.target), camera.position, true);
   renderer.shadowMap.needsUpdate = true;
   tick(0); // 首帧与界面都提交后，启动页才获准收尾。
 

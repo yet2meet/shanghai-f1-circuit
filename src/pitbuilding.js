@@ -410,7 +410,7 @@ export function buildPitBuilding(scene, brand = null, cfg) {
   if (cfg.showRoofEquipment !== false) G.add(hvac.build());
   // 车库内部的小件：镜头离维修楼较远时整体隐藏（细节层级），近处才画
   const detail = [...tyres, blanket, rack, rackBar, trolley, trolleyTop, ...screenB, ...bigScreenB, bigBack, screenBack, desk, deskLeg, chair, gantryBeam, hanger, tray, hose, jack, floorLine,
-    ...Object.values(crewB).flatMap((c) => [c.shirt, c.rest]), ...Object.values(carB)].map((b) => b.build());
+    ...Object.values(crewB).flatMap((c) => [c.shirt, c.rest]), ...Object.values(carB)].map((b) => b.build(false));
   detail.forEach((m) => G.add(m));
   for (const b of [gFloor, gCeil, gWall, blob]) G.add(b.build(false));   // 地面、天花、侧墙、软阴影：不投影
   G.children[G.children.length - 1].renderOrder = 1;

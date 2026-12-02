@@ -192,7 +192,7 @@ export function applyTime(env, scene, t) {
 /** 阴影范围跟随视角：镜头越近，阴影贴图覆盖的范围越小、越清晰 */
 // 斜看时镜头附近的物体也要在阴影范围内：阴影中心从目标点往镜头的地面投影挪一段，范围同时覆盖两者
 const _fitC = new THREE.Vector3();
-export function fitShadow(env, aim, dist, eye) {
+export function fitShadow(env, aim, dist, eye, force = false) {
   let target = aim, half = THREE.MathUtils.clamp(dist * 0.85, 45, 1300);
   if (eye) {
     _fitC.set(eye.x, 0, eye.z);
@@ -201,19 +201,25 @@ export function fitShadow(env, aim, dist, eye) {
     target = _fitC;
     half = THREE.MathUtils.clamp(Math.max(dist * 0.6, span * 0.6 + 30), 45, 1300);
   }
-  const before = env.sun.target.position.clone(), beforeHalf = env.sun.shadow.camera.right;
   const cam = env.sun.shadow.camera;
+  const curHalf = cam.right;
   const texel = (half * 2) / env.sun.shadow.mapSize.x;
   const tx = Math.round(target.x / texel) * texel, tz = Math.round(target.z / texel) * texel;
-  env.sun.target.position.set(tx, 0, tz);
-  env.sun.target.updateMatrixWorld();
-  if (env.sunDir) env.sun.position.set(tx, 0, tz).addScaledVector(env.sunDir, 2000);
-  if (Math.abs(cam.right - half) / half > 0.04) {
+  const shiftSq = (env.sun.target.position.x - tx) ** 2 + (env.sun.target.position.z - tz) ** 2;
+  const moveThresh = Math.max(texel * 6, curHalf * 0.04);
+  const moved = force || shiftSq > moveThresh * moveThresh;
+  if (moved) {
+    env.sun.target.position.set(tx, 0, tz);
+    env.sun.target.updateMatrixWorld();
+  }
+  if (env.sunDir) env.sun.position.copy(env.sun.target.position).addScaledVector(env.sunDir, 2000);
+  const resized = force || Math.abs(curHalf - half) / half > 0.06;
+  if (resized) {
     cam.left = -half; cam.right = half; cam.top = half; cam.bottom = -half;
     cam.near = 1500; cam.far = 2600 + half;
     cam.updateProjectionMatrix();
     env.sun.shadow.normalBias = texel * 1.2;
     env.sun.shadow.bias = -0.00015;
   }
-  return !before.equals(env.sun.target.position) || beforeHalf !== env.sun.shadow.camera.right;
+  return moved || resized;
 }

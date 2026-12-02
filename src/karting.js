@@ -101,7 +101,6 @@ export function buildKarting(scene) {
     const t = spots[k * 3 + 2];
     tyres.setColorAt(k, col.set(t === 0 ? '#d7262c' : t === 3 ? '#f2f2f2' : '#1c1d20')); // 黑色为主，每隔一段红/白
   }
-  tyres.castShadow = true;
   g.add(tyres);
 
   // 起终点：靠维修道出口（OSM 维修道与主线的接点）附近的直线段，黑白格线 + 门架

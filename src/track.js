@@ -255,7 +255,6 @@ export function buildTrack(scene, cfg) {
     pq.setFromAxisAngle(upv, postSpots[i * 4 + 3] + Math.PI / 2);
     posts.setMatrixAt(i, pm.compose(pp.fromArray(postSpots, i * 4), pq, one));
   }
-  posts.castShadow = true;
   g.add(posts);
   // 轮胎防护带：缓冲区较宽（弯道外侧）的护墙前，一道包着输送带的轮胎墙（黑红相间）
   const beltTex = canvasTex(256, 32, (c, w, h) => {

@@ -86,7 +86,7 @@ export function buildVenue(scene, track, pitb) {
   const B = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
   const kit = { dark: [], team: [], metal: [], seat: [], screen: [], glass: [] };
   kit.dark.push(
-    B(2.4, 1.0, 7.0, 0, 0.5, 0),          // 抬高的平台
+    B(2.4, 0.858, 7.0, 0, 0.571, 0),      // 抬高的平台（底面齐平维修区沥青 y = 0.142，顶面保持 y = 1.0）
     B(0.75, 0.07, 6.7, 0.78, 1.93, 0),    // 长条工作台
     B(0.06, 0.95, 6.7, 1.14, 1.45, 0),    // 工作台前挡板
     B(0.1, 0.3, 7.0, -1.15, 1.15, 0),     // 后侧踢脚
@@ -94,13 +94,13 @@ export function buildVenue(scene, track, pitb) {
   kit.team.push(
     B(3.1, 0.14, 7.5, 0.25, 3.5, 0),      // 遮阳顶（队色）
     B(0.08, 0.5, 7.5, 1.78, 3.3, 0),      // 顶棚前沿檐板
-    B(2.42, 0.14, 7.02, 0, 0.93, 0),      // 平台边沿队色条
-    B(0.06, 0.25, 7.0, -1.2, 1.15, 0),    // 后侧护栏下的队色踢脚板（后面敞开，从维修通道能看到工程师的座椅）
+    B(2.43, 0.14, 7.03, 0, 0.92, 0),      // 平台边沿队色条（顶面压低 10mm，避免与黑色台面共面闪烁）
+    B(0.06, 0.25, 6.96, -1.21, 1.15, 0),  // 后侧护栏下的队色踢脚板（略收端面并外凸，避免与黑色踢脚共面）
   );
   kit.metal.push(B(0.04, 0.04, 7.0, -1.2, 1.75, 0)); // 后侧中间横杆
   for (let i = 0; i <= 6; i++) kit.metal.push(B(0.05, 1.45, 0.05, -1.2, 1.72, -3.4 + i * (6.8 / 6))); // 护栏立杆
   // 顶棚立柱、后侧扶手、上平台的小楼梯
-  for (const z of [-3.45, 3.45]) for (const x of [-1.15, 1.2]) kit.metal.push(B(0.07, 2.5, 0.07, x, 2.25, z));
+  for (const z of [-3.45, 3.45]) for (const x of [-1.15, 1.16]) kit.metal.push(B(0.07, 2.44, 0.07, x, 2.22, z));
   kit.metal.push(B(0.05, 0.05, 7.0, -1.2, 2.45, 0));
   for (let s = 0; s < 3; s++) kit.metal.push(B(0.9, 0.08, 0.32, -0.5, 0.25 + s * 0.25, 3.65 + (2 - s) * 0.3));
   // 6 个工位：高脚椅 + 每人两块显示屏（屏面朝工程师），顶棚下再挂一排计时屏
@@ -240,6 +240,7 @@ export function buildVenue(scene, track, pitb) {
   // 维修通道时钟：TAG Heuer 自 2025 年起接替 Rolex 成为 F1 官方计时（维修墙上的时钟随之更换）。
   // 只用文字字样，显示上海当地时间；具体位置为近似（立在发车线旁的维修墙上）。
   const clockTex = canvasTex(512, 256, () => {});
+  let lastSec = -1;
   const drawClock = () => {
     const cx = clockTex.image.getContext('2d'), w = 512, h = 256;
     cx.fillStyle = '#0b0c0e'; cx.fillRect(0, 0, w, h);
@@ -248,19 +249,22 @@ export function buildVenue(scene, track, pitb) {
     cx.fillStyle = '#ffffff'; cx.font = 'bold 40px "Helvetica Neue", Arial, sans-serif';
     cx.fillText('TAG HEUER', w / 2, 35);
     cx.fillStyle = '#e10600'; cx.fillRect(0, 64, w, 4);
-    const tm = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Shanghai', hour12: false });
+    const now = new Date();
+    lastSec = now.getSeconds();
+    const tm = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Shanghai', hour12: false });
     cx.fillStyle = '#f2f2f2'; cx.font = 'bold 116px "Consolas", "Courier New", monospace';
     cx.fillText(tm, w / 2, 166);
     clockTex.needsUpdate = true;
   };
   drawClock();
-  setInterval(drawClock, 1000);
+  const clockPos = new THREE.Vector3();
   {
     let ic = 0, bd = Infinity;
     for (let j = i0; j <= i1; j++) { const dd = pit.pts[j].distanceTo(sp); if (dd < bd) { bd = dd; ic = j; } }
     const cp = pit.pts[ic], cn = pit.nor[ic], ct = pit.tan[ic];
     const clk = new THREE.Group();
     clk.position.copy(cp).addScaledVector(cn, 6.6).setY(0);
+    clockPos.copy(clk.position).setY(4.4);
     clk.rotation.y = Math.atan2(ct.x, ct.z) - Math.PI / 2; // 屏面朝向维修通道
     const pole = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.6, 0.16), steel); pole.position.y = 2.55; clk.add(pole);
     const box = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.2, 0.22), dark); box.position.y = 4.4; clk.add(box);
@@ -273,6 +277,11 @@ export function buildVenue(scene, track, pitb) {
     clk.traverse((o) => { o.castShadow = true; });
     g.add(clk);
   }
+  const updateClock = (camera) => {
+    if (!camera || camera.position.distanceToSquared(clockPos) >= 350 * 350) return;
+    const sec = new Date().getSeconds();
+    if (sec !== lastSec) drawClock();
+  };
 
   // ── 裁判岗亭（沿赛道外侧，约每 190 m 一座）──
   const posts = [];
@@ -406,5 +415,5 @@ export function buildVenue(scene, track, pitb) {
   }
 
   scene.add(g);
-  return { startIndex: iS };
+  return { startIndex: iS, updateClock };
 }
