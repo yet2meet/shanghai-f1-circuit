@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, std, floodlit, canvasTex, nightEmissives } from './util.js';
 import { loft } from './f1car.js';
+import { createProceduralFacade, drawFacadeGrid } from './facade-shader.js';
 import { groundDetail } from './textures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -245,49 +246,47 @@ function windowTexture(wall, glass, lit, cols = 1) {
 }
 
 /**
- * 城市高楼的立面变体：不同楼型有不同的亮灯方式，同一座城市的灯光才不会整齐划一。
- *   office 写字楼：整层整层地亮或灭（办公室开关灯是按层的），冷白光
- *   resi   住宅：零星的暖色窗，亮度各不相同
- *   hotel  酒店：较密的暖光
- *   sparse 很暗的楼：只有几扇窗亮着
- *   mixed  一般：随机亮灯，冷暖混合
- * 每栋楼再随机错开贴图位置（见 offsetUV），相邻两栋即使同一变体也不会亮成同一个图案。
+ * 城市高楼的程序化立面变体（共享 city-procedural-facade 着色器，带 fwidth 远景抗闪烁）：
+ *   office   写字楼：按整层同步亮灭，偏冷白科技感
+ *   hotel    酒店：高占空暖金客房光
+ *   mixed    滨海玻璃幕墙：冷暖与浅青绿点缀，略带楼层联动
+ *   resi     住宅：零星暖光
+ *   sparse   历史/市政建筑：克制低密度暖光
+ *   landmark 滨海湾金沙塔楼：深宝蓝幕墙配金属竖向格栅与奢华暖金窗灯
  */
-const FACADE_KINDS = {
-  office: { glass: '#4d6d8b', lit: { rows: 0.55, p: 0.92, cols: ['#e6efff', '#fff6e0', '#d6e4ff'] } },
-  resi: { glass: '#7b8d99', lit: { p: 0.30, cols: ['#ffd9a0', '#ffe6bd', '#fff1d6', '#ffcf8a'] } },
-  hotel: { glass: '#667f86', lit: { p: 0.55, cols: ['#ffe2b0', '#fff0d0', '#ffd49a'] } },
-  sparse: { glass: '#868b93', lit: { p: 0.13, cols: ['#ffe2b0', '#e6efff'] } },
-  mixed: { glass: '#5d7691', lit: { p: 0.40, cols: ['#fff4dc', '#cfe0ff', '#ffd9a0', '#ffffff'] } },
-  // 地标专用（opts.specialFacade 指定）：深色玻璃幕墙配浅色竖向格栅，如滨海湾金沙的塔楼
-  landmark: { wall: '#c3ccd6', glass: '#2c4766', lit: { p: 0.5, cols: ['#fff4dc', '#ffe2b0', '#dfeaff'] } },
-};
-function cityFacadeMaterials(FA) {
-  const out = {};
-  for (const [name, K] of Object.entries(FACADE_KINDS)) {
-    const day = canvasTex(128, 256, (c, w, h) => {
-      c.fillStyle = K.wall || FA.wall; c.fillRect(0, 0, w, h);
-      for (let j = 0; j < 8; j++) for (let i = 0; i < 4; i++) { c.fillStyle = K.glass; c.fillRect(i * 32 + 4, j * 32 + 7, 24, 18); }
-    });
-    const lit = canvasTex(128, 256, (c, w, h) => {
-      c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
-      for (let j = 0; j < 8; j++) {
-        const rowOn = K.lit.rows === undefined || Math.random() < K.lit.rows;
-        for (let i = 0; i < 4; i++) {
-          if (!rowOn || Math.random() > K.lit.p) continue;
-          const col = K.lit.cols[(Math.random() * K.lit.cols.length) | 0];
-          c.globalAlpha = 0.55 + Math.random() * 0.45; // 每扇窗亮度不同
-          c.fillStyle = col; c.fillRect(i * 32 + 4, j * 32 + 7, 24, 18);
-        }
-      }
-      c.globalAlpha = 1;
-    });
-    for (const t of [day, lit]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 7.2, 1 / 27.2); }
-    const m = floodlit(new THREE.MeshStandardMaterial({ map: day, emissive: '#ffffff', emissiveMap: lit, emissiveIntensity: 0, roughness: 0.8 }), FA.glow);
-    nightEmissives.push({ m, max: 1.1 });
-    out[name] = m;
-  }
-  return out;
+function cityFacadeMaterials() {
+  return {
+    office: createProceduralFacade({
+      bayW: 3.6, floorH: 3.4, roughness: 0.34, metalness: 0.42, ribbon: 1.0, floorSync: 0.72,
+      drawDay: (c, w, h) => drawFacadeGrid(c, w, h, '#526578', '#425264', '#385068', '#7b8b99'),
+      density: 0.56, glow: 0.11, gain: 1.42, colA: '#e2f0ff', colB: '#fff5df', colC: '#9ed4ff',
+    }),
+    hotel: createProceduralFacade({
+      bayW: 3.6, floorH: 3.4, floorSync: 0.14,
+      drawDay: (c, w, h) => drawFacadeGrid(c, w, h, '#c6bca9', '#b3a792', '#4a5d6c', '#9d9381'),
+      density: 0.56, glow: 0.13, gain: 1.46, colA: '#ffd99e', colB: '#fff4de', colC: '#ffbd68',
+    }),
+    mixed: createProceduralFacade({
+      bayW: 3.6, floorH: 3.4, roughness: 0.30, metalness: 0.45, ribbon: 1.0, floorSync: 0.32,
+      drawDay: (c, w, h) => drawFacadeGrid(c, w, h, '#5e7382', '#4b5f6e', '#365162', '#8a9ba8'),
+      density: 0.48, glow: 0.12, gain: 1.40, colA: '#fff2d6', colB: '#c4e6ff', colC: '#7ce8d8',
+    }),
+    resi: createProceduralFacade({
+      bayW: 3.6, floorH: 3.2, floorSync: 0.0,
+      drawDay: (c, w, h) => drawFacadeGrid(c, w, h, '#b5bbc2', '#9ea5ae', '#5a6d7d', '#8e96a0'),
+      density: 0.36, glow: 0.11, gain: 1.32, colA: '#ffd496', colB: '#ffe9c6', colC: '#ffb868',
+    }),
+    sparse: createProceduralFacade({
+      bayW: 3.6, floorH: 3.4, floorSync: 0.10,
+      drawDay: (c, w, h) => drawFacadeGrid(c, w, h, '#b6b2a8', '#9f9b90', '#5e6a74', '#949087'),
+      density: 0.20, glow: 0.10, gain: 1.12, colA: '#ffe2b0', colB: '#d6e6ff', colC: '#ffcb80',
+    }),
+    landmark: createProceduralFacade({
+      bayW: 3.8, floorH: 3.5, roughness: 0.28, metalness: 0.48, ribbon: 1.0, floorSync: 0.16,
+      drawDay: (c, w, h) => drawFacadeGrid(c, w, h, '#99a8b8', '#7e8fa2', '#284360', '#c3ccd6'),
+      density: 0.62, glow: 0.14, gain: 1.52, colA: '#ffe1a6', colB: '#fff6e0', colC: '#cde6ff',
+    }),
+  };
 }
 /** 把侧面 UV 随机平移（米）：同一种立面贴在不同楼上，亮灯图案各不相同 */
 function offsetUV(g, du, dv) {
@@ -745,7 +744,7 @@ export function buildOSM(scene, data, opts = {}) {
   litTex.wrapS = litTex.wrapT = THREE.RepeatWrapping; litTex.repeat.copy(wallTex.repeat);
   const windowWall = floodlit(new THREE.MeshStandardMaterial({ map: wallTex, emissive: '#ffcf8a', emissiveMap: litTex, emissiveIntensity: 0, roughness: 0.8 }), FA.glow);
   nightEmissives.push({ m: windowWall, max: FA.glow < 0.1 ? 1.1 : 0.9 });
-  const cityFacades = FA.cols === 2 ? cityFacadeMaterials(FA) : null; // 城市赛道：多种亮灯方式的立面
+  const cityFacades = FA.cols === 2 ? cityFacadeMaterials() : null; // 城市赛道：多种亮灯方式的程序化立面
   const pickFacade = (hh) => {
     const r = rand();
     if (hh > 90) return r < 0.7 ? 'office' : r < 0.85 ? 'mixed' : 'hotel';
@@ -901,9 +900,17 @@ export function buildOSM(scene, data, opts = {}) {
       put(MAT.roof, caps);
       const facade = opts.specialFacade?.(b);
       const defaultStyle = !facade || facade.isMaterial ? pickFacade(hh) : facade;
-      const du = rand() * 7.2, dv = rand() * 27.2;
       if (facade?.isMaterial) put(facade, sides || caps);
-      else put(cityFacades[defaultStyle], offsetUV(sides || caps, du, dv));
+      else {
+        const fMat = cityFacades[defaultStyle];
+        const target = sides ? wallUV(sides, b.m) : caps;
+        offsetUV(
+          target,
+          Math.floor(rand() * 250) * fMat.userData.bayW,
+          Math.floor(rand() * 120) * fMat.userData.floorH,
+        );
+        put(fMat, target);
+      }
     } else { put(MAT.roof, caps); put(hh >= 6 ? windowWall : MAT.plain, sides || caps); }
   }
 

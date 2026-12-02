@@ -13,7 +13,7 @@ import { buildFlyer, buildMerlion, buildStartGrid, buildSkyParkDetail, buildSupe
 import { buildEsplanadeRoof, esplanadeFacade } from './sg/esplanade.js';
 import { buildEsplanadeBridge, esplanadeBridgeTreeClearance } from './sg/esplanade-bridge.js';
 import { buildSGPitLane, sgPitEntryEdges, sgPitExitKerbs, SG_GARAGE_SLOTS } from './sg/pitlane.js';
-import { addBayGlints, addRoadFill } from './sg/night-lighting.js';
+import { addBayGlints, addRoadFill, buildSingaporeNightDecor } from './sg/night-lighting.js';
 import { buildPitBuilding } from '../pitbuilding.js';
 import { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR } from '../seatkit.js';
 import { buildSGStands } from './sg/stands.js';
@@ -23,6 +23,7 @@ import { buildTrack } from '../track.js';
 import { buildEnvironment } from '../environment.js';
 import { buildCars } from '../cars.js';
 import { buildOSM } from '../osm.js';
+import { night } from '../util.js';
 
 // 护墙标识带：赛道名称 + 2026 赛事官方全称（formula1.com 与 singaporegp.sg 页面标题所用名称，新加坡航空为冠名赞助商）。
 // 各弯道的具体赞助商布置没有可靠公开资料，因此不按位置摆放品牌，只用已确认的赛事名称（纯文字）。
@@ -50,20 +51,23 @@ function pitFrame({ p }) {
   return { front: [x, midN], f: [1, -slope], L: (n1 - n0) * Math.hypot(1, slope), D: x - xMin };
 }
 
+// 扩大南侧视角边界以覆盖滨海湾金沙与滨海湾花园，避免点击地标飞过去后被 camLimits 弹回。
+const SG_VENUE = [-2069.1, -1260, -345.2, -1260, -345.2, 530.6, -2069.1, 530.6];
+
 export default {
   id: 'sg',
   STANDS: SG_STANDS, TURNS, TRUE_NORTH, projection,
   currency: 'S$', // 官网标价为新币
   // 地标标注（像弯号一样标在场景里，点击飞过去）：位置取自 OSM 同名地物
   landmarks: [
-    LANDMARKS.mbs && { name: '滨海湾金沙', nameEn: 'Marina Bay Sands', at: [...LANDMARKS.mbs, 205], view: [-420, 150, -420] },
+    LANDMARKS.mbs && { name: '滨海湾金沙', nameEn: 'Marina Bay Sands', at: [...LANDMARKS.mbs, 205], targetY: 60, view: [-340, 225, -270] },
     MERLION && { name: '鱼尾狮公园', nameEn: 'Merlion Park', at: [...MERLION.c, 14], view: [40, 45, 130] },
     FLYER && { name: '新加坡摩天轮', nameEn: 'Singapore Flyer', at: [...FLYER.c, 170], view: [-260, 120, 300] },
     LANDMARKS.esplanade && { name: '滨海艺术中心', nameEn: 'Esplanade', at: [...LANDMARKS.esplanade, 24], view: [-200, 140, 280] },
-    LANDMARKS.gardens && { name: '滨海湾花园', nameEn: 'Gardens by the Bay', at: [...LANDMARKS.gardens, 40], view: [-260, 160, -300] },
+    LANDMARKS.gardens && { name: '滨海湾花园', nameEn: 'Gardens by the Bay', at: [...LANDMARKS.gardens, 40], targetY: 22, view: [220, 125, 240] },
   ].filter(Boolean),
   seatKit: { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR },
-  venue: VENUE,
+  venue: SG_VENUE,
   osmData: { OSM_BUILDINGS, OSM_AREAS, OSM_LINES },
   // 夜赛赛道（2026 年正赛 10 月 11 日当地时间 20:00 发车）：打开就是夜景
   defaultNight: true,
@@ -87,7 +91,7 @@ export default {
       finishAsphalt: (material, path, uvMetres) => {
         asphalt = material;
         asphaltUV = uvMetres;
-        addRoadFill(material, path.total, uvMetres, 1.60);
+        addRoadFill(material, path.total, uvMetres, 2.30);
       },
       skipEdgeLine: (i, side, track) => side === 1 && (entryEdges ??= sgPitEntryEdges(track))(i),
       skipPitSideKerb: (i, track) => (exitKerbs ??= sgPitExitKerbs(track, PIT))(i),
@@ -110,7 +114,7 @@ export default {
       finishWater: LANDMARKS.esplanade && MERLION
         ? (material) => addBayGlints(material, { esplanade: LANDMARKS.esplanade, merlion: MERLION.c })
         : undefined,
-      facade: { wall: '#9fa9b4', glass: '#566f88', cols: 2, glow: 0.05 },
+      facade: { wall: '#9fa9b4', glass: '#566f88', cols: 2, glow: 0.09 },
       // 滨海湾金沙的塔楼（OSM 建筑部件，高 100 m 以上、在金沙一带）用深色玻璃幕墙
       specialFacade: (b) => {
         if (b.n === 'Esplanade Theatres on the Bay') return artsFacade;
@@ -118,12 +122,20 @@ export default {
       },
     });
     buildEsplanadeBridge(scene);
-    // 金沙空中花园：OSM 的平台（min_height 193 → 207 m）上加泳池、灯带、绿化
+    // 金沙空中花园：OSM 的平台（min_height 193 → 207 m）上加三段式无边泳池、灯带、休息甲板与绿化
+    const extraFarEmissives = [];
     const deck = OSM_BUILDINGS.find((b) => b.m > 150 && b.h > 200 && b.p.length > 20);
-    if (deck && LANDMARKS.tower3) buildSkyParkDetail(scene, { deck, tower3: LANDMARKS.tower3 });
-    if (GROVE) buildSupertrees(scene, GROVE); // 滨海湾花园的超级树（位置示意，树丛轮廓取自 OSM）
+    const skyPark = (deck && LANDMARKS.tower3) ? buildSkyParkDetail(scene, { deck, tower3: LANDMARKS.tower3 }) : null;
+    if (skyPark?.farEmissives) extraFarEmissives.push(...skyPark.farEmissives);
+    if (GROVE) {
+      const trees = buildSupertrees(scene, GROVE); // 滨海湾花园的超级树（位置示意，树丛轮廓取自 OSM）
+      if (trees?.farEmissives) extraFarEmissives.push(...trees.farEmissives);
+    }
     if (MERLION) buildMerlion(scene, MERLION); // 鱼尾狮（高 8.6 m）：位置取自 OSM Merlion Fountain
-    if (FLYER) buildFlyer(scene, FLYER); // 新加坡摩天轮：轮径 150 m、总高 165 m、28 个轿厢（官网 / Wikipedia）
+    if (FLYER) {
+      const flyer = buildFlyer(scene, FLYER); // 新加坡摩天轮：轮径 150 m、总高 165 m、28 个轿厢（官网 / Wikipedia）
+      if (flyer?.userData?.farEmissives) extraFarEmissives.push(...flyer.userData.farEmissives);
+    }
     await step(0.72, tr('点亮滨海湾夜景', 'Lighting Marina Bay'));
     // 白天的太阳：2026-10-09（周五）当地 16:30、北纬 1.3° 算出的方位 —— 高度角约 35°、方位角约 261°（偏西）；
     // 夜间在现有路面上做连续补光，并单独控制滨水地标灯光。
@@ -136,12 +148,43 @@ export default {
 
     });
     const env = buildEnvironment(scene, track, stands, renderer, { center: CENTER, trueNorth: TRUE_NORTH, sun: { az: 261, el: 35 }, poles: false });
+    const groundMat = env.ground.material;
+    groundMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uNight = night;
+      shader.fragmentShader = `uniform float uNight;\n${shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.055, 0.10), uNight * 0.85);`,
+      )}`;
+    };
+    groundMat.customProgramCacheKey = () => 'sg-night-ground';
+
+    const sgDecor = buildSingaporeNightDecor(scene, track, {
+      buildings: OSM_BUILDINGS,
+      areas: OSM_AREAS,
+      stands,
+      deckUndersideAt,
+      mbs: LANDMARKS.mbs,
+      extraFarEmissives,
+    });
+    if (sgDecor.glows?.length) env.glows.push(...sgDecor.glows);
+
+    const sgHemi = new THREE.HemisphereLight('#35568c', '#c89b62', 0);
+    const sgKey = new THREE.DirectionalLight('#f4ecd8', 0);
+    sgKey.position.set(300, 1300, 600);
+    scene.add(sgHemi, sgKey);
+
     const cars = buildCars(scene, track);
     const _p = new THREE.Vector3();
     return {
       track, stands, hitboxes, env, cars, camBuildings: [...OSM_BUILDINGS, { k: 'yes', h: PITB.h, m: 0, r: '', n: 'F1 Pit Building', p: PITB.p, q: [] }],
       /** 每帧：车库内部细节离维修楼 260 m 以内才画 */
       update(dt, camera) {
+        const k = night.value;
+        sgHemi.intensity = 0.22 * k;
+        sgKey.intensity = 0.18 * k;
+        sgDecor.update(camera);
+        skyPark?.update(dt);
         pitb.axis.closestPointToPoint(camera.position, true, _p);
         const near = camera.position.distanceTo(_p) < 260;
         if (pitb.detail[0].visible !== near) for (const m of pitb.detail) m.visible = near;

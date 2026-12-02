@@ -2,7 +2,7 @@
 
 **简体中文** · [English](README.en.md)
 
-在浏览器中探索上海国际赛车场、新加坡滨海湾街道赛道、英国银石赛道、日本铃鹿赛道、意大利蒙扎国家赛车场和墨尔本阿尔伯特公园赛道。可以查看场馆地标、看台分区和已收录的参考票价，并体验座位视角。
+在浏览器中探索上海国际赛车场、新加坡滨海湾街道赛道、英国银石赛道、日本铃鹿赛道、意大利蒙扎国家赛车场、墨尔本阿尔伯特公园赛道和拉斯维加斯大道街道赛道。可以查看场馆地标、看台分区和已收录的参考票价，并体验座位视角。
 
 | 赛道 | 模型内容 | 在线体验 |
 | --- | --- | --- |
@@ -12,10 +12,11 @@
 | **铃鹿赛道** · 5.807 km · 18 弯 | 以 2026 日本大奖赛为基准，包含 8 字交叉桥、春季樱花景观、摩天轮、维修区和可选座看台。默认白天。 | [打开铃鹿](https://shanghai-f1-circuit.pages.dev/?c=jp) |
 | **蒙扎国家赛车场** · 5.793 km · 11 弯 | 2026 意大利大奖赛布局，包含第一减速弯、阿尔博雷托弯、老高速环道、维修区和可选座看台。默认白天。 | [打开蒙扎](https://shanghai-f1-circuit.pages.dev/?c=it) |
 | **墨尔本阿尔伯特公园赛道** · 5.278 km · 14 弯 | 2026 澳大利亚大奖赛布局，包含阿尔伯特公园湖与湖心岛、Lakeside 体育场、17 座对号看台、11 队维修楼、跨线人行桥及园区道路。默认白天。 | [打开墨尔本](https://shanghai-f1-circuit.pages.dev/?c=au) |
+| **拉斯维加斯大道街道赛道** · 6.201 km · 17 弯 | 2026 拉斯维加斯大奖赛逆时针布局，包含 Grand Prix Plaza 四层维修楼与屋顶 F1 巨屏、Sphere 巨球、百乐宫音乐喷泉、巴黎埃菲尔铁塔、High Roller 摩天轮、单轨高架及 9 大观赛区。默认夜晚。 | [打开拉斯维加斯](https://shanghai-f1-circuit.pages.dev/?c=lv) |
 
 ## 浏览方式
 
-- 从左上角的赛道菜单切换城市。切换时通过地球视角过渡。首次打开无参数的首页时显示上海，之后会记住当前浏览器上次查看的赛道。`?c=sh`、`?c=sg`、`?c=gb`、`?c=jp`、`?c=it`、`?c=au` 可直达对应赛道。
+- 从左上角的赛道菜单切换城市。切换时通过地球视角过渡。首次打开无参数的首页时显示上海，之后会记住当前浏览器上次查看的赛道。`?c=sh`、`?c=sg`、`?c=gb`、`?c=jp`、`?c=it`、`?c=au`、`?c=lv` 可直达对应赛道。
 - 从小地图、弯号或地标定位。打开看台列表可查看分区和已收录的参考票价，选中座位后可切换到对应视角。座位编号由模型生成。
 - 支持中英文界面、手机竖屏、昼夜切换和卫星底图。分享功能可以生成带二维码的当前视角海报，也可以复制赛道链接。
 
@@ -55,6 +56,14 @@
 - **维修区**。按 FIA 2026 澳大利亚大奖赛维修道图布置 11 支车队（Pit Exit 至 Pit Entry 为 McLaren 至 Cadillac），含车房内景、指挥台及围场俱乐部玻璃立面。
 
 台体边界、顶棚、跨线桥细部、车房陈设和座席为示意，4 日套票参考价采用 2026 澳大利亚大奖赛公开价目（澳元；高级顶棚分档与 Paddock Club 未单独公开）。[墨尔本数据来源与建模说明](tools/melbourne-sources.md)
+
+## 拉斯维加斯场景
+
+- **夜赛与地标**。采用 2026 拉斯维加斯大奖赛 17 弯逆时针街道布局（默认 20:00 PST 夜景），沿 OpenStreetMap 位置还原动态发光的 Sphere 巨球、百乐宫喷泉湖与水柱、巴黎酒店埃菲尔铁塔、High Roller 摩天轮、Strip 过街天桥与单轨高架。
+- **看台与分区**。覆盖 East Harmon（PG1 主看台、T3）、Koval（KOV）、T-Mobile Sphere 区（SG1/SG3/SG5/SG7）、T12、Flamingo 观赛区、百乐宫喷泉俱乐部、West Harmon（WH）及围场俱乐部。
+- **维修区**。还原 Grand Prix Plaza 四层维修楼（11 支车队车房、屋顶 F1 标志 LED 巨屏、Paddock Club 玻璃露台与维修墙指挥台）。
+
+台体、排座、夜间光影、窗格发光与地标细部为示意，参考起价采用 2026 拉斯维加斯大奖赛公开三日票口径（美元；VIP 俱乐部未公布公开挂牌价）。[拉斯维加斯数据来源与建模说明](tools/vegas-sources.md)
 
 ## 本地运行
 
@@ -122,9 +131,11 @@ node tools/gen-sg.mjs
 
 墨尔本使用 `tools/osm-raw-melbourne/` 中的 OSM 与中心线快照。运行 `python -X utf8 tools/gen-melbourne.py` 可重建 `src/circuits/melbourne/map-data.json` 与 `projection.json`。
 
+拉斯维加斯使用 `tools/osm-raw-vegas/` 中的 OSM 与中心线快照。运行 `python -X utf8 tools/gen-vegas.py` 可重建 `src/circuits/vegas/map-data.json` 与 `projection.json`。
+
 ## 来源与许可
 
-- 地图数据 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，按 ODbL 使用。新加坡、银石与墨尔本中心线参考 bacinger/f1-circuits。[MIT 许可](public/third-party/f1-circuits-LICENSE.md)
+- 地图数据 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，按 ODbL 使用。新加坡、银石、墨尔本与拉斯维加斯中心线参考 bacinger/f1-circuits。[MIT 许可](public/third-party/f1-circuits-LICENSE.md)
 - 铃鹿使用平面场地，保留 8 字交叉桥的局部引坡。重建时使用日本国土地理院的高程数据区分交叉桥的上下两段。 [国土地理院瓦片目录](https://maps.gsi.go.jp/development/ichiran.html) · [内容使用条款](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)
 - 3D 渲染使用 [Three.js](https://threejs.org/)，开发和构建使用 Vite。启动页的地球轮廓来自 [world-atlas](https://github.com/topojson/world-atlas)（Natural Earth，公有领域），卫星底图来自 Esri World Imagery。
 - [地面纹理来源](public/tex/SOURCES.md) · [品牌素材来源](public/brand/SOURCES.md) · [品牌素材配置](public/brand/README.md)

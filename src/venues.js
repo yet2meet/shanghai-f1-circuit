@@ -23,7 +23,7 @@ export const GP_VENUES = [
   { city: '奥斯汀', gp: '美国大奖赛', cityEn: 'Austin', gpEn: 'United States Grand Prix', lat: 30.13, lon: -97.64 },
   { city: '墨西哥城', gp: '墨西哥城大奖赛', cityEn: 'Mexico City', gpEn: 'Mexico City Grand Prix', lat: 19.4, lon: -99.09 },
   { city: '圣保罗', gp: '圣保罗大奖赛', cityEn: 'São Paulo', gpEn: 'São Paulo Grand Prix', lat: -23.7, lon: -46.7 },
-  { city: '拉斯维加斯', gp: '拉斯维加斯大奖赛', cityEn: 'Las Vegas', gpEn: 'Las Vegas Grand Prix', lat: 36.11, lon: -115.17 },
+  { city: '拉斯维加斯', gp: '拉斯维加斯大奖赛', cityEn: 'Las Vegas', gpEn: 'Las Vegas Grand Prix', lat: 36.115, lon: -115.168, id: 'lv' },
   { city: '卢赛尔', gp: '卡塔尔大奖赛', cityEn: 'Lusail', gpEn: 'Qatar Grand Prix', lat: 25.49, lon: 51.45 },
   { city: '亚斯码头', gp: '阿布扎比大奖赛', cityEn: 'Yas Marina', gpEn: 'Abu Dhabi Grand Prix', lat: 24.47, lon: 54.6 },
 ];

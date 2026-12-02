@@ -9,7 +9,7 @@
 
 const KEY = 'sic-circuit';
 
-// 按当年 F1 赛历顺序排列：墨尔本 -> 上海 -> 铃鹿 -> 银石 -> 蒙扎 -> 新加坡
+// 按当年 F1 赛历顺序排列：墨尔本 -> 上海 -> 铃鹿 -> 银石 -> 蒙扎 -> 新加坡 -> 拉斯维加斯
 export const CIRCUITS = [
   {
     id: 'au',
@@ -130,6 +130,26 @@ export const CIRCUITS = [
       footnote: [
         '票价：新加坡大奖赛官网各看台页面当前显示的三日票成人标价（页面为 2027 年赛事，未找到 2026 年价格）。看台位置据官网与官方 Circuit Park Map，外形与尺寸为示意。<br/>地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者',
         'Prices: 3-day adult prices currently shown on the Singapore GP grandstand pages (the page is for the 2027 event; no 2026 prices found). Stand locations follow the website and official Circuit Park Map; shapes and sizes are schematic.<br/>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+      ],
+    },
+  },
+  {
+    id: 'lv',
+    name: '拉斯维加斯大道街道赛道', nameEn: 'Las Vegas Strip Circuit',
+    short: '拉斯维加斯赛道', shortEn: 'Las Vegas',
+    city: '拉斯维加斯', cityEn: 'Las Vegas', gp: '拉斯维加斯大奖赛', gpEn: 'Las Vegas Grand Prix',
+    km: '6.201', turns: 17, hasStands: true, hasSeats: true, night: true,
+    load: () => import('./vegas.js'),
+    dict: {
+      title: ['拉斯维加斯大道街道赛道 · Las Vegas Strip Circuit', 'Las Vegas Strip Circuit · Formula 1 Las Vegas Grand Prix'],
+      brandName: ['拉斯维加斯大道街道赛道', 'Las Vegas Strip Circuit'],
+      brandShort: ['拉斯维加斯赛道', 'Las Vegas'],
+      brandSub: ['Las Vegas Strip Circuit · 6.201 km · 17 弯', '拉斯维加斯大道街道赛道 · 6.201 km · 17 turns'],
+      splashSub: ['FORMULA 1 · 拉斯维加斯大奖赛', 'FORMULA 1 · LAS VEGAS GRAND PRIX'],
+      listSub: ['2026 三日票 · 美元', '2026 3-day pass · USD'],
+      footnote: [
+        '票价：2026 拉斯维加斯大奖赛公开三日票参考起价（美元）。台体、排座与夜间光影为示意。<br/>地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者',
+        'Prices: published 2026 Las Vegas GP 3-day starting reference rates (USD). Stands, seats and night lighting are illustrative.<br/>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
       ],
     },
   },

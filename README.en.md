@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**
 
-Explore Shanghai International Circuit, Marina Bay Street Circuit, Silverstone, Suzuka, Autodromo Nazionale Monza, and Melbourne Albert Park in your browser. Find grandstands and available reference prices, look out from a modeled seat, and navigate using nearby landmarks.
+Explore Shanghai International Circuit, Marina Bay Street Circuit, Silverstone, Suzuka, Autodromo Nazionale Monza, Melbourne Albert Park, and Las Vegas Strip Circuit in your browser. Find grandstands and available reference prices, look out from a modeled seat, and navigate using nearby landmarks.
 
 | Circuit | What's modeled | Live viewer |
 | --- | --- | --- |
@@ -12,10 +12,11 @@ Explore Shanghai International Circuit, Marina Bay Street Circuit, Silverstone, 
 | **Suzuka Circuit** · 5.807 km · 18 turns | 2026 Japanese Grand Prix layout with the figure-eight crossover, spring cherry blossoms, Circuit Wheel, pit facilities, and selectable seats. Opens in daylight. | [Explore Suzuka](https://shanghai-f1-circuit.pages.dev/?c=jp) |
 | **Autodromo Nazionale Monza** · 5.793 km · 11 turns | 2026 Italian Grand Prix layout with the first chicane, Curva Alboreto, historic banking, pit facilities, and selectable seats. Opens in daylight. | [Explore Monza](https://shanghai-f1-circuit.pages.dev/?c=it) |
 | **Albert Park Grand Prix Circuit** · 5.278 km · 14 turns | 2026 Australian Grand Prix layout with Albert Park Lake and islands, Lakeside Stadium, 17 reserved grandstands, 11-team pit building, track footbridges, and park roads. Opens in daylight. | [Explore Melbourne](https://shanghai-f1-circuit.pages.dev/?c=au) |
+| **Las Vegas Strip Circuit** · 6.201 km · 17 turns | 2026 Las Vegas Grand Prix counter-clockwise layout with 4-story Grand Prix Plaza and rooftop F1 LED, Sphere, Fountains of Bellagio, Paris Eiffel Tower, High Roller wheel, Monorail viaduct, and 9 viewing zones. Opens at night. | [Explore Las Vegas](https://shanghai-f1-circuit.pages.dev/?c=lv) |
 
 ## Using the viewer
 
-- Switch cities from the circuit menu in the upper-left corner. The view transitions through the globe. The bare homepage opens Shanghai on a first visit and remembers your last circuit in the same browser. Links with `?c=sh`, `?c=sg`, `?c=gb`, `?c=jp`, `?c=it`, or `?c=au` select a circuit directly.
+- Switch cities from the circuit menu in the upper-left corner. The view transitions through the globe. The bare homepage opens Shanghai on a first visit and remembers your last circuit in the same browser. Links with `?c=sh`, `?c=sg`, `?c=gb`, `?c=jp`, `?c=it`, `?c=au`, or `?c=lv` select a circuit directly.
 - Find your bearings with the minimap, turn markers, and landmarks. Open the grandstand list to browse sections and available reference prices, then select a seat to see the circuit from there. The model generates seat numbers.
 - Switch between English and Chinese or between day and night, and toggle the satellite basemap. The layout supports portrait phones. You can create a poster of the current view with a QR code or copy the circuit link.
 
@@ -55,6 +56,14 @@ Bridge clearances, unmeasured stand boundaries, walkway connections, garage deta
 - **Pit complex.** Arranges all 11 teams per the FIA 2026 Australian GP pit lane drawing (Pit Exit to Pit Entry: McLaren through Cadillac) with garage interiors, pit-wall consoles, and the Paddock Club upper deck.
 
 Stand boundaries, canopies, footbridge details, garage interiors, and individual seats are illustrative; 4-day reference rates reflect published 2026 Australian GP prices (AUD; standalone Premium tier and Paddock Club tariffs were not published). [Melbourne sources and modeling notes](tools/melbourne-sources.md)
+
+## Las Vegas scene
+
+- **Night race & landmarks.** Uses the 17-turn counter-clockwise Las Vegas Strip Circuit (default 20:00 PST night lighting), placing the animated Sphere Exosphere, Fountains of Bellagio lake and water plumes, Paris Eiffel Tower, High Roller wheel, Strip pedestrian bridges, and Monorail viaduct at their OpenStreetMap locations.
+- **Grandstands & zones.** Covers East Harmon (PG1 Main Grandstand, T3), Koval (KOV), T-Mobile Zone at Sphere (SG1/SG3/SG5/SG7), T12, Flamingo Zone GA, Bellagio Fountain Club, West Harmon (WH), and Paddock Club.
+- **Pit complex.** Models the 4-story Grand Prix Plaza pit building with 11-team garages, pit-wall consoles, Paddock Club glass decks, and the signature rooftop F1 logo LED display.
+
+Stand geometry, seats, night illumination, tower windows, and landmark details are illustrative; 3-day starting reference rates reflect published 2026 Las Vegas GP tiers (USD; standalone VIP club tariffs unpublished). [Las Vegas sources and modeling notes](tools/vegas-sources.md)
 
 ## Run locally
 
@@ -122,9 +131,11 @@ Monza uses the OSM snapshot in `tools/osm-raw-monza/` and the grandstand locatio
 
 Melbourne uses the OSM and centerline snapshot in `tools/osm-raw-melbourne/`. Regenerate `src/circuits/melbourne/map-data.json` and `projection.json` with `python -X utf8 tools/gen-melbourne.py`.
 
+Las Vegas uses the OSM and centerline snapshot in `tools/osm-raw-vegas/`. Regenerate `src/circuits/vegas/map-data.json` and `projection.json` with `python -X utf8 tools/gen-vegas.py`.
+
 ## Sources and licensing
 
-- Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Singapore, Silverstone, and Melbourne centerlines reference bacinger/f1-circuits. [MIT license](public/third-party/f1-circuits-LICENSE.md)
+- Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Singapore, Silverstone, Melbourne, and Las Vegas centerlines reference bacinger/f1-circuits. [MIT license](public/third-party/f1-circuits-LICENSE.md)
 - Suzuka uses a flat site with local approaches to the figure-eight overpass. The build data uses Geospatial Information Authority of Japan tiles to identify the upper and lower track segments. [GSI tile catalog](https://maps.gsi.go.jp/development/ichiran.html) · [Content terms](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)
 - [Three.js](https://threejs.org/) renders the 3D scene, and Vite provides the development server and build. The opening globe uses [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth, public domain). The satellite basemap uses Esri World Imagery.
 - [Ground texture credits](public/tex/SOURCES.md) · [Brand asset credits](public/brand/SOURCES.md) · [Brand asset configuration](public/brand/README.md)
