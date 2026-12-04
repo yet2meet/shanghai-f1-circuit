@@ -3,7 +3,7 @@
 //   top  —— 从地面实心到此高度：建筑、维修楼；看台与草坡按坡面高度计入，所以镜头可以贴着座位、草坡“站”上去
 //   band —— 悬空的构件：主看台顶棚、两端的“翼”、荷叶顶棚等（OSM 中带 min_height 的部件）
 // 每帧只在镜头移动时查一下镜头周围的 3×3 个格子：碰到建筑就越过楼顶，碰到顶棚就停在顶棚下沿或上方。
-const CELL = 2.5, Q = 4;          // 高度量化：0.25 m 一级，Uint8 最多 63.75 m
+const CELL = 2.5, Q = 4;          // 高度量化：0.25 m 一级，Int16 支持 ±8191 m 山谷与高架高差
 const EYE = 1.7;                  // 镜头离地面、看台坡面、草坡的最小高度（人眼）
 const ROOF = 8;                   // 离建筑屋面、顶棚上沿的最小高度（太贴近只会看到一片屋面）
 
@@ -17,11 +17,16 @@ export function buildCamLimits(stands, { buildings: OSM_BUILDINGS, venue: OSM_VE
   }
   const box = { x0, x1, z0, z1 };
   const W = Math.ceil((x1 - x0) / CELL) + 1, H = Math.ceil((z1 - z0) / CELL) + 1;
-  const top = new Uint8Array(W * H), bld = new Uint8Array(W * H), bMin = new Uint8Array(W * H), bMax = new Uint8Array(W * H);
-  const q = (h) => Math.max(0, Math.min(255, Math.round(h * Q)));
-  const raiseTop = (k, h, b = 0) => { if (top[k] < h) { top[k] = h; bld[k] = b; } };
+  // bld 位掩码：bit 0..1 = 0 无 / 1 看台坡面 / 2 建筑实心；bit 2 = 4 含悬空顶棚区间
+  const top = new Int16Array(W * H), bld = new Uint8Array(W * H), bMin = new Int16Array(W * H), bMax = new Int16Array(W * H);
+  const q = (h) => Math.max(-32768, Math.min(32767, Math.round(h * Q)));
+  const raiseTop = (k, h, b = 0) => {
+    const has = bld[k] & 3;
+    if (!has || top[k] < h) { top[k] = h; bld[k] = (bld[k] & ~3) | (b ? 2 : 1); }
+  };
   const addBand = (k, lo, hi) => {
-    if (!bMax[k]) { bMin[k] = lo; bMax[k] = hi; } else { bMin[k] = Math.min(bMin[k], lo); bMax[k] = Math.max(bMax[k], hi); }
+    if (!(bld[k] & 4)) { bMin[k] = lo; bMax[k] = hi; bld[k] |= 4; }
+    else { bMin[k] = Math.min(bMin[k], lo); bMax[k] = Math.max(bMax[k], hi); }
   };
 
   // 多边形（场景 x、OSM n 的扁平数组）逐格扫描
@@ -80,12 +85,19 @@ export function buildCamLimits(stands, { buildings: OSM_BUILDINGS, venue: OSM_VE
   };
   /** 镜头允许的最低高度：地面 / 坡面 + 人眼高度，建筑屋面 + 8 m */
   const groundEye = (x, z) => (groundAt?.(x, z) ?? 0) + EYE;
-  const minYAt = (x, z) => { let m = groundEye(x, z); near(x, z, (k) => { if (top[k]) m = Math.max(m, top[k] / Q + (bld[k] ? ROOF : EYE)); }); return m; };
+  const minYAt = (x, z) => {
+    let m = groundEye(x, z);
+    near(x, z, (k) => {
+      const t = bld[k] & 3;
+      if (t) m = Math.max(m, top[k] / Q + (t === 2 ? ROOF : EYE));
+    });
+    return m;
+  };
   /** 镜头所在位置的悬空构件（顶棚 / 翼）：返回 [下沿, 上沿]，没有则 null */
   const bandAt = (x, z) => {
-    let lo = 255, hi = 0;
-    near(x, z, (k) => { if (bMax[k]) { lo = Math.min(lo, bMin[k]); hi = Math.max(hi, bMax[k]); } });
-    return hi ? [lo / Q, hi / Q] : null;
+    let lo = 32767, hi = -32768, found = false;
+    near(x, z, (k) => { if (bld[k] & 4) { found = true; lo = Math.min(lo, bMin[k]); hi = Math.max(hi, bMax[k]); } });
+    return found ? [lo / Q, hi / Q] : null;
   };
 
   /**
@@ -99,8 +111,9 @@ export function buildCamLimits(stands, { buildings: OSM_BUILDINGS, venue: OSM_VE
       const dx = cx - target.x, dz = cz - target.z;   // 平移整个视角，而不是让镜头绕着跳
       target.x += dx; target.z += dz; camera.position.x += dx; camera.position.z += dz; moved = true;
     }
-    if (target.y < 0) { target.y = 0; moved = true; }
-    if (target.y > 60) { target.y = 60; moved = true; }
+    const gy = groundAt?.(target.x, target.z) ?? 0;
+    if (target.y < gy) { target.y = gy; moved = true; }
+    if (target.y > gy + 60) { target.y = gy + 60; moved = true; }
     const p = camera.position;
     if (collide) {
       // 悬空构件：从下方靠近就停在它下沿以下，从上方靠近就停在它上面（不会钻进顶棚或“翼”里）

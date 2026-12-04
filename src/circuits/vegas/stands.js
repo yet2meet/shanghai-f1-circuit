@@ -1,15 +1,16 @@
 import * as THREE from 'three';
+import { TIER, tint } from '../../palette.js';
 import { lampMat, std, V } from '../../util.js';
 import { buildSilverstoneStands } from '../silverstone/stands.js';
 import catalog from './stands-catalog.json';
 import layout from './stand-layout.json';
 
 const COLORS = {
-  red: '#d63238',
-  orange: '#dc7a38',
-  green: '#3a8c68',
-  yellow: '#d4ab32',
-  blue: '#4176ad',
+  red: TIER.premier,
+  orange: tint(TIER.gold, -0.05),
+  green: TIER.teal,
+  yellow: TIER.gold,
+  blue: TIER.blue,
 };
 
 const CATALOG_BY_CODE = new Map(catalog.stands.map(s => [s.code, s]));
@@ -38,7 +39,7 @@ function zoneSpec(cat, sectionKey, color) {
 function makeSeatSpec(item) {
   const catKey = item.family || item.code;
   const cat = CATALOG_BY_CODE.get(catKey);
-  const color = COLORS[cat.color] ?? COLORS.blue;
+  const color = cat.kind === 'hospitality' ? TIER.vip : (COLORS[cat.color] ?? COLORS.blue);
   const sec = cat.sections?.[item.code];
   const spec = {
     id: `LV-${item.code}`,
@@ -102,7 +103,7 @@ function polygonFrame(polygon, viewAt, baseY = 0, height = 4) {
 
 function buildHospitality(scene, item) {
   const cat = CATALOG_BY_CODE.get(item.code);
-  const color = COLORS[cat.color] ?? COLORS.blue;
+  const color = cat.kind === 'hospitality' ? TIER.vip : (COLORS[cat.color] ?? COLORS.blue);
   const baseY = item.baseY ?? 0;
   const height = item.height ?? 5.5;
   const { center, front, f, axis, L, D, H } = polygonFrame(item.polygon, item.target, baseY, height);

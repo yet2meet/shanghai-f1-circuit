@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TIER, tint } from '../../palette.js';
 import { std, V } from '../../util.js';
 import { buildSilverstoneStands } from '../silverstone/stands.js';
 import { curvedStandPlan } from '../silverstone/stand-curve.js';
@@ -53,29 +54,29 @@ function standAtTrack(track, first, last, setback, depth) {
   });
 }
 const data = {
-  V1: ['主直道下层', 'Main straight · lower tier', '#4a7b9b'],
-  V2: ['主直道上层', 'Main straight · upper tier', '#7497b3'],
-  VIP: ['主直道贵宾区', 'Main straight · VIP', '#788b8a'],
-  A1: ['1 号弯前', 'Approach to Turn 1', '#759882'],
-  A2: ['主直道末端', 'Main straight end', '#759882'],
-  B1: ['1–2 号弯', 'Turns 1–2', '#789188'],
-  B2: ['1–2 号弯后排', 'Turns 1–2 · upper stand', '#8ea58d'],
-  C: ['2 号弯至 S 弯', 'Turn 2 to S Curves', '#9a625c'],
-  D: ['S 弯与逆倾角弯', 'S Curves & Gyaku Bank', '#829a69'],
-  E: ['逆倾角弯与 Dunlop', 'Gyaku Bank & Dunlop', '#7e9b7d'],
-  G: ['8 字交叉与 130R', 'Crossover & 130R', '#678c96'],
-  H: ['110R', '110R', '#7c9279'],
-  I: ['发夹弯', 'Hairpin', '#a08865'],
-  J: ['200R 西区', '200R · West Area', '#7c9167'],
-  L: ['匙弯西区', 'Spoon · West Area', '#809269'],
-  M: ['匙弯外侧', 'Spoon outside', '#758e6d'],
-  N: ['匙弯出口西区', 'Spoon exit · West Area', '#819865'],
-  O: ['西直道', 'West Straight', '#7a9390'],
-  P: ['减速弯入口', 'Chicane approach', '#7a8d9f'],
-  Q1: ['减速弯出口', 'Chicane exit', '#8e8772'],
-  Q2: ['减速弯', 'Chicane', '#968778'],
-  R: ['最后一弯', 'Final Corner', '#857b8f'],
-  S: ['最后一弯家庭区', 'Final Corner · family seating', '#a8847f'],
+  V1: ['主直道下层', 'Main straight · lower tier', TIER.premier],
+  V2: ['主直道上层', 'Main straight · upper tier', tint(TIER.premier, 0.06)],
+  VIP: ['主直道贵宾区', 'Main straight · VIP', TIER.vip],
+  A1: ['1 号弯前', 'Approach to Turn 1', TIER.gold],
+  A2: ['主直道末端', 'Main straight end', tint(TIER.gold, -0.04)],
+  B1: ['1–2 号弯', 'Turns 1–2', tint(TIER.gold, 0.04)],
+  B2: ['1–2 号弯后排', 'Turns 1–2 · upper stand', TIER.gold],
+  C: ['2 号弯至 S 弯', 'Turn 2 to S Curves', TIER.blue],
+  D: ['S 弯与逆倾角弯', 'S Curves & Gyaku Bank', tint(TIER.blue, 0.04)],
+  E: ['逆倾角弯与 Dunlop', 'Gyaku Bank & Dunlop', tint(TIER.blue, -0.04)],
+  G: ['8 字交叉与 130R', 'Crossover & 130R', TIER.teal],
+  H: ['110R', '110R', tint(TIER.teal, 0.05)],
+  I: ['发夹弯', 'Hairpin', TIER.blue],
+  J: ['200R 西区', '200R · West Area', TIER.grass],
+  L: ['匙弯西区', 'Spoon · West Area', tint(TIER.grass, 0.04)],
+  M: ['匙弯外侧', 'Spoon outside', TIER.teal],
+  N: ['匙弯出口西区', 'Spoon exit · West Area', tint(TIER.grass, -0.04)],
+  O: ['西直道', 'West Straight', tint(TIER.teal, -0.04)],
+  P: ['减速弯入口', 'Chicane approach', tint(TIER.teal, 0.04)],
+  Q1: ['减速弯出口', 'Chicane exit', tint(TIER.blue, 0.04)],
+  Q2: ['减速弯', 'Chicane', TIER.blue],
+  R: ['最后一弯', 'Final Corner', tint(TIER.blue, -0.04)],
+  S: ['最后一弯家庭区', 'Final Corner · family seating', tint(TIER.blue, 0.06)],
 };
 // 2027 Japanese GP 3-day advance prices (JPY, tax incl., suzukacircuit.jp).
 const prices = {

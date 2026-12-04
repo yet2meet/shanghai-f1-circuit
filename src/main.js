@@ -145,8 +145,8 @@ export async function prepareCircuit(circuit, progress, initialProfile) {
   const { env, stands } = built;
   // 每次只绘制一条赛道，各场景可轮流使用同一个阴影缓冲。
   if (shadowTarget) env.sun.shadow.map = shadowTarget;
-  const sat = createSatellite(scene, { mobile: MOBILE, projection: profile.projection, venue: profile.venue });
-  const camLimits = buildCamLimits(stands, { buildings: built.camBuildings || profile.osmData.OSM_BUILDINGS, venue: profile.venue, groundAt: built.groundAt });
+  const sat = createSatellite(scene, { mobile: MOBILE, projection: profile.projection, venue: profile.venue, terrain: built.terrain });
+  const camLimits = buildCamLimits(stands, { buildings: built.camBuildings || profile.osmData.OSM_BUILDINGS, venue: built.camVenue || profile.venue, groundAt: built.groundAt });
   const entry = { circuit, scene, profile, built, sat, emissives, camLimits };
   const camera = new THREE.PerspectiveCamera(38, 1, 30, 14000);
   const home = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
@@ -278,7 +278,7 @@ export function mountCircuit(entry) {
         _fwd.normalize();
         p.addScaledVector(_fwd, step); t.addScaledVector(_fwd, step);
         const dy = (camLimits.minYAt(p.x, p.z) - p.y) * Math.min(1, step * 0.08); // 边走边降到人眼高度
-        p.y += dy; t.y = Math.max(0, t.y + dy);
+        p.y += dy; t.y = Math.max(built.groundAt?.(t.x, t.z) ?? 0, t.y + dy);
         _dir.subVectors(t, p).normalize();
         const el = Math.asin(THREE.MathUtils.clamp(_dir.y, -1, 1));
         const el2 = el + (-0.14 - el) * 0.25;  // 目标俯角约 8°，接近站立时平视

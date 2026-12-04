@@ -14,11 +14,13 @@
 // 价格：官网列表页当前显示的“三日票成人票”标价（新币，含 9% GST）。页面标题为“2027 Tickets”，
 //   没有 2026 年赛事的价格，所以界面上注明“官网当前标价（页面为 2027 年赛事）”，不当作 2026 年票价。
 //   官网上显示的“售罄 / 有限”状态随时变化，不收录。
+import { TIER } from '../../palette.js';
+
 const NOTE = '看台位置依据官网说明；模型尺寸、座席、楼梯和看台内部出入口均为示意，官方通行门号见上方。';
 const NOTE_EN = 'Grandstand locations follow the official descriptions. Model dimensions, seating, stairs and internal entrances are schematic. See above for official access gates.';
 
 /** 按价位分色（只用于区分，不是官方配色） */
-const colorOf = (price) => (price >= 2000 ? '#d7262c' : price >= 1600 ? '#e9579a' : price >= 1200 ? '#f59e0b' : '#2e9e5b');
+const colorOf = (price) => (price >= 2000 ? TIER.premier : price >= 1600 ? TIER.gold : price >= 1200 ? TIER.blue : TIER.teal);
 
 const mk = (id, code, name, nameEn, price, extra) => {
   const color = colorOf(price);

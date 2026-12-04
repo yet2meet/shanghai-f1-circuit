@@ -1,6 +1,7 @@
 // 2025 赛事图可对应到的 OSM 看台轮廓；平面尺寸及朝向按轮廓投影估计。
 // 排数、座位、出入口及高度仍为示意；同名轮廓不等同于官方票区划分。
 import { Color } from 'three';
+import { TIER, tint } from '../../palette.js';
 import osm from './osm-data.json';
 
 const names = new Set([
@@ -15,24 +16,24 @@ const covered2026 = new Set(['Abbey B', 'Village B', 'Luffield Corner', 'Luffiel
 
 // 预览识别色按看台名称固定，各分区以同色系明度区分。
 const standColors = {
-  'Hamilton Straight': '#b33146',
-  'Farm Curve': '#49793d',
-  'The View': '#345d88',
-  'Abbey': '#6c4c9e',
-  'International Paddock': '#86475f',
-  'Luffield Corner': '#a74b3f',
-  'Becketts': '#ac3a77',
-  'Chapel': '#327a52',
-  'Village': '#217b82',
-  'Woodcote': '#8d6c20',
-  'National Pits Straight': '#496088',
-  'Luffield': '#5b3c88',
-  'Copse': '#3453a4',
-  'Stirling': '#3b7466',
-  'Vale': '#824697',
-  'Club A': '#286278',
-  'Club Corner': '#73693c',
-  'Landostand': '#bf5725',
+  'Hamilton Straight': TIER.premier,
+  'Farm Curve': TIER.grass,
+  'The View': TIER.blue,
+  'Abbey': tint(TIER.blue, -0.04),
+  'International Paddock': tint(TIER.premier, 0.04),
+  'Luffield Corner': TIER.gold,
+  'Becketts': TIER.teal,
+  'Chapel': TIER.grass,
+  'Village': tint(TIER.teal, -0.04),
+  'Woodcote': TIER.gold,
+  'National Pits Straight': TIER.blue,
+  'Luffield': tint(TIER.gold, -0.05),
+  'Copse': tint(TIER.blue, 0.04),
+  'Stirling': tint(TIER.teal, 0.04),
+  'Vale': TIER.teal,
+  'Club A': tint(TIER.blue, -0.05),
+  'Club Corner': tint(TIER.gold, 0.04),
+  'Landostand': TIER.teal,
 };
 const sectionLightness = { A: 0, B: 0.047, C: 0.094, D: 0.141 };
 

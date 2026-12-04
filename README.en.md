@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**
 
-Explore Shanghai International Circuit, Marina Bay Street Circuit, Silverstone, Suzuka, Autodromo Nazionale Monza, Melbourne Albert Park, and Las Vegas Strip Circuit in your browser. Find grandstands and available reference prices, look out from a modeled seat, and navigate using nearby landmarks.
+Explore Shanghai International Circuit, Marina Bay Street Circuit, Silverstone, Suzuka, Red Bull Ring (Spielberg), Autodromo Nazionale Monza, Melbourne Albert Park, and Las Vegas Strip Circuit in your browser. Find grandstands and available reference prices, look out from a modeled seat, and navigate using nearby landmarks.
 
 | Circuit | What's modeled | Live viewer |
 | --- | --- | --- |
@@ -13,10 +13,11 @@ Explore Shanghai International Circuit, Marina Bay Street Circuit, Silverstone, 
 | **Autodromo Nazionale Monza** · 5.793 km · 11 turns | 2026 Italian Grand Prix layout with the first chicane, Curva Alboreto, historic banking, pit facilities, and selectable seats. Opens in daylight. | [Explore Monza](https://shanghai-f1-circuit.pages.dev/?c=it) |
 | **Albert Park Grand Prix Circuit** · 5.278 km · 14 turns | 2026 Australian Grand Prix layout with Albert Park Lake and islands, Lakeside Stadium, 17 reserved grandstands, 11-team pit building, track footbridges, and park roads. Opens in daylight. | [Explore Melbourne](https://shanghai-f1-circuit.pages.dev/?c=au) |
 | **Las Vegas Strip Circuit** · 6.201 km · 17 turns | 2026 Las Vegas Grand Prix counter-clockwise layout with 4-story Grand Prix Plaza and rooftop F1 LED, Sphere, Fountains of Bellagio, Paris Eiffel Tower, High Roller wheel, Monorail viaduct, and 9 viewing zones. Opens at night. | [Explore Las Vegas](https://shanghai-f1-circuit.pages.dev/?c=lv) |
+| **Red Bull Ring** · 4.326 km · 10 turns | 2026 Austrian Grand Prix clockwise alpine layout with EU-DEM terrain modeling the ~65 m climb from T1 to T3, Austrian-flag runoffs at T1/T9/T10, Der Bulle vom Spielberg, Voestalpine Wing, 11-team pit complex, 4 underpasses, and 12 viewing zones. Opens in daylight. | [Explore Red Bull Ring](https://shanghai-f1-circuit.pages.dev/?c=at) |
 
 ## Using the viewer
 
-- Switch cities from the circuit menu in the upper-left corner. The view transitions through the globe. The bare homepage opens Shanghai on a first visit and remembers your last circuit in the same browser. Links with `?c=sh`, `?c=sg`, `?c=gb`, `?c=jp`, `?c=it`, `?c=au`, or `?c=lv` select a circuit directly.
+- Switch cities from the circuit menu in the upper-left corner. The view transitions through the globe. The bare homepage opens Shanghai on a first visit and remembers your last circuit in the same browser. Links with `?c=sh`, `?c=sg`, `?c=gb`, `?c=jp`, `?c=at`, `?c=it`, `?c=au`, or `?c=lv` select a circuit directly.
 - Find your bearings with the minimap, turn markers, and landmarks. Open the grandstand list to browse sections and available reference prices, then select a seat to see the circuit from there. The model generates seat numbers.
 - Switch between English and Chinese or between day and night, and toggle the satellite basemap. The layout supports portrait phones. You can create a poster of the current view with a QR code or copy the circuit link.
 
@@ -64,6 +65,14 @@ Stand boundaries, canopies, footbridge details, garage interiors, and individual
 - **Pit complex.** Models the 4-story Grand Prix Plaza pit building with 11-team garages, pit-wall consoles, Paddock Club glass decks, and the signature rooftop F1 logo LED display.
 
 Stand geometry, seats, night illumination, tower windows, and landmark details are illustrative; 3-day starting reference rates reflect published 2026 Las Vegas GP tiers (USD; standalone VIP club tariffs unpublished). [Las Vegas sources and modeling notes](tools/vegas-sources.md)
+
+## Red Bull Ring scene
+
+- **Alpine terrain & landmarks.** Combines Copernicus EU-DEM v1.1 (25 m) and OpenStreetMap to model the ~65 m uphill climb from the start straight through Turns 1–3, Styrian valley woodland, and terrain-draped 3D satellite imagery, alongside Der Bulle vom Spielberg sculpture, Voestalpine Wing & Welcome Center, Landhotel Schönberghof, the infield Driving Center, and four underpass tunnels.
+- **Runoffs, grandstands & zones.** Features the iconic red-white-red Austrian-flag runoffs at Turn 1 (Niki Lauda) and Turns 9–10 plus 15 gravel traps, covering Start-Ziel, Steiermark, Red Bull A–N, T3, Schönberg, Green Zone GA, Nord, Mitte, T8, T9, T10, and Paddock Club across Yellow, Blue, and Green zones and Gates A–F.
+- **Pit complex.** Follows the FIA 2026 Austrian GP pit lane plan (V1) with 11 team garages (Pit Exit to Pit Entry: Cadillac through McLaren + FIA/FOM), furnished garage interiors, pit-wall consoles, and the FIA starting light gantry.
+
+Stand footprints, concrete plinths, building facades, garage details, and individual seats are illustrative; 3-day weekend reference rates reflect published 2026 Austrian GP tiers (EUR; standalone Paddock Club tariff unpublished). [Spielberg sources and modeling notes](tools/spielberg-sources.md)
 
 ## Run locally
 
@@ -133,10 +142,13 @@ Melbourne uses the OSM and centerline snapshot in `tools/osm-raw-melbourne/`. Re
 
 Las Vegas uses the OSM and centerline snapshot in `tools/osm-raw-vegas/`. Regenerate `src/circuits/vegas/map-data.json` and `projection.json` with `python -X utf8 tools/gen-vegas.py`.
 
+Red Bull Ring uses the OSM and EU-DEM v1.1 snapshot in `tools/osm-raw-spielberg/`. Regenerate `src/circuits/spielberg/map-data.json`, `terrain-data.json`, and `projection.json` with `python -X utf8 tools/gen-spielberg.py`.
+
 ## Sources and licensing
 
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Singapore, Silverstone, Melbourne, and Las Vegas centerlines reference bacinger/f1-circuits. [MIT license](public/third-party/f1-circuits-LICENSE.md)
 - Suzuka uses a flat site with local approaches to the figure-eight overpass. The build data uses Geospatial Information Authority of Japan tiles to identify the upper and lower track segments. [GSI tile catalog](https://maps.gsi.go.jp/development/ichiran.html) · [Content terms](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)
+- Red Bull Ring terrain elevation uses Copernicus EU-DEM v1.1 (25 m) via OpenTopoData.
 - [Three.js](https://threejs.org/) renders the 3D scene, and Vite provides the development server and build. The opening globe uses [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth, public domain). The satellite basemap uses Esri World Imagery.
 - [Ground texture credits](public/tex/SOURCES.md) · [Brand asset credits](public/brand/SOURCES.md) · [Brand asset configuration](public/brand/README.md)
 

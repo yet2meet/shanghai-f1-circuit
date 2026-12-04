@@ -9,7 +9,7 @@
 
 const KEY = 'sic-circuit';
 
-// 按当年 F1 赛历顺序排列：墨尔本 -> 上海 -> 铃鹿 -> 银石 -> 蒙扎 -> 新加坡 -> 拉斯维加斯
+// 按当年 F1 赛历顺序排列：墨尔本 -> 上海 -> 铃鹿 -> 斯皮尔伯格 -> 银石 -> 蒙扎 -> 新加坡 -> 拉斯维加斯
 export const CIRCUITS = [
   {
     id: 'au',
@@ -68,6 +68,26 @@ export const CIRCUITS = [
       footnote: [
         '票价：铃鹿官网 2027 日本大奖赛成人三日预售价（含税日元）。排座与出入口为示意。<br/>地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者',
         'Prices: Suzuka website 2027 Japanese GP 3-day advance prices (JPY, tax incl.). Seats and entrances are illustrative.<br/>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+      ],
+    },
+  },
+  {
+    id: 'at',
+    name: '红牛环赛道', nameEn: 'Red Bull Ring',
+    short: '红牛环', shortEn: 'Red Bull Ring',
+    city: '斯皮尔伯格', cityEn: 'Spielberg', gp: '奥地利大奖赛', gpEn: 'Austrian Grand Prix',
+    km: '4.326', turns: 10, hasStands: true, hasSeats: true,
+    load: () => import('./spielberg.js'),
+    dict: {
+      title: ['红牛环赛道 · Red Bull Ring', 'Red Bull Ring · Formula 1 Austrian Grand Prix'],
+      brandName: ['红牛环赛道', 'Red Bull Ring'],
+      brandShort: ['红牛环', 'Red Bull Ring'],
+      brandSub: ['Red Bull Ring · 4.326 km · 10 弯', '红牛环赛道 · 4.326 km · 10 turns'],
+      splashSub: ['FORMULA 1 · 奥地利大奖赛', 'FORMULA 1 · AUSTRIAN GRAND PRIX'],
+      listSub: ['2026 三日票 · 欧元', '2026 3-day pass · EUR'],
+      footnote: [
+        '票价：2026 奥地利大奖赛公开三日周末票参考价（欧元）。地形源自 EU-DEM v1.1，台体与排座为示意。<br/>地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者',
+        'Prices: published 2026 Austrian GP 3-day weekend rates (EUR). Terrain from EU-DEM v1.1; stands and seats are illustrative.<br/>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
       ],
     },
   },

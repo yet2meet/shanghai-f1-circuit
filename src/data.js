@@ -22,16 +22,18 @@ export const TURNS = [
   [13, 405, -13], [14, -814, -538], [15, -782, -491], [16, -508, -368],
 ];
 
+import { TIER } from './palette.js';
+
 // 票区与票价：全部取自 2026 F1 喜力中国大奖赛官方票价表（久事体育发布，本地宝 2025-12-05 转载）。
 // 官方只划分到“票区”（A铂金 / A上 / A下 / B / H/K / E / C/F/J），没有公布更细的分区编号，这里不另造编号。
-// day：周五 / 周六 / 周日单日票；null 表示仅售三日票。颜色沿用官方座位图的配色。
+// day：周五 / 周六 / 周日单日票；null 表示仅售三日票。全项目统一采用 src/palette.js 建筑导视低饱和色板。
 export const PRICE_SOURCE = '2026 F1 喜力中国大奖赛官方票价表';
 
 // 看台的位置、长度、进深全部取自 OpenStreetMap 上的真实轮廓（见 osm-data.js 中的 OSM_STANDS）。
 // tiers：座位层的划分。rows 为空时按真实进深自动排满（排距 0.85 m）。
 export const STANDS = [
   {
-    id: 'A', code: 'A', name: '主看台', nameEn: 'Main Grandstand', type: 'seats', color: '#d7262c',
+    id: 'A', code: 'A', name: '主看台', nameEn: 'Main Grandstand', type: 'seats', color: TIER.premier,
     roofBottom: 29.75, // 顶棚底部高度（OSM），镜头需压在顶棚之下
     roofLength: 330,   // OSM 中顶棚沿看台方向的长度（看台本身 391 m，两端由“翼”覆盖）
     turns: '发车大直道 · 发车点 · 维修区 · 领奖台', turnsEn: 'Main straight · Start · Pit lane · Podium',
@@ -47,13 +49,13 @@ export const STANDS = [
       { rows: 22, rise: 0.543, gap: 3.2, lift: 3.5, zone: 'high', center: { zone: 'plat', fromT1: 0.35, toT1: 0.62 } },
     ],
     zones: {
-      plat: { name: 'A铂金', nameEn: 'A Platinum', color: '#a8862a', price: 4680, day: null, note: '仅售三日票', noteEn: '3-day pass only' },
-      high: { name: 'A上', nameEn: 'A Upper', color: '#d7262c', price: 3280, day: { fri: 550, sat: 990, sun: 2790 } },
-      low: { name: 'A下', nameEn: 'A Lower', color: '#5b8fd1', price: 2580, day: { fri: 440, sat: 780, sun: 2230 } },
+      plat: { name: 'A铂金', nameEn: 'A Platinum', color: TIER.gold, price: 4680, day: null, note: '仅售三日票', noteEn: '3-day pass only' },
+      high: { name: 'A上', nameEn: 'A Upper', color: TIER.premier, price: 3280, day: { fri: 550, sat: 990, sun: 2790 } },
+      low: { name: 'A下', nameEn: 'A Lower', color: TIER.blue, price: 2580, day: { fri: 440, sat: 780, sun: 2230 } },
     },
   },
   {
-    id: 'B', code: 'B', name: 'B 看台', nameEn: 'Grandstand B', type: 'seats', color: '#e9579a',
+    id: 'B', code: 'B', name: 'B 看台', nameEn: 'Grandstand B', type: 'seats', color: TIER.gold,
     turns: '大直道末端 · 1–3 号弯', turnsEn: 'End of main straight · Turns 1–3',
     gate: '1 / 2 号门', gateEn: 'Gates 1 / 2',
     desc: '沿 1–3 号弯外侧环绕的三段看台，俯瞰不断收紧的复合右弯，是起步后首圈缠斗的观赛点。',
@@ -61,10 +63,10 @@ export const STANDS = [
     base: 1.8, height: 15, maxRows: 30,
     curve: true, // B1 直段 + B2、B3 两段圆滑的弧形看台（三大块，各自连续）
     tiers: [{ zone: 'b' }],
-    zones: { b: { name: 'B', color: '#e9579a', price: 2180, day: { fri: 410, sat: 740, sun: 1890 } } },
+    zones: { b: { name: 'B', color: TIER.gold, price: 2180, day: { fri: 410, sat: 740, sun: 1890 } } },
   },
   {
-    id: 'H', code: 'H', name: 'H 看台', nameEn: 'Grandstand H', type: 'seats', color: '#6f4ba3',
+    id: 'H', code: 'H', name: 'H 看台', nameEn: 'Grandstand H', type: 'seats', color: TIER.blue,
     curve: true, // OSM 轮廓沿弯道弯曲：整条做成连续弧形
     roofBottom: 18,
     turns: '1.2 km 长直道末端 · 14 号发卡弯刹车区', turnsEn: 'End of the 1.2 km back straight · Turn 14 braking zone',
@@ -74,10 +76,10 @@ export const STANDS = [
     base: 1.6,
     // 上下两层：“分 a、b 两层的看台层位共有 21 级的台阶，20 排的塑料座位”（新浪体育 2004-09-20 观赛指南）。票区不分层，统一 H/K
     tiers: [{ rows: 10, rise: 0.48, zone: 'hk' }, { rows: 10, rise: 0.5, gap: 1.8, lift: 2.4, zone: 'hk' }],
-    zones: { hk: { name: 'H/K', color: '#6f4ba3', price: 1680, day: { fri: 330, sat: 660, sun: 1450 } } },
+    zones: { hk: { name: 'H/K', color: TIER.blue, price: 1680, day: { fri: 330, sat: 660, sun: 1450 } } },
   },
   {
-    id: 'K', code: 'K', name: 'K 看台', nameEn: 'Grandstand K', type: 'seats', color: '#6f4ba3',
+    id: 'K', code: 'K', name: 'K 看台', nameEn: 'Grandstand K', type: 'seats', color: TIER.blue,
     curve: true, // 同 H：连续弧形
     roofBottom: 18,
     turns: '长直道末端 · 14 号发卡弯', turnsEn: 'End of back straight · Turn 14 hairpin',
@@ -87,10 +89,10 @@ export const STANDS = [
     base: 1.6,
     // 上下两层：“分 a、b 两层的看台层位共有 21 级的台阶，20 排的塑料座位”（新浪体育 2004-09-20 观赛指南）。票区不分层，统一 H/K
     tiers: [{ rows: 10, rise: 0.48, zone: 'hk' }, { rows: 10, rise: 0.5, gap: 1.8, lift: 2.4, zone: 'hk' }],
-    zones: { hk: { name: 'H/K', color: '#6f4ba3', price: 1680, day: { fri: 330, sat: 660, sun: 1450 } } },
+    zones: { hk: { name: 'H/K', color: TIER.blue, price: 1680, day: { fri: 330, sat: 660, sun: 1450 } } },
   },
   {
-    id: 'E', code: 'E', name: 'E 看台', nameEn: 'Grandstand E', type: 'seats', color: '#e3dc3d',
+    id: 'E', code: 'E', name: 'E 看台', nameEn: 'Grandstand E', type: 'seats', color: TIER.teal,
     turns: '11–13 号弯组合', turnsEn: 'Turns 11–13',
     gate: '6 号门', gateEn: 'Gate 6',
     desc: '2026 赛季再度开放，沿 11–13 号弯外侧排开的一组小看台，可以看到赛车切入 11 号弯、沿 12–13 号长右弯加速驶上长直道。购买 E 看台门票可享受免费接驳。',
@@ -100,10 +102,10 @@ export const STANDS = [
     maxRows: 6, // 弧形连续排布后 6 排 ≈ 4300 座
     arcJoin: true, // E1…E11（OSM 里一串小方块）实为一座连续的弧形看台：整条按弧形重建
     tiers: [{ zone: 'e' }],
-    zones: { e: { name: 'E', color: '#e3dc3d', price: 1580, day: null, note: '仅售三日票', noteEn: '3-day pass only' } },
+    zones: { e: { name: 'E', color: TIER.teal, price: 1580, day: null, note: '仅售三日票', noteEn: '3-day pass only' } },
   },
   {
-    id: 'C', code: 'C', name: 'C 草地', nameEn: 'C Grass', type: 'grass', color: '#7cc36c',
+    id: 'C', code: 'C', name: 'C 草地', nameEn: 'C Grass', type: 'grass', color: TIER.grass,
     // OpenStreetMap 没有 C 草地的轮廓。位置依据观赛指南（5 号弯一带、可看到 3–4 号弯爬坡与 5–8 号弯）与观众反馈，
     // 范围按卫星影像核对：4 号弯出弯后、沿 4→5 号弯直道外侧（西侧）一直到 5 号弯出弯的阶梯草坡。
     // 轮廓沿赛道生成（stands.js 的 outlineAlongTrack）：内沿紧贴赛道两侧草坪的外缘，中间不留空；
@@ -112,28 +114,28 @@ export const STANDS = [
     turns: '3–5 号弯外侧草坡（4 号弯出弯至 5 号弯出弯）', turnsEn: 'Grass bank outside Turns 3–5 (Turn 4 exit to Turn 5 exit)', gate: '2 号门', gateEn: 'Gate 2',
     desc: '草地看台，不对号入座。位于 4 号弯出弯到 5 号弯出弯的直道外侧阶梯草坡上，可以看到赛车从 3、4 号弯爬坡驶来，并远眺 5–8 号弯。轮廓按卫星影像描绘，边界为近似。',
     descEn: 'General-admission grass bank on the outside of the straight from the Turn 4 exit to the Turn 5 exit. Watch cars climb out of Turns 3–4 and look across to Turns 5–8. Outline traced from satellite imagery; edges are approximate.',
-    zones: { g: { name: 'C/F/J', color: '#7cc36c', price: 480, day: null, note: '草地票 · 仅售三日票', noteEn: 'Grass · 3-day pass only' } },
+    zones: { g: { name: 'C/F/J', color: TIER.grass, price: 480, day: null, note: '草地票 · 仅售三日票', noteEn: 'Grass · 3-day pass only' } },
   },
   {
-    id: 'F', code: 'F', name: 'F 草地', nameEn: 'F Grass', type: 'grass', color: '#7cc36c',
+    id: 'F', code: 'F', name: 'F 草地', nameEn: 'F Grass', type: 'grass', color: TIER.grass,
     turns: '长直道中段', turnsEn: 'Middle of the back straight', gate: '9 号门', gateEn: 'Gate 9',
     desc: '沿 1.2 km 长直道铺开的近 500 米草地看台，不对号入座，近距离感受全油门尾速。',
     descEn: 'Nearly 500 m of grass banking along the 1.2 km back straight — general admission, close to cars at full throttle.',
-    zones: { g: { name: 'C/F/J', color: '#7cc36c', price: 480, day: null, note: '草地票 · 仅售三日票', noteEn: 'Grass · 3-day pass only' } },
+    zones: { g: { name: 'C/F/J', color: TIER.grass, price: 480, day: null, note: '草地票 · 仅售三日票', noteEn: 'Grass · 3-day pass only' } },
   },
   {
-    id: 'J', code: 'J', name: 'J 草地', nameEn: 'J Grass', type: 'grass', color: '#7cc36c',
+    id: 'J', code: 'J', name: 'J 草地', nameEn: 'J Grass', type: 'grass', color: TIER.grass,
     turns: '14 号发卡弯外侧', turnsEn: 'Outside the Turn 14 hairpin', gate: '9 号门', gateEn: 'Gate 9',
     desc: '位于 14 号发卡弯外、H 与 K 看台之间的草坡，正对重刹入弯与超车点。',
     descEn: 'A grass bank outside the Turn 14 hairpin between Grandstands H and K, facing the heavy braking zone and overtaking spot.',
-    zones: { g: { name: 'C/F/J', color: '#7cc36c', price: 480, day: null, note: '草地票 · 仅售三日票', noteEn: 'Grass · 3-day pass only' } },
+    zones: { g: { name: 'C/F/J', color: TIER.grass, price: 480, day: null, note: '草地票 · 仅售三日票', noteEn: 'Grass · 3-day pass only' } },
   },
   {
-    id: 'P', code: 'P', name: '围场俱乐部', nameEn: 'Paddock Club', type: 'club', color: '#c8102e',
+    id: 'P', code: 'P', name: '围场俱乐部', nameEn: 'Paddock Club', type: 'club', color: TIER.vip,
     turns: '维修区一侧 · Paddock Club', turnsEn: 'Pit lane side · Paddock Club', gate: 'P1 停车场接驳', gateEn: 'Shuttle from car park P1',
     desc: '官方贵宾产品“围场俱乐部 PADDOCK CLUB”，位于维修区一侧。官方另有主看台会所、一号弯俱乐部、冲刺俱乐部等贵宾产品，位置仅有示意，未建模。',
     descEn: 'The official hospitality product PADDOCK CLUB, beside the pit lane. Other hospitality products (Main Grandstand Lounge, Turn 1 Club, Sprint Club) only have indicative locations and are not modelled.',
-    zones: { p: { name: '围场俱乐部', nameEn: 'Paddock Club', color: '#c8102e', price: 42800, day: null, note: '仅售三日票 · 贵宾产品', noteEn: '3-day pass only · Hospitality' } },
+    zones: { p: { name: '围场俱乐部', nameEn: 'Paddock Club', color: TIER.vip, price: 42800, day: null, note: '仅售三日票 · 贵宾产品', noteEn: '3-day pass only · Hospitality' } },
   },
 ];
 

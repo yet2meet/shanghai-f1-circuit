@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { TIER, tint } from '../../palette.js';
 import { groundDetail } from '../../textures.js';
 import { V, std } from '../../util.js';
 import { buildSilverstoneStands } from '../silverstone/stands.js';
@@ -12,11 +13,13 @@ export const GATES = Object.fromEntries(
 );
 
 const COLORS = {
-  red: '#c8373d',
-  orange: '#d67d3e',
-  green: '#3a8764',
-  yellow: '#c9a632',
-  blue: '#4172a8',
+  red: TIER.premier,
+  orange: tint(TIER.gold, -0.05),
+  green: TIER.teal,
+  yellow: TIER.gold,
+  blue: TIER.blue,
+  vip: TIER.vip,
+  grass: TIER.grass,
 };
 
 const CATALOG_BY_CODE = new Map(catalog.stands.map(s => [s.code, s]));
@@ -84,7 +87,7 @@ function makeSeatSpec(item) {
 
   if (cat.zones.length > 1) {
     const stdZone = zoneSpec(cat.zones[0], color);
-    const premZone = zoneSpec(cat.zones[1], shiftLightness(color, 0.11));
+    const premZone = zoneSpec(cat.zones[1], tint(color, 0.09));
     spec.family = item.code;
     spec.familyId = `AU-${item.code}`;
     spec.familyCode = item.code;
@@ -145,7 +148,7 @@ function polygonFrame(polygon, viewAt, baseY = 0, height = 4) {
 
 function buildPaddockClub(scene, item) {
   const cat = CATALOG_BY_CODE.get(item.code);
-  const color = COLORS[cat.color] ?? COLORS.blue;
+  const color = TIER.vip;
   const baseY = item.baseY ?? 5.5;
   const height = item.height ?? 5.0;
   const { center, front, f, axis, L, D, H } = polygonFrame(item.polygon, item.target, baseY, height);
@@ -203,7 +206,7 @@ function buildPaddockClub(scene, item) {
 
 function buildParkPassGA(scene, item) {
   const cat = CATALOG_BY_CODE.get(item.code);
-  const color = COLORS[cat.color] ?? COLORS.blue;
+  const color = TIER.grass;
   const { world, center, front, f, axis, L, D, H } = polygonFrame(item.polygon, item.target, 0, 2.6);
   const spec = {
     id: `AU-${item.code}`,
