@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createProceduralFacade, drawFacadeGrid } from '../../facade-shader.js';
 import { asGround } from '../../osm.js';
+import { groundDetail } from '../../textures.js';
 import { canvasTex, lampMat, night, rng, std, V } from '../../util.js';
 import { indexPath } from '../suzuka/terrain.js';
 
@@ -201,7 +202,8 @@ function buildFacadeMaterials() {
 }
 
 /** Ribbon with capped miter factor so sharp OSM road bends never spike outward. */
-function roadRibbon(pts, w, y = 0, dashed = false) {
+function roadRibbon(pts, w, y = 0, opts = {}) {
+  const { offset = 0, dashed = false, skipSeg = null } = typeof opts === 'boolean' ? { dashed: opts } : opts;
   const N = pts.length;
   if (N < 2) return null;
   const dist = [0];
@@ -227,16 +229,23 @@ function roadRibbon(pts, w, y = 0, dashed = false) {
     }
     const [x, n] = pts[i];
     for (const s of [1, -1]) {
-      const o = (s * w * k) / 2;
+      const o = (offset + (s * w) / 2) * k;
       pos.push(x + nx * o, y, -(n + nn * o));
       nrm.push(0, 1, 0);
       uv.push(dist[i] / 6, s > 0 ? 0 : 1);
     }
-    if (i > 0 && (!dashed || dist[i] % 12 < 6.5)) {
+    if (i > 0) {
+      if (dashed && (dist[i] < 4 || dist[N - 1] - dist[i] < 4 || dist[i] % 12 >= 6.5)) continue;
+      if (skipSeg) {
+        const mx = (pts[i - 1][0] + x) * 0.5;
+        const mn = (pts[i - 1][1] + n) * 0.5;
+        if (skipSeg(mx, mn)) continue;
+      }
       const q = i * 2;
       idx.push(q - 2, q - 1, q, q - 1, q + 1, q);
     }
   }
+  if (!idx.length) return null;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
@@ -288,34 +297,62 @@ function buildUrbanAreas(scene, map) {
   scene.add(g);
 }
 
-function buildRoads(scene, map) {
+function buildRoads(scene, map, track) {
   const g = new THREE.Group();
   g.name = 'vegas-roads';
-  const buckets = { arterial: [], local: [], line: [] };
+  const buckets = { arterial: [], local: [], service: [], edge: [], yellowDash: [], whiteDash: [] };
+  const skipTrack = (mx, mn) => track.distTo(mx, -mn, 2) < 10.2;
 
   for (const r of map.roads ?? []) {
     if (r.p.length < 2) continue;
     const isArterial = ['trunk', 'trunk_link', 'primary', 'primary_link', 'secondary', 'secondary_link'].includes(r.kind);
-    const y = isArterial ? 0.042 : 0.036;
-    const rib = roadRibbon(r.p, r.w, y, false);
-    if (rib) buckets[isArterial ? 'arterial' : 'local'].push(rib);
-    if (isArterial && r.w >= 11) {
-      const dash = roadRibbon(r.p, 0.18, y + 0.012, true);
-      if (dash) buckets.line.push(dash);
+    const isService = r.kind === 'service' || r.kind === 'pedestrian';
+    const tier = isArterial ? 'arterial' : isService ? 'service' : 'local';
+    const y = isArterial ? 0.044 : isService ? 0.034 : 0.039;
+    const rib = roadRibbon(r.p, r.w, y, { skipSeg: skipTrack });
+    if (rib) buckets[tier].push(rib);
+
+    for (const pt of [r.p[0], r.p.at(-1)]) {
+      if (skipTrack(pt[0], pt[1])) continue;
+      const disk = new THREE.CircleGeometry(r.w * 0.48, 8).rotateX(-Math.PI / 2).translate(pt[0], y, -pt[1]);
+      buckets[tier].push(disk);
+    }
+
+    if ((isArterial || tier === 'local') && r.w >= 7.0) {
+      for (const side of [-1, 1]) {
+        const edge = roadRibbon(r.p, 0.16, y + 0.012, { offset: side * (r.w * 0.5 - 0.28), skipSeg: skipTrack });
+        if (edge) buckets.edge.push(edge);
+      }
+    }
+    if (isArterial && r.w >= 10) {
+      const dash = roadRibbon(r.p, 0.18, y + 0.014, { dashed: true, skipSeg: skipTrack });
+      if (dash) buckets.yellowDash.push(dash);
+    } else if (tier === 'local' && r.w >= 7.5) {
+      const dash = roadRibbon(r.p, 0.16, y + 0.013, { dashed: true, skipSeg: skipTrack });
+      if (dash) buckets.whiteDash.push(dash);
     }
   }
 
+  if (buckets.service.length) {
+    const mat = groundDetail(std('#9aa1ab', { roughness: 0.92, depthWrite: false }, 0.24), 'asphalt', { size: 3.0, k: 0.20 });
+    g.add(asGround(new THREE.Mesh(safeMerge(buckets.service), mat), -6.5));
+  }
   if (buckets.local.length) {
-    const m = new THREE.Mesh(safeMerge(buckets.local), std('#343a46', { roughness: 0.92, depthWrite: false }, 0.22));
-    g.add(asGround(m, -6.4));
+    const mat = groundDetail(std('#828a96', { roughness: 0.92, depthWrite: false }, 0.30), 'asphalt', { size: 3.5, k: 0.24 });
+    g.add(asGround(new THREE.Mesh(safeMerge(buckets.local), mat), -6.3));
   }
   if (buckets.arterial.length) {
-    const m = new THREE.Mesh(safeMerge(buckets.arterial), std('#3e4554', { roughness: 0.90, depthWrite: false }, 0.34));
-    g.add(asGround(m, -6.1));
+    const mat = groundDetail(std('#6c7480', { roughness: 0.90, depthWrite: false }, 0.36), 'asphalt', { size: 3.5, k: 0.28 });
+    g.add(asGround(new THREE.Mesh(safeMerge(buckets.arterial), mat), -6.1));
   }
-  if (buckets.line.length) {
-    const m = new THREE.Mesh(safeMerge(buckets.line), std('#f2e09b', { roughness: 0.65, depthWrite: false }, 0.78));
-    g.add(asGround(m, -5.8));
+  if (buckets.edge.length) {
+    g.add(asGround(new THREE.Mesh(safeMerge(buckets.edge), std('#e4e8ee', { roughness: 0.72, depthWrite: false }, 0.48)), -5.9));
+  }
+  if (buckets.whiteDash.length) {
+    g.add(asGround(new THREE.Mesh(safeMerge(buckets.whiteDash), std('#e8ecf0', { roughness: 0.70, depthWrite: false }, 0.55)), -5.85));
+  }
+  if (buckets.yellowDash.length) {
+    g.add(asGround(new THREE.Mesh(safeMerge(buckets.yellowDash), std('#f2e09b', { roughness: 0.65, depthWrite: false }, 0.78)), -5.8));
   }
   scene.add(g);
 }
@@ -668,7 +705,7 @@ export function buildScenery(scene, track, map, standKeepOuts = []) {
   const spatial = makeSpatialBlocker(track, map, standKeepOuts);
   const farEmissives = [];
   buildUrbanAreas(scene, map);
-  buildRoads(scene, map);
+  buildRoads(scene, map, track);
   buildBuildings(scene, map, farEmissives);
   buildStripPalms(scene, track, spatial, rng(20261121));
   const glows = buildVegasLights(scene, track, spatial, farEmissives);

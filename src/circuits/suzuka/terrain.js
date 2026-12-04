@@ -91,13 +91,13 @@ export function buildRoads(scene, runs) {
   root.name = 'osm';
   const batches = new Map(), endpoints = new Map();
   const material = {
-    road: groundDetail(std('#80858b', {}, 0.19), 'asphalt', { size: 3, k: 0.31 }),
-    service: groundDetail(std('#94999f', {}, 0.19), 'asphalt', { k: 0.25 }),
-    walk: groundDetail(std('#b9b4a9', {}, 0.19), 'asphalt', { size: 1.8, k: 0.18 }),
-    gravel: groundDetail(std('#a19a90', {}, 0.16), 'gravel', { k: 0.38 }),
-    raceway: groundDetail(std('#505257', {}, 0.29), 'asphalt', { k: 0.55 }),
-    edge: std('#c8c9c5', {}, 0.21),
-    paint: std('#f3f2ec', {}, 0.4),
+    road: groundDetail(std('#686f78', {}, 0.19), 'asphalt', { size: 3, k: 0.31 }),
+    service: groundDetail(std('#808791', {}, 0.19), 'asphalt', { k: 0.25 }),
+    walk: groundDetail(std('#aeb3ba', {}, 0.19), 'asphalt', { size: 1.8, k: 0.18 }),
+    gravel: groundDetail(std('#aba396', {}, 0.16), 'gravel', { k: 0.38 }),
+    raceway: groundDetail(std('#3d4046', {}, 0.29), 'asphalt', { k: 0.55 }),
+    edge: std('#edf0f2', {}, 0.24),
+    paint: std('#f4f5f0', {}, 0.42),
   };
   const add = (key, geom) => {
     if (!batches.has(key)) batches.set(key, []);
@@ -111,16 +111,23 @@ export function buildRoads(scene, runs) {
       : road.kind === 'service' ? 'service' : 'road';
     const half = road.w / 2;
     add(key, ribbon(path, { offA: half, offB: -half }));
-    if ((key === 'walk' && road.surface === 'paving_stones') || (key === 'road' && road.lanes >= 2)) {
+    const edgeByKind = (key === 'walk' && road.surface === 'paving_stones')
+      || ((key === 'road' || key === 'service') && road.w >= 4.2)
+      || key === 'raceway';
+    if (edgeByKind) {
+      const edgeW = key === 'raceway' ? 0.16 : 0.14;
+      const inset = key === 'raceway' ? 0.2 : 0.15;
+      const skip = key === 'raceway'
+        ? undefined
+        : i => Math.min(path.dist[i], path.total - path.dist[i]) < 4.0;
       for (const side of [-1, 1]) {
-        const edge = side * (half - 0.13);
-        add('edge', ribbon(path, { offA: edge + 0.085, offB: edge - 0.085,
-          skip: i => Math.min(path.dist[i], path.total - path.dist[i]) < 5.5 }));
+        const edge = side * (half - inset);
+        add('edge', ribbon(path, { offA: edge + edgeW * 0.5, offB: edge - edgeW * 0.5, skip }));
       }
     }
-    if (key === 'road' && road.lanes >= 2) {
-      add('paint', ribbon(path, { offA: 0.074, offB: -0.074,
-        skip: i => Math.min(path.dist[i], path.total - path.dist[i]) < 8 || path.dist[i] % 13 > 9.5 }));
+    if (key === 'road' && (road.lanes >= 2 || road.w >= 6.5)) {
+      add('paint', ribbon(path, { offA: 0.075, offB: -0.075,
+        skip: i => Math.min(path.dist[i], path.total - path.dist[i]) < 6.0 || path.dist[i] % 12 > 6.5 }));
     }
     // Shared endpoint disks close the wedge between differently angled road ribbons.
     for (const p of [path.pts[0], path.pts.at(-1)]) {

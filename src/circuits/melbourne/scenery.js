@@ -882,9 +882,11 @@ function buildRoadNetworkAndGates(scene, map, track, pitAt, raceAt, crossing) {
   root.name = 'melbourne-road-network';
   scene.add(root);
 
-  const driveMat = groundDetail(std('#7f858c', { side: THREE.DoubleSide }, 0.22), 'asphalt', { size: 3.5, k: 0.30 });
-  const walkMat = groundDetail(std('#b5afa2', { side: THREE.DoubleSide }, 0.21), 'asphalt', { size: 2.0, k: 0.22 });
-  const dashMat = std('#e7e8e3', { side: THREE.DoubleSide }, 0.36);
+  const arterialMat = groundDetail(std('#737a84', { side: THREE.DoubleSide }, 0.22), 'asphalt', { size: 3.5, k: 0.28 });
+  const serviceMat = groundDetail(std('#939aa4', { side: THREE.DoubleSide }, 0.22), 'asphalt', { size: 3.0, k: 0.24 });
+  const walkMat = groundDetail(std('#ccd0d5', { side: THREE.DoubleSide }, 0.20), 'asphalt', { size: 2.0, k: 0.18 });
+  const edgeMat = std('#eceee9', { side: THREE.DoubleSide }, 0.36);
+  const dashMat = std('#f0f1ec', { side: THREE.DoubleSide }, 0.40);
 
   // Connect overpass stair feet to nearest mapped footpath / service road node
   const walkNodes = [];
@@ -917,10 +919,13 @@ function buildRoadNetworkAndGates(scene, map, track, pitAt, raceAt, crossing) {
     ...bridgeConnectors,
   ];
 
-  const level = { drive: [], walk: [] };
+  const level = { arterial: [], service: [], walk: [] };
   const surfaceLines = [];
+  const edgeGeos = [];
   const dashGeos = [];
   const filterCounts = { total: allWays.length, skippedOnTrack: 0, skippedBridge: 0, skippedTunnel: 0, keptDrive: 0, keptWalk: 0 };
+
+  const ARTERIAL_KINDS = new Set(['trunk', 'trunk_link', 'primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link']);
 
   for (const road of allWays) {
     if (!road.p || road.p.length < 2) continue;
@@ -938,7 +943,7 @@ function buildRoadNetworkAndGates(scene, map, track, pitAt, raceAt, crossing) {
     }
 
     const isWalk = ['footway', 'cycleway', 'path', 'pedestrian', 'steps', 'track'].includes(road.kind);
-    const bucketKey = isWalk ? 'walk' : 'drive';
+    const bucketKey = isWalk ? 'walk' : (ARTERIAL_KINDS.has(road.kind) ? 'arterial' : 'service');
     if (isWalk) filterCounts.keptWalk++;
     else filterCounts.keptDrive++;
 
@@ -958,13 +963,33 @@ function buildRoadNetworkAndGates(scene, map, track, pitAt, raceAt, crossing) {
       level[bucketKey].push(polygon(disk));
     }
 
-    // Center dashed lane line on wide perimeter arterial roads
-    if (!isWalk && road.w >= 11 && path.total > 24) {
+    const clearPoint = (i, margin) => {
+      const pt = path.pts[i];
+      if (Math.min(path.dist[i], path.total - path.dist[i]) < margin) return true;
+      if (track.distTo(pt.x, pt.z, 2) < 10.5) return true;
+      return contains(map.lake.outer, pt.x, -pt.z);
+    };
+
+    if (!isWalk && road.w >= 5.5 && path.total > 18) {
+      for (const side of [-1, 1]) {
+        const off = side * (half - 0.26);
+        const e = ribbon(path, {
+          offA: off + 0.075,
+          offB: off - 0.075,
+          y: SURFACE + 0.008,
+          skip: i => clearPoint(i, 4.0),
+        });
+        if (e.index?.count) edgeGeos.push(e);
+      }
+    }
+
+    // Center dashed lane line on major arterials & wide internal roads
+    if (!isWalk && road.w >= 9.0 && path.total > 24) {
       const d = ribbon(path, {
         offA: 0.08,
         offB: -0.08,
-        y: SURFACE + 0.008,
-        skip: i => Math.min(path.dist[i], path.total - path.dist[i]) < 5 || path.dist[i] % 12 > 5.5,
+        y: SURFACE + 0.009,
+        skip: i => clearPoint(i, 5.0) || path.dist[i] % 12 > 5.5,
       });
       if (d.index?.count) dashGeos.push(d);
     }
@@ -997,12 +1022,22 @@ function buildRoadNetworkAndGates(scene, map, track, pitAt, raceAt, crossing) {
 
   const lakeMask = [polygon(ensureCCW(map.lake.outer), (map.lake.holes ?? []).map(ensureCW))];
 
-  const driveUnion = safeDiff(safeUnion(level.drive), [...trackPoly, lakeMask]);
-  const walkRawUnion = safeDiff(safeUnion(level.walk), [...trackPoly, lakeMask]);
-  const walkUnion = driveUnion.length ? safeDiff(walkRawUnion, driveUnion) : walkRawUnion;
+  const exclusions = [...trackPoly, lakeMask];
+  const arterialUnion = safeDiff(safeUnion(level.arterial), exclusions);
+  const serviceRawUnion = safeDiff(safeUnion(level.service), exclusions);
+  const serviceUnion = arterialUnion.length ? safeDiff(serviceRawUnion, arterialUnion) : serviceRawUnion;
+  const walkRawUnion = safeDiff(safeUnion(level.walk), exclusions);
+  const driveMask = [...arterialUnion, ...serviceUnion];
+  const walkUnion = driveMask.length ? safeDiff(walkRawUnion, driveMask) : walkRawUnion;
 
-  flat(root, driveUnion, SURFACE, driveMat, -2.2, 'melbourne-drive-pavement');
+  flat(root, arterialUnion, SURFACE, arterialMat, -2.22, 'melbourne-arterial-pavement');
+  flat(root, serviceUnion, SURFACE, serviceMat, -2.20, 'melbourne-service-pavement');
   flat(root, walkUnion, SURFACE, walkMat, -2.15, 'melbourne-walk-pavement');
+  if (edgeGeos.length) {
+    const edgeMesh = new THREE.Mesh(mergeGeometries(edgeGeos), edgeMat);
+    edgeMesh.name = 'melbourne-road-edges';
+    root.add(asGround(edgeMesh, -2.08));
+  }
   if (dashGeos.length) {
     const dashMesh = new THREE.Mesh(mergeGeometries(dashGeos), dashMat);
     dashMesh.name = 'melbourne-road-dashes';

@@ -373,9 +373,30 @@ function insideTunnelCore(x, z, tunnels) {
   return false;
 }
 
-function buildSegmentedRibbon(pts, width, yAt, skipAt) {
+function terrainDiskGeo(cx, cz, radius, yAt, sides = 8) {
+  const pos = [cx, yAt(cx, cz), cz];
+  const uv = [0.5, 0.5];
+  const idx = [];
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * Math.PI * 2;
+    const x = cx + Math.cos(a) * radius;
+    const z = cz + Math.sin(a) * radius;
+    pos.push(x, yAt(x, z), z);
+    uv.push(0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a));
+    idx.push(0, i + 1, ((i + 1) % sides) + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+function buildSegmentedRibbon(pts, width, yAt, skipAt, opts = {}) {
   const N = pts.length;
   if (N < 2) return null;
+  const { offset = 0, dashed = false, endpointDiskRadius = 0, endpointClear = null } = opts;
   const geos = [];
   let start = 0;
 
@@ -404,14 +425,28 @@ function buildSegmentedRibbon(pts, width, yAt, skipAt) {
       path.dist.push(d);
     }
     path.total = d;
+    if (dashed && path.total < 14) return;
+    const half = width * 0.5;
+    const skip = dashed
+      ? (i) => Math.min(path.dist[i], path.total - path.dist[i]) < 4.0 || (path.dist[i] % 10) > 5.0
+      : undefined;
     const g = ribbon(path, {
-      offA: width * 0.5,
-      offB: -width * 0.5,
+      offA: offset + half,
+      offB: offset - half,
       uv: 8,
       y: 0,
       heightAt: (x, z) => yAt(x, z),
+      skip,
     });
-    geos.push(g);
+    if (g.index?.count) geos.push(g);
+    else g.dispose();
+
+    if (endpointDiskRadius > 0) {
+      for (const endPt of [sub[0], sub[sub.length - 1]]) {
+        if (endpointClear && endpointClear(endPt.x, endPt.z)) continue;
+        geos.push(terrainDiskGeo(endPt.x, endPt.z, endpointDiskRadius, yAt));
+      }
+    }
   };
 
   for (let i = 0; i <= N; i++) {
@@ -525,28 +560,48 @@ function buildRoadsAndDrivingCenter(osmGroup, sceneryGroup, map, track, trackInd
 
   // Driving Center 19 dynamic handling tracks
   const dcGeos = [];
+  const dcEdgeGeos = [];
   for (const dc of map.drivingCenter || []) {
-    const pts = sampleLine(dc.p, 3.2);
+    const pts = sampleLine(dc.p, 2.4);
     if (dc.closed && pts.length > 2) pts.push(pts[0].clone());
+    const w = dc.w || 7.0;
     const g = buildSegmentedRibbon(
       pts,
-      dc.w || 7.0,
-      (x, z) => groundAt(x, z) + 0.11,
+      w,
+      (x, z) => groundAt(x, z) + 0.20,
       (x, z) => trackClearAt(x, z),
     );
     if (g) dcGeos.push(g);
+    for (const side of [-1, 1]) {
+      const edgeG = buildSegmentedRibbon(
+        pts,
+        0.20,
+        (x, z) => groundAt(x, z) + 0.26,
+        (x, z) => trackClearAt(x, z),
+        { offset: side * (w * 0.5 - 0.22) },
+      );
+      if (edgeG) dcEdgeGeos.push(edgeG);
+    }
   }
   if (dcGeos.length) {
     const merged = mergeGeometries(dcGeos, false);
     dcGeos.forEach((g) => g.dispose());
     const mat = groundDetail(
-      floodlit(std('#3c4047', { roughness: 0.9 }), 0.35),
+      floodlit(std('#535962', { roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 0.32),
       'asphalt',
-      { size: 3, k: 0.65, mk: 0.14 },
+      { size: 3, k: 0.52, mk: 0.12 },
     );
     const mesh = new THREE.Mesh(merged, mat);
     mesh.name = 'spielberg-driving-center';
     osmGroup.add(asGround(mesh, -3.6));
+  }
+  if (dcEdgeGeos.length) {
+    const merged = mergeGeometries(dcEdgeGeos, false);
+    dcEdgeGeos.forEach((g) => g.dispose());
+    const mat = floodlit(std('#eef0f2', { roughness: 0.82, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 0.36);
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.name = 'spielberg-driving-center-edges';
+    osmGroup.add(asGround(mesh, -3.4));
   }
 
   // Roads grouped by surface/style
@@ -555,34 +610,64 @@ function buildRoadsAndDrivingCenter(osmGroup, sceneryGroup, map, track, trackInd
     minorAsphalt: [],
     gravelRoad: [],
     footpath: [],
+    markings: [],
   };
 
   for (const r of map.roads || []) {
-    const pts = sampleLine(r.p, 3.5);
-    const w = r.w || (r.kind === 'secondary' ? 7 : r.kind === 'tertiary' ? 6 : r.kind === 'service' ? 4.2 : 3.0);
+    const pts = sampleLine(r.p, 2.2);
     const surf = (r.surface || '').toLowerCase();
     const isMajor = r.kind === 'secondary' || r.kind === 'tertiary';
     const isFoot = r.kind === 'footway' || r.kind === 'path' || r.kind === 'cycleway';
     const isGravel = surf === 'gravel' || surf === 'fine_gravel' || surf === 'compacted' || surf === 'unpaved' || surf === 'ground' || surf === 'grass' || surf === 'pebblestone' || r.kind === 'track';
+    const minW = isMajor ? 7.0 : isFoot ? 2.6 : 4.4;
+    const w = Math.max(minW, r.w || minW);
+    const yOff = isFoot || (isGravel && !r.tunnel) ? 0.19 : 0.22;
+    const yAt = (x, z) => groundAt(x, z) + yOff + tunnelRampOffset(x, z, tunnels);
 
     const g = buildSegmentedRibbon(
       pts,
       w,
-      (x, z) => groundAt(x, z) + 0.12 + tunnelRampOffset(x, z, tunnels),
+      yAt,
       (x, z) => trackClearAt(x, z),
+      { endpointDiskRadius: w * 0.48, endpointClear: (x, z) => trackClearAt(x, z) },
     );
     if (!g) continue;
+    const isPaved = !isFoot && (!isGravel || Boolean(r.tunnel));
     if (isFoot) buckets.footpath.push(g);
     else if (isGravel && !r.tunnel) buckets.gravelRoad.push(g);
     else if (isMajor) buckets.majorAsphalt.push(g);
     else buckets.minorAsphalt.push(g);
+
+    if (isPaved && w >= 5.2) {
+      const yMark = (x, z) => yAt(x, z) + 0.03;
+      for (const side of [-1, 1]) {
+        const edgeG = buildSegmentedRibbon(
+          pts,
+          0.16,
+          yMark,
+          (x, z) => trackClearAt(x, z),
+          { offset: side * (w * 0.5 - 0.24) },
+        );
+        if (edgeG) buckets.markings.push(edgeG);
+      }
+      if (isMajor || w >= 6.5) {
+        const dashG = buildSegmentedRibbon(
+          pts,
+          0.16,
+          yMark,
+          (x, z) => trackClearAt(x, z),
+          { dashed: true },
+        );
+        if (dashG) buckets.markings.push(dashG);
+      }
+    }
   }
 
   const roadDefs = [
-    ['majorAsphalt', 'spielberg-roads-major', '#42464d', 'asphalt', -2.3],
-    ['minorAsphalt', 'spielberg-roads-minor', '#4c5159', 'asphalt', -2.4],
-    ['gravelRoad', 'spielberg-roads-gravel', '#847b6c', 'gravel', -2.65],
-    ['footpath', 'spielberg-roads-paths', '#8d8578', 'gravel', -2.75],
+    ['majorAsphalt', 'spielberg-roads-major', '#888e96', 'asphalt', -2.3],
+    ['minorAsphalt', 'spielberg-roads-minor', '#9fa5ad', 'asphalt', -2.4],
+    ['gravelRoad', 'spielberg-roads-gravel', '#beb8a8', 'gravel', -2.65],
+    ['footpath', 'spielberg-roads-paths', '#cfd2d6', 'gravel', -2.75],
   ];
   for (const [key, name, col, detailKind, order] of roadDefs) {
     const geos = buckets[key];
@@ -590,13 +675,21 @@ function buildRoadsAndDrivingCenter(osmGroup, sceneryGroup, map, track, trackInd
     const merged = mergeGeometries(geos, false);
     geos.forEach((g) => g.dispose());
     const mat = groundDetail(
-      floodlit(std(col, { roughness: 0.94, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 0.24),
+      floodlit(std(col, { roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 0.26),
       detailKind,
-      { size: 3.5, k: 0.42, mk: 0.12 },
+      { size: 3.5, k: 0.32, mk: 0.08 },
     );
     const m = new THREE.Mesh(merged, mat);
     m.name = name;
     osmGroup.add(asGround(m, order));
+  }
+  if (buckets.markings.length) {
+    const merged = mergeGeometries(buckets.markings, false);
+    buckets.markings.forEach((g) => g.dispose());
+    const mat = floodlit(std('#eef0f2', { roughness: 0.82, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 0.38);
+    const m = new THREE.Mesh(merged, mat);
+    m.name = 'spielberg-road-markings';
+    osmGroup.add(asGround(m, -2.15));
   }
 }
 

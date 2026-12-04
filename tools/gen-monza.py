@@ -113,6 +113,15 @@ def stand_body(item, stands):
 def cross(a, b, c):
     return (b[0]-a[0]) * (c[1]-a[1]) - (b[1]-a[1]) * (c[0]-a[0])
 
+def dist_point_to_seg(px, pn, ax, an, bx, bn):
+    dx, dn = bx - ax, bn - an
+    l2 = dx * dx + dn * dn or 1.0
+    t = max(0.0, min(1.0, ((px - ax) * dx + (pn - an) * dn) / l2))
+    return math.hypot(px - (ax + dx * t), pn - (an + dn * t))
+
+def min_dist_to_segs(pt, segs):
+    return min(dist_point_to_seg(pt[0], pt[1], c[0], c[1], d[0], d[1]) for c, d in segs)
+
 def intersect(a, b, c, d):
     return cross(a, b, c) * cross(a, b, d) < 0 and cross(c, d, a) * cross(c, d, b) < 0
 
@@ -219,6 +228,25 @@ def roads_for_gates(nodes, ways, track, layout, bodies):
     while service_end in previous:
         service_end, key = previous[service_end]
         selected.add(key)
+
+    # Restore Monza Park's mapped internal roads/paths clear of track/pit corridor
+    pit_pts = [nodes[nid] for nid in ways[PIT][0]]
+    pit_segs = list(zip(pit_pts, pit_pts[1:]))
+    for key, (a, b, kind, width, tunnel, bridge) in edges.items():
+        if key in selected or tunnel or bridge:
+            continue
+        pa, pb = nodes[a], nodes[b]
+        if not (-430 < pa[0] < 640 and -810 < pa[1] < 920):
+            continue
+        if not (-430 < pb[0] < 640 and -810 < pb[1] < 920):
+            continue
+        mid = [(pa[0] + pb[0]) * 0.5, (pa[1] + pb[1]) * 0.5]
+        if min_dist_to_segs(mid, race) < 11.5:
+            continue
+        if pit_segs and min_dist_to_segs(mid, pit_segs) < 8.0:
+            continue
+        selected.add(key)
+
     runs = []
     for (id_, i, j) in sorted(selected):
         a, b, kind, width, tunnel, bridge = edges[id_, i, j]

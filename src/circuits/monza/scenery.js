@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import clipping from 'polygon-clipping';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { asGround } from '../../osm.js';
 import { groundDetail } from '../../textures.js';
 import { makePath, ribbon, rng, std, V, wall } from '../../util.js';
@@ -43,12 +44,50 @@ function flat(parent, polys, y, material, order, name) {
   parent.add(asGround(mesh, order));
 }
 
+function signedArea(poly) {
+  let a = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const [x1, n1] = poly[i];
+    const [x2, n2] = poly[(i + 1) % poly.length];
+    a += x1 * n2 - x2 * n1;
+  }
+  return a / 2;
+}
+
+const ensureCCW = poly => signedArea(poly) < 0 ? [...poly].reverse() : poly;
+const ensureCW = poly => signedArea(poly) > 0 ? [...poly].reverse() : poly;
+
+function safeUnion(polys) {
+  const clean = polys.filter(p => Array.isArray(p) && p.length && p[0]?.[0]?.length >= 3);
+  if (!clean.length) return [];
+  let acc = clean[0];
+  for (let i = 1; i < clean.length; i += 24) {
+    const slice = clean.slice(i, i + 24);
+    try { acc = clipping.union(acc, ...slice); } catch {
+      for (const p of slice) try { acc = clipping.union(acc, p); } catch {}
+    }
+  }
+  return acc;
+}
+
+function safeDiff(subject, clips) {
+  const validClips = clips.filter(c => Array.isArray(c) && c.length);
+  if (!subject.length || !validClips.length) return subject;
+  try { return clipping.difference(subject, ...validClips); } catch {
+    let cur = subject;
+    for (const c of validClips) try { cur = clipping.difference(cur, c); } catch {}
+    return cur;
+  }
+}
+
 function roadSurfaces(scene, map, track) {
   const root = new THREE.Group();
   root.name = 'monza-road-network';
   scene.add(root);
-  const drive = groundDetail(std('#8f9395', { side: THREE.DoubleSide }, 0.20), 'asphalt', { size: 4, k: 0.29 });
-  const walk = groundDetail(std('#b3ada0', { side: THREE.DoubleSide }, 0.21), 'asphalt', { size: 2, k: 0.20 });
+  const drive = groundDetail(std('#7b828b', { side: THREE.DoubleSide }, 0.20), 'asphalt', { size: 4, k: 0.28 });
+  const walk = groundDetail(std('#c9cdd1', { side: THREE.DoubleSide }, 0.21), 'asphalt', { size: 2, k: 0.18 });
+  const markMat = std('#eceef0', { side: THREE.DoubleSide }, 0.36);
+  const markGeos = [];
   const concrete = std('#928f84', { side: THREE.DoubleSide }, 0.28);
   const dark = std('#716e62', { side: THREE.DoubleSide }, 0.27);
   const steel = std('#a1a3a0', { side: THREE.DoubleSide }, 0.25);
@@ -140,15 +179,45 @@ function roadSurfaces(scene, map, track) {
         });
         level[kind].push(polygon(ring));
       }
+      if (kind === 'drive' && w >= 4.4 && path.total > 12) {
+        const offTrack = i => {
+          const pt = path.pts[i];
+          return Math.min(path.dist[i], path.total - path.dist[i]) < 4 || track.distTo(pt.x, pt.z, 2) < 9.5;
+        };
+        for (const side of [-1, 1]) {
+          const c = side * (half - 0.22);
+          const edge = ribbon(path, { offA: c + 0.075, offB: c - 0.075, y: SURFACE + 0.008, skip: offTrack });
+          if (edge.index?.count) markGeos.push(edge);
+        }
+        if (w >= 5.8 && path.total > 18) {
+          const dash = ribbon(path, {
+            offA: 0.075, offB: -0.075, y: SURFACE + 0.008,
+            skip: i => offTrack(i) || path.dist[i] % 10 > 5.0,
+          });
+          if (dash.index?.count) markGeos.push(dash);
+        }
+      }
     }
   }
   batch.flush();
 
-  const pavement = clipping.union(...level.drive, ...map.paddock.map(polygon));
-  const paths = clipping.difference(clipping.union(...level.walk), pavement);
+  const leftSide = [], rightSide = [];
+  for (let i = 0; i < track.N; i += 2) {
+    const p = track.pts[i], n = track.nor[i], hw = track.widthAt(i) + 2.0;
+    leftSide.push([p.x + n.x * hw, -(p.z + n.z * hw)]);
+    rightSide.push([p.x - n.x * hw, -(p.z - n.z * hw)]);
+  }
+  const trackMask = [[ensureCCW(leftSide), ensureCW(rightSide)]];
+  const pavement = safeDiff(safeUnion([...level.drive, ...map.paddock.map(polygon)]), [trackMask]);
+  const paths = safeDiff(safeUnion(level.walk), [pavement, trackMask]);
   flat(root, pavement, SURFACE, drive, -2.2, 'monza-drive-pavement');
   flat(root, paths, SURFACE, walk, -2.15, 'monza-walk-pavement');
-  const groundCuts = cuts.length ? clipping.union(...cuts) : [];
+  if (markGeos.length) {
+    const markMesh = new THREE.Mesh(mergeGeometries(markGeos, false), markMat);
+    markMesh.name = 'monza-road-markings';
+    root.add(asGround(markMesh, -2.05));
+  }
+  const groundCuts = cuts.length ? safeUnion(cuts) : [];
   const roadAt = indexPath(surfaces, false, 16);
   return { root, roadAt, groundCuts, bridgeBuilding: crossing.camBuilding };
 }
