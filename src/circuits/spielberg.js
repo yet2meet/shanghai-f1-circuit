@@ -15,7 +15,6 @@ import { buildSpielbergStands, standPlans } from './spielberg/stands.js';
 import map from './spielberg/map-data.json';
 import projection from './spielberg/projection.json';
 
-const STANDS = [];
 const TRUE_NORTH = [0, 1];
 const venue = map.venue;
 
@@ -61,7 +60,6 @@ function hotelLandmark(hotel) {
 
 export default {
   id: 'at',
-  STANDS,
   TURNS,
   TRUE_NORTH,
   projection,
@@ -79,7 +77,7 @@ export default {
       pos: portrait ? [0, 2100, 480] : [110, 1550, 1120],
     }),
   },
-  minimap: { orient: 'north-up', turnOffset: 38, coneScale: 0.82, startLine: '' },
+  minimap: { orient: 'north-up', turnOffset: 38, coneScale: 0.82 },
   landmarks: [],
 
   async build(scene, { renderer, step, tr }) {
@@ -116,20 +114,19 @@ export default {
     const finish = track.nearest(fx, -fn);
     buildStartGrid(scene, track, TURNS, 0, { startTurn: 10, startIndex: start, slots: 22 });
     buildControlLine(scene, track, finish, 'spielberg-control-line');
-    this.minimap.startLine = startLineSvg(track, start);
+    const minimapStartLine = startLineSvg(track, start);
 
     await step(0.48, tr('搭建维修区与核心地标', 'Building pit lane & landmarks'));
     const pit = buildPit(scene, track, map, path, groundAt, { startIndex: start });
     const land = buildSpielbergLandmarks(scene, groundAt, map);
     const hotelLm = hotelLandmark(map.hotel);
-    this.landmarks = hotelLm ? [...land.landmarks, hotelLm] : [...land.landmarks];
+    const landmarks = hotelLm ? [...land.landmarks, hotelLm] : [...land.landmarks];
 
     await step(0.65, tr('构建隧道、缓冲区与山地林景', 'Building tunnels, runoffs & valley woodland'));
     const scenery = buildScenery(scene, track, map);
 
     await step(0.80, tr('布置看台与山坡座席', 'Placing grandstands & hillside seating'));
     const { stands, hitboxes } = buildSpielbergStands(scene, track, map);
-    STANDS.splice(0, STANDS.length, ...stands.map((stand) => stand.spec));
 
     // 2026-06-28 15:00 CEST（日落 20:18 / 满月 0.99）
     const env = buildEnvironment(scene, track, stands, renderer, {
@@ -152,6 +149,8 @@ export default {
       hitboxes,
       env,
       cars,
+      minimapStartLine,
+      landmarks,
       groundAt,
       camVenue: [-980, -680, 980, -680, 980, 860, -980, 860],
       camBuildings: [...scenery.camBuildings, ...pit.camBuildings, ...land.camBuildings],

@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { asGround } from '../../osm.js';
 import { TEAMS } from '../../teams.js';
-import { canvasTex, lampMat, makePath, night, ribbon, std, V } from '../../util.js';
+import { canvasTex, lampMat, night, ribbon, std, V } from '../../util.js';
 import { buildPitConsoles } from '../pit-consoles.js';
-import { garageInterior } from '../suzuka/garage-interior.js';
-import { meshBatch, sign } from '../suzuka/meshes.js';
-import { indexPath, sampleLine } from '../../circuit-kit.js';
+import { garageInterior } from '../../garage-interior.js';
+import { meshBatch, sign } from '../../mesh-kit.js';
+import { buildPitPath, indexPath } from '../../circuit-kit.js';
 
 const SURFACE = 0.163;
 const FAST_LEFT = 0.45;   // dividing line between fast lane and garage-side working lane
@@ -20,10 +20,6 @@ const blend = THREE.MathUtils.smoothstep;
 const BAY_COUNT = 52;
 const TEAM_OFFSET = 4;
 const BAYS_PER_TEAM = 4;
-
-export function pitPath(map) {
-  return makePath(sampleLine(map.pit, 1.8));
-}
 
 function f1RooftopTex() {
   return canvasTex(1024, 256, (g, w, h) => {
@@ -67,7 +63,7 @@ function f1RooftopTex() {
   });
 }
 
-export function buildPit(scene, track, map, path = pitPath(map)) {
+export function buildPit(scene, track, map, path = buildPitPath(map.pit, 1.8)) {
   const root = new THREE.Group();
   root.name = 'vegas-pit';
   const garages = new THREE.Group();

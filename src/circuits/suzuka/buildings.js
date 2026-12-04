@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { canvasTex, std, V } from '../../util.js';
-import { footprint, meshBatch, sign } from './meshes.js';
+import { footprint, meshBatch, sign } from '../../mesh-kit.js';
 
 const features = {
   184415318: { type: 'tower', name: 'WEST CONTROL' },

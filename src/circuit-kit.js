@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { V, canvasTex, floodlit, std } from './util.js';
+import { V, canvasTex, floodlit, makePath, std } from './util.js';
 
 const mix = THREE.MathUtils.lerp;
 
@@ -84,6 +84,10 @@ export function sampleLine(points, step) {
   const [x, n] = points.at(-1);
   samples.push(V(x, n));
   return samples;
+}
+
+export function buildPitPath(points, step = 1.7) {
+  return makePath(sampleLine(points, step));
 }
 
 let startCheckerTex = null;

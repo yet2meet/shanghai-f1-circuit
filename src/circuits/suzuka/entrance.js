@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { makePath, std, V } from '../../util.js';
 import { buildEntrancePaving } from './entrance-paving.js';
-import { meshBatch, sign } from './meshes.js';
+import { meshBatch, sign } from '../../mesh-kit.js';
 import { indexPath, polygonIndex, sampleLine } from './terrain.js';
 import map from './map-data.json';
 

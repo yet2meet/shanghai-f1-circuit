@@ -4,7 +4,7 @@ import { createProceduralFacade, drawFacadeGrid } from '../../facade-shader.js';
 import { asGround } from '../../osm.js';
 import { groundDetail } from '../../textures.js';
 import { canvasTex, lampMat, night, rng, std, V } from '../../util.js';
-import { indexPath } from '../../circuit-kit.js';
+import { contains, indexPath } from '../../circuit-kit.js';
 
 export const LANDMARKS = [
   {
@@ -76,16 +76,6 @@ function polyBbox(poly) {
     n0 = Math.min(n0, n); n1 = Math.max(n1, n);
   }
   return [x0, n0, x1, n1];
-}
-
-function inPoly(x, n, poly) {
-  let c = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    if ((poly[i][1] > n) !== (poly[j][1] > n) && x < ((poly[j][0] - poly[i][0]) * (n - poly[i][1])) / (poly[j][1] - poly[i][1]) + poly[i][0]) {
-      c = !c;
-    }
-  }
-  return c;
 }
 
 /** Split ExtrudeGeometry into [caps, sides] so roofs and facades use separate materials. */
@@ -478,7 +468,7 @@ function buildBuildings(scene, map, farEmissives) {
       for (let tries = 0; tries < 18 && placed < 4; tries++) {
         const x = x0 + (0.2 + rand() * 0.6) * (x1 - x0);
         const n = n0 + (0.2 + rand() * 0.6) * (n1 - n0);
-        if (!inPoly(x, n, b.p) || !inPoly(x + 4, n, b.p) || !inPoly(x - 4, n, b.p)) continue;
+        if (!contains(b.p, x, n) || !contains(b.p, x + 4, n) || !contains(b.p, x - 4, n)) continue;
         const unit = new THREE.BoxGeometry(4.8, 1.8, 3.4);
         unit.translate(x, b.h + 0.9, -n);
         put(mechMat, unit);
@@ -517,9 +507,9 @@ function makeSpatialBlocker(track, map, standKeepOuts) {
   return {
     trackAt,
     inBldg: (x, n, pad = 3) => bldgs.some(b => (
-      x >= b.x0 - pad && x <= b.x1 + pad && n >= b.n0 - pad && n <= b.n1 + pad && inPoly(x, n, b.p)
+      x >= b.x0 - pad && x <= b.x1 + pad && n >= b.n0 - pad && n <= b.n1 + pad && contains(b.p, x, n)
     )),
-    inWater: (x, n) => (map.water ?? []).some(w => inPoly(x, n, w.p)),
+    inWater: (x, n) => (map.water ?? []).some(w => contains(w.p, x, n)),
     nearOverhead: (x, n, minDist = 6.5) => overhead.some(ov => {
       for (let i = 0; i < ov.p.length - 1; i++) {
         if (segDist(x, n, ov.p[i], ov.p[i + 1]) < minDist) return true;

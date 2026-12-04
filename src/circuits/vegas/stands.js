@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { TIER, tint } from '../../palette.js';
 import { lampMat, std, V } from '../../util.js';
-import { buildSilverstoneStands } from '../silverstone/stands.js';
+import { buildGrandstands } from '../../grandstand-kit.js';
 import catalog from './stands-catalog.json';
 import layout from './stand-layout.json';
 
@@ -170,7 +170,7 @@ function buildHospitality(scene, item) {
 
 export function buildVegasStands(scene, track) {
   const seatSpecs = layout.filter(item => item.type === 'seats').map(makeSeatSpec);
-  const { stands, hitboxes } = buildSilverstoneStands(scene, track, seatSpecs);
+  const { stands, hitboxes } = buildGrandstands(scene, track, seatSpecs);
 
   for (const item of layout) {
     if (item.type !== 'hospitality') continue;

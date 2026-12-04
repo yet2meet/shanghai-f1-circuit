@@ -3,8 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TIER, tint } from '../../palette.js';
 import { groundDetail } from '../../textures.js';
 import { V, std } from '../../util.js';
-import { buildSilverstoneStands } from '../silverstone/stands.js';
-import { curvedStandPlan } from '../silverstone/stand-curve.js';
+import { buildGrandstands } from '../../grandstand-kit.js';
+import { curvedStandPlan } from '../../grandstand-curve.js';
 import catalog from './stands-catalog.json';
 import layout from './stand-layout.json';
 
@@ -118,7 +118,7 @@ function makeSeatSpec(item) {
   return spec;
 }
 
-/** Return the 17 reserved grandstand specs (type: 'seats') for buildSilverstoneStands. */
+/** Return the 17 reserved grandstand specs (type: 'seats') for buildGrandstands. */
 export function standPlans(track, map) {
   void track;
   void map;
@@ -372,7 +372,7 @@ function buildParkPassGA(scene, item) {
 export function buildMelbourneStands(scene, track, map) {
   const seatSpecs = standPlans(track, map);
   const specById = new Map(seatSpecs.map(s => [s.id, s]));
-  const { stands: seatStands, hitboxes } = buildSilverstoneStands(scene, track, seatSpecs);
+  const { stands: seatStands, hitboxes } = buildGrandstands(scene, track, seatSpecs);
 
   for (const s of seatStands) {
     const src = specById.get(s.spec.id);

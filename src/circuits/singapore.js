@@ -56,7 +56,7 @@ const SG_VENUE = [-2069.1, -1260, -345.2, -1260, -345.2, 530.6, -2069.1, 530.6];
 
 export default {
   id: 'sg',
-  STANDS: SG_STANDS, TURNS, TRUE_NORTH, projection,
+  TURNS, TRUE_NORTH, projection,
   currency: 'S$', // 官网标价为新币
   // 地标标注（像弯号一样标在场景里，点击飞过去）：位置取自 OSM 同名地物
   landmarks: [
@@ -183,7 +183,8 @@ export default {
     const cars = buildCars(scene, track);
     const _p = new THREE.Vector3();
     return {
-      track, stands, hitboxes, env, cars, camBuildings: [...OSM_BUILDINGS, { k: 'yes', h: PITB.h, m: 0, r: '', n: 'F1 Pit Building', p: PITB.p, q: [] }],
+      track, stands, hitboxes, env, cars, standList: SG_STANDS,
+      camBuildings: [...OSM_BUILDINGS, { k: 'yes', h: PITB.h, m: 0, r: '', n: 'F1 Pit Building', p: PITB.p, q: [] }],
       /** 每帧：车库内部细节离维修楼 260 m 以内才画 */
       update(dt, camera) {
         const k = night.value;

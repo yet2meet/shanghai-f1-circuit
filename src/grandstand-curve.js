@@ -1,17 +1,5 @@
 import * as THREE from 'three';
-import { V } from '../../util.js';
-
-// 两条边各取连续的测绘点。Landostand A 后缘保留四个退台区段。
-const outlines = {
-  'Landostand A': [[10, 11, 12, 13, 0], [8, 7, 5, 3, 1]],
-  'Club Corner': [[6, 7, 8, 9, 10, 11], [5, 4, 3, 2, 1, 0]],
-  'Woodcote A': [[3, 2, 1], [4, 5, 0]],
-  'Luffield': [[1, 2, 3, 4, 5], [0, 8, 7, 6]],
-  'International Paddock': [[0, 6, 5], [1, 2, 3, 4]],
-};
-const steppedRear = {
-  'Landostand A': [[8, 7], [6, 5], [4, 3], [2, 1]],
-};
+import { V } from './util.js';
 
 const cross = (a, b) => a.x * b.z - a.z * b.x;
 const mix = THREE.MathUtils.lerp;
@@ -34,7 +22,7 @@ function smoothEdge(points, regular) {
 
 /** 和上海的弧形看台一样，以前沿弧长定位每道剖面，向后排取局部法线。 */
 export function curvedStandPlan(spec) {
-  const outline = spec.curveOutline ?? outlines[spec.curveKey ?? spec.turnsEn];
+  const { curveOutline: outline, rearBays } = spec;
   if (!outline) return;
   const [front, back] = outline.map(edge => edge.map(i => V(...spec.polygon[i])));
   const { curve: centerline, count } = smoothEdge(front, spec.regularSweep);
@@ -66,7 +54,6 @@ export function curvedStandPlan(spec) {
       at: (u, v, y = 0) => centerline.getPointAt(u / L).addScaledVector(outwardAt(u), v).setY(y),
     };
   }
-  const rearBays = steppedRear[spec.curveKey ?? spec.turnsEn];
   if (rearBays) {
     const samples = Math.max(2, count * 4);
     const project = point => {

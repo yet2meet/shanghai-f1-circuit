@@ -7,7 +7,6 @@ import { std } from '../../util.js';
 import osm from './osm-data.json';
 import { buildPitWorkspace } from './pit-workspace.js';
 
-export const SILVERSTONE_TEAMS = TEAMS;
 // 2026 赛季 11 支车队按 2025 车队榜顺序分配于银石翼楼 41 间车库（由维修区入口到出口）：
 // 01 FOM, 02–05 FIA, 06–17 McLaren/Mercedes/Red Bull/Ferrari, 18 FIA,
 // 19–33 Williams/Racing Bulls/Aston Martin/Haas/Audi, 34 Pirelli,

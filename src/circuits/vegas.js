@@ -3,19 +3,18 @@
 import * as THREE from 'three';
 import { t } from '../i18n.js';
 import { buildCars } from '../cars.js';
-import { buildControlLine, buildStartGrid, indexPath, startLineSvg } from '../circuit-kit.js';
+import { buildControlLine, buildPitPath, buildStartGrid, indexPath, startLineSvg } from '../circuit-kit.js';
 import { buildEnvironment } from '../environment.js';
 import { buildTrack } from '../track.js';
 import { night, std } from '../util.js';
 import { addRoadFill } from './sg/night-lighting.js';
 import { buildLandmarks } from './vegas/landmarks.js';
-import { buildPit, pitPath } from './vegas/pit.js';
+import { buildPit } from './vegas/pit.js';
 import { buildScenery } from './vegas/scenery.js';
 import { buildVegasStands } from './vegas/stands.js';
 import map from './vegas/map-data.json';
 import projection from './vegas/projection.json';
 
-const STANDS = [];
 const TRUE_NORTH = [0, 1];
 const [X0, N0, X1, N1] = map.bounds;
 const venue = [X0, N0, X1, N0, X1, N1, X0, N1];
@@ -53,7 +52,6 @@ const groundAt = () => 0;
 
 export default {
   id: 'lv',
-  STANDS,
   TURNS,
   TRUE_NORTH,
   projection,
@@ -70,12 +68,12 @@ export default {
       pos: portrait ? [0, 3250, 420] : [180, 2400, 1180],
     }),
   },
-  minimap: { orient: 'north-up', turnOffset: 42, coneScale: 0.72, startLine: '' },
+  minimap: { orient: 'north-up', turnOffset: 42, coneScale: 0.72 },
   landmarks: [],
 
   async build(scene, { renderer, step, tr }) {
     await step(0.22, tr('铺设拉斯维加斯大道赛道', 'Laying Las Vegas Strip circuit'));
-    const path = pitPath(map);
+    const path = buildPitPath(map.pit, 1.8);
     const pitAt = indexPath(path.pts, false, 20);
     const pitExitIdx = map.pit.at(-1);
 
@@ -108,7 +106,7 @@ export default {
     const start = track.nearest(610.65, 533.29);
     buildStartGrid(scene, track, TURNS, 0, { startTurn: 17, startIndex: start, slots: 22 });
     buildControlLine(scene, track, start, 'vegas-control-line');
-    this.minimap.startLine = startLineSvg(track, start);
+    const minimapStartLine = startLineSvg(track, start);
 
     await step(0.42, tr('搭建 Grand Prix Plaza 维修区', 'Building Grand Prix Plaza & pit lane'));
     const pit = buildPit(scene, track, map, path);
@@ -118,11 +116,10 @@ export default {
 
     await step(0.72, tr('布置看台与座席', 'Placing grandstands & seats'));
     const { stands, hitboxes, standKeepOuts } = buildVegasStands(scene, track);
-    STANDS.splice(0, STANDS.length, ...stands.map((stand) => stand.spec));
 
     await step(0.84, tr('构建酒店天际线与路网', 'Building Strip skyline & roads'));
     const scenery = buildScenery(scene, track, map, standKeepOuts);
-    this.landmarks = scenery.landmarks;
+    const landmarks = scenery.landmarks;
 
     // 2026-11-21 20:00 PST 夜赛（日间 14:30 / 日落 16:12 / 盈凸月 0.92）
     const env = buildEnvironment(scene, track, stands, renderer, {
@@ -173,6 +170,8 @@ export default {
       hitboxes,
       env,
       cars,
+      minimapStartLine,
+      landmarks,
       groundAt,
       camBuildings: [...scenery.camBuildings, ...hero.camBuildings, ...pit.camBuildings],
       update(dt, camera) {

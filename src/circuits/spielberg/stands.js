@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import clipping from 'polygon-clipping';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildSilverstoneStands } from '../silverstone/stands.js';
-import { meshBatch } from '../suzuka/meshes.js';
+import { buildGrandstands } from '../../grandstand-kit.js';
+import { contains } from '../../circuit-kit.js';
+import { meshBatch } from '../../mesh-kit.js';
 import { groundDetail } from '../../textures.js';
 import { TIER, tint } from '../../palette.js';
 import { floodlit, std, V } from '../../util.js';
@@ -321,20 +322,6 @@ function buildGroupedCarpet(scene, stand) {
   stand.carpet = carpet;
 }
 
-function pointInPoly(x, n, poly) {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const xi = poly[i][0];
-    const yi = poly[i][1];
-    const xj = poly[j][0];
-    const yj = poly[j][1];
-    if ((yi > n) !== (yj > n) && x < ((xj - xi) * (n - yi)) / (yj - yi) + xi) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
-
 function distToSegment(px, pn, ax, an, bx, bn) {
   const dx = bx - ax;
   const dn = bn - an;
@@ -408,7 +395,7 @@ function buildGreenZoneGA(scene, item) {
       const an = n0 + in_ * step;
       const bn = Math.min(n1, an + step);
       if (bn - an < 0.05) continue;
-      if (pointInPoly(ax, an, poly) && pointInPoly(bx, an, poly) && pointInPoly(bx, bn, poly) && pointInPoly(ax, bn, poly)) {
+      if (contains(poly, ax, an) && contains(poly, bx, an) && contains(poly, bx, bn) && contains(poly, ax, bn)) {
         const i00 = pushV(ax, an);
         const i10 = pushV(bx, an);
         const i11 = pushV(bx, bn);
@@ -655,7 +642,7 @@ function buildPaddockClub(scene, item) {
 export function buildSpielbergStands(scene, track, map) {
   const seatItems = layout.filter((item) => item.type === 'seats');
   const seatSpecs = seatItems.map(toSeatSpec);
-  const { stands, hitboxes } = buildSilverstoneStands(scene, track, seatSpecs);
+  const { stands, hitboxes } = buildGrandstands(scene, track, seatSpecs);
 
   // Add concrete retaining foundations under every structural grandstand
   buildStandFoundations(scene, seatItems);

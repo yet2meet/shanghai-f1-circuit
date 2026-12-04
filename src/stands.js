@@ -2,8 +2,7 @@
 //   座位间距 0.55 m、排距 0.85 m；每 28 个座位设一条 1.1 m 宽的过道（过道只是建模，不代表官方分区）。
 // 票区只用官方名称（A铂金 / A上 / A下 / B / H/K / E）；排号、座号是模型内按位置的计数，不是票面座号。
 // 座位直接放在世界坐标里，点选时按“射线 ∩ 座位斜面”解析出排号与座号，不必逐个检测几万个座位。
-import { ROW_D, PITCH, SELECTED_COLOR, seatGeometry, seatMatrix, seatWorld, seatFacing, seatColor } from './seatkit.js';
-export { ROW_D, PITCH, SELECTED_COLOR, seatMatrix, seatWorld, seatFacing, seatColor };
+import { ROW_D, PITCH, seatGeometry, seatColor } from './seatkit.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { STANDS, TURNS, TRACK_POINTS } from './data.js';
@@ -645,12 +644,12 @@ function buildSeatStand(spec, mats, seatGeo, common) {
 
   mergeStatic(g, new Set([mesh, carpet, nose, ...vomMeshes]));
   const s = { g, mesh, seats, base: new Float32Array(base), rot: new Float32Array(rot), blocks, parts: ctx.partOf, carpet };
-  s.pickSeat = (ray) => pickSeat(s, ray);
+  s.pickTouchSeat = (ray) => pickTouchSeat(s, ray);
   return s;
 }
 
 const _r = new THREE.Ray(), _p = new THREE.Vector3();
-function pickSeat(s, ray) {
+function pickTouchSeat(s, ray) {
   let best = -1, bt = Infinity;
   for (const part of s.parts) {
     if (part.pick.arc) { // 弧形看台：逐个座位求射线距离（单座看台几千个，点选时才算）

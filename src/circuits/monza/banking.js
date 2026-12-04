@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { makePath, std, V } from '../../util.js';
 import { indexPath } from '../../circuit-kit.js';
-import { meshBatch } from '../suzuka/meshes.js';
+import { meshBatch } from '../../mesh-kit.js';
 
 const HALF = 5.5;
 const THICKNESS = 0.70;

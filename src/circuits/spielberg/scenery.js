@@ -9,7 +9,7 @@ import { asGround } from '../../osm.js';
 import { drawFacadeGrid } from '../../facade-shader.js';
 import { groundDetail } from '../../textures.js';
 import { canvasTex, floodlit, lampMat, ribbon, rng, std, V } from '../../util.js';
-import { meshBatch, sign } from '../suzuka/meshes.js';
+import { meshBatch, sign } from '../../mesh-kit.js';
 import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../circuit-kit.js';
 import { groundAt } from './terrain.js';
 import standLayout from './stand-layout.json';

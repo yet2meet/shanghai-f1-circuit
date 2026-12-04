@@ -8,7 +8,7 @@ import { TRACK_POINTS } from '../track-data.js';
 import { OSM_TRACK, OSM_PIT, OSM_VENUE, OSM_BUILDINGS, OSM_AREAS, OSM_LINES } from '../osm-data.js';
 import projection from '../../tools/projection.json';
 import { buildTrack } from '../track.js';
-import { buildStands, seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR } from '../stands.js';
+import { buildStands } from '../stands.js';
 import { buildVenue } from '../venue.js';
 import { buildEnvironment } from '../environment.js';
 import { buildCars } from '../cars.js';
@@ -33,11 +33,11 @@ const venueZone = (p) => {
 
 export default {
   id: 'sh',
-  STANDS, TURNS, TRUE_NORTH, projection,
+  TURNS, TRUE_NORTH, projection,
   venue: OSM_VENUE,
   osmData: { OSM_BUILDINGS, OSM_AREAS, OSM_LINES },
-  seatKit: { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR },
   defaultNight: false,
+  trackside: { skipBrakingBoards: true },
   center: [-200, -20],
   // 开场与“全景”镜头：从主看台一侧望向赛道，大直道横在近处，1 号弯在左、14 号发卡弯在右；竖屏时更接近俯视
   home: {
@@ -81,7 +81,7 @@ export default {
     const cars = buildCars(scene, track);
     const _p = new THREE.Vector3();
     return {
-      track, stands, hitboxes, env, cars,
+      track, stands, hitboxes, env, cars, standList: STANDS,
       /** 每帧：卡丁车、维修区时钟、车库内部细节（离维修楼 260 m 以内才画） */
       update(dt, camera) {
         pitb.axis.closestPointToPoint(camera.position, true, _p);

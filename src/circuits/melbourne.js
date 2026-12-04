@@ -3,17 +3,16 @@
 import * as THREE from 'three';
 import { t } from '../i18n.js';
 import { buildCars } from '../cars.js';
-import { buildControlLine, buildStartGrid, indexPath, plainAsphalt, startLineSvg } from '../circuit-kit.js';
+import { buildControlLine, buildPitPath, buildStartGrid, indexPath, plainAsphalt, startLineSvg } from '../circuit-kit.js';
 import { buildEnvironment } from '../environment.js';
 import { buildTrack } from '../track.js';
 import { std } from '../util.js';
-import { buildPit, pitPath } from './melbourne/pit.js';
+import { buildPit } from './melbourne/pit.js';
 import { buildScenery } from './melbourne/scenery.js';
 import { buildMelbourneStands } from './melbourne/stands.js';
 import map from './melbourne/map-data.json';
 import projection from './melbourne/projection.json';
 
-const STANDS = [];
 const TRUE_NORTH = [0, 1];
 const venue = [-820, -880, 1180, -880, 1180, 1585, -820, 1585];
 const TURNS = [
@@ -40,7 +39,6 @@ const gpMap = 'https://www.grandprix.com.au/en/event/map';
 
 export default {
   id: 'au',
-  STANDS,
   TURNS,
   TRUE_NORTH,
   projection,
@@ -58,12 +56,12 @@ export default {
       pos: portrait ? [0, 3200, 260] : [140, 2900, 560],
     }),
   },
-  minimap: { orient: 'north-up', turnOffset: 40, coneScale: 0.85, startLine: '' },
+  minimap: { orient: 'north-up', turnOffset: 40, coneScale: 0.85 },
   landmarks: [],
 
   async build(scene, { renderer, step, tr }) {
     await step(0.24, tr('铺设阿尔伯特公园赛道', 'Laying Albert Park circuit'));
-    const path = pitPath(map);
+    const path = buildPitPath(map.pit);
     const pitAt = indexPath(path.pts, false, 20);
     const track = buildTrack(scene, {
       points: map.track,
@@ -87,18 +85,17 @@ export default {
     const start = track.nearest(44, -6);
     buildStartGrid(scene, track, TURNS, 0, { startTurn: 14, startIndex: start, slots: 22 });
     buildControlLine(scene, track, start, 'melbourne-control-line');
-    this.minimap.startLine = startLineSvg(track, start);
+    const minimapStartLine = startLineSvg(track, start);
 
     await step(0.42, tr('搭建维修区与车房', 'Building pit lane & garages'));
     const pit = buildPit(scene, track, map, path);
 
     await step(0.60, tr('构建湖泊与场馆', 'Building lake & venue'));
     const scenery = buildScenery(scene, track, map);
-    this.landmarks = scenery.landmarks;
+    const landmarks = scenery.landmarks;
 
     await step(0.76, tr('布置看台与座席', 'Placing grandstands & seats'));
     const { stands, hitboxes } = buildMelbourneStands(scene, track, map);
-    STANDS.splice(0, STANDS.length, ...stands.map((stand) => stand.spec));
 
     // 2026-03-08 15:00 AEDT（日落 19:12 / 夜晚月相 0.77）
     const env = buildEnvironment(scene, track, stands, renderer, {
@@ -120,6 +117,8 @@ export default {
       hitboxes,
       env,
       cars,
+      minimapStartLine,
+      landmarks,
       groundAt,
       camBuildings: [...scenery.camBuildings, ...pit.camBuildings],
       update(dt, camera) {

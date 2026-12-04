@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { carMaterials, f1CarGeometry } from '../../f1car.js';
-import { blanketGeo, blanketTex, crewGeo, garageCeilTex, garageFloorTex, garageWallTex, hoseGeo, jackGeo, tyreGeo, tyreTex } from '../../garagekit.js';
-import { screenAtlas, screenGeo } from '../../pitscreens.js';
-import { TEAMS } from '../../teams.js';
-import { canvasTex, floodlit, std } from '../../util.js';
-import { meshBatch } from './meshes.js';
+import { carMaterials, f1CarGeometry } from './f1car.js';
+import { blanketGeo, blanketTex, crewGeo, garageCeilTex, garageFloorTex, garageWallTex, hoseGeo, jackGeo, tyreGeo, tyreTex } from './garagekit.js';
+import { screenAtlas, screenGeo } from './pitscreens.js';
+import { TEAMS } from './teams.js';
+import { canvasTex, floodlit, std } from './util.js';
+import { meshBatch } from './mesh-kit.js';
 
-export function garageInterior(building, bays, bayWidth, depth, trackPoints, circuit = { name: 'SUZUKA', km: '5.807 km' }) {
+export function garageInterior(building, bays, bayWidth, depth, trackPoints, circuit) {
   const room = new THREE.Group();
   room.name = `${circuit.name.toLowerCase()}-garage-interiors`;
   building.add(room);

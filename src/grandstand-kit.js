@@ -1,10 +1,10 @@
 // 按 OSM 多边形裁切看台阶梯与座位，座位、过道和高度为示意。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ROW_D, PITCH, seatGeometry, seatMatrix, seatColor } from '../../seatkit.js';
-import { VOM_W, vomRows, addVomitory, buildVomitoryMeshes } from '../../stand-entrance.js';
-import { std, floodlit } from '../../util.js';
-import { curvedStandPlan, sweepStandSlab } from './stand-curve.js';
+import { ROW_D, PITCH, seatGeometry, seatMatrix, seatColor } from './seatkit.js';
+import { VOM_W, vomRows, addVomitory, buildVomitoryMeshes } from './stand-entrance.js';
+import { std, floodlit } from './util.js';
+import { curvedStandPlan, sweepStandSlab } from './grandstand-curve.js';
 
 function clip(poly, axis, value, keepAbove) {
   const out = [];
@@ -36,7 +36,7 @@ function spans(poly, v) {
   return out;
 }
 
-export function buildSilverstoneStands(scene, track, specs) {
+export function buildGrandstands(scene, track, specs) {
   const stands = [], hitboxes = [];
   const seatGeo = mergeGeometries([seatGeometry(),
     new THREE.BoxGeometry(0.06, 0.41, 0.18).translate(-0.135, 0.205, 0.07),
@@ -425,10 +425,10 @@ export function buildSilverstoneStands(scene, track, specs) {
     const plane = new THREE.Plane(normal, 0), intersection = new THREE.Vector3();
     const s = { spec, center, labelPos: center.clone().add(new THREE.Vector3(0, H / 2 + 5, 0)), radius: Math.max(L, D) / 2 + 10, L, D, H, f,
       parts: [{ front: front.clone().setY(baseY + offset(front.x, front.z)), f, L, D, H,
-        noLimits: Boolean(spec.curveOutline || spec.curvePlan), pick: { arc: true } }],
+        noLimits: !spec.keepCameraLimits && Boolean(spec.curveOutline || spec.curvePlan), pick: { arc: true } }],
       seats, base: baseF, rot: rotF, mesh: seatMesh, carpet,
       blocks,
-      pickSeat(ray) {
+      pickTouchSeat(ray) {
         let best = -1, bestDistance = Infinity;
         for (let r = 0; r < rows; r++) {
           plane.constant = -(baseY + offset(0, 0) + 0.3 + (r + 1) * rise);
@@ -456,15 +456,13 @@ function groupFamilies(scene, stands, hitboxes, seatMat) {
     groups.get(s.spec.family).push(s);
   }
   const done = new Set(), result = [];
-  const codes = { Landostand: 'LS', Copse: 'CO', Abbey: 'AB', Village: 'VI', Woodcote: 'WO', Stirling: 'ST', 'Hamilton Straight': 'HS' };
   for (const stand of stands) {
     const family = stand.spec.family;
     if (!family) { result.push(stand); continue; }
     if (done.has(family)) continue;
     done.add(family);
     const members = groups.get(family).slice().sort((a, b) => a.spec.section.localeCompare(b.spec.section));
-    const code = stand.spec.familyCode ?? codes[family];
-    const id = stand.spec.familyId ?? `GB-${code}`, color = stand.spec.color;
+    const { familyCode: code, familyId: id, color } = stand.spec;
     const zoneSpecs = new Map();
     for (const s of members) for (const block of s.blocks) {
       const zone = block.zone && block.zone !== 'g' ? block.zone : s.spec.section;
@@ -508,10 +506,10 @@ function groupFamilies(scene, stands, hitboxes, seatMat) {
     const sectionBlocks = Object.keys(zones).map(zone => blocks.find(b => b.zone === zone));
     result.push({ spec, center, labelPos: center.clone().setY(Math.max(...members.map(s => s.labelPos.y)) + 1), radius, L: radius * 2, D: Math.max(...members.map(s => s.D)), H, f,
       parts, blocks, sectionBlocks, seats, base: baseF, rot: rotF, mesh, carpet: new THREE.Object3D(),
-      pickSeat(ray) {
+      pickTouchSeat(ray) {
         let best = -1, distance = Infinity;
         members.forEach((s, i) => {
-          const index = s.pickSeat(ray);
+          const index = s.pickTouchSeat(ray);
           if (index < 0) return;
           const p = new THREE.Vector3(s.base[index * 3], s.base[index * 3 + 1], s.base[index * 3 + 2]);
           const d = ray.origin.distanceTo(p);

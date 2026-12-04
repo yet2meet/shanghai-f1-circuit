@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { canvasTex } from '../../util.js';
+import { canvasTex } from './util.js';
 
 const up = new THREE.Vector3(0, 1, 0);
 

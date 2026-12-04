@@ -4,6 +4,20 @@ import { Color } from 'three';
 import { TIER, tint } from '../../palette.js';
 import osm from './osm-data.json';
 
+// 两条边各取连续的测绘点。Landostand A 后缘保留四个退台区段。
+const outlines = {
+  'Landostand A': [[10, 11, 12, 13, 0], [8, 7, 5, 3, 1]],
+  'Club Corner': [[6, 7, 8, 9, 10, 11], [5, 4, 3, 2, 1, 0]],
+  'Woodcote A': [[3, 2, 1], [4, 5, 0]],
+  'Luffield': [[1, 2, 3, 4, 5], [0, 8, 7, 6]],
+  'International Paddock': [[0, 6, 5], [1, 2, 3, 4]],
+};
+const steppedRear = {
+  'Landostand A': [[8, 7], [6, 5], [4, 3], [2, 1]],
+};
+
+const familyCodes = { Landostand: 'LS', Copse: 'CO', Abbey: 'AB', Village: 'VI', Woodcote: 'WO', Stirling: 'ST', 'Hamilton Straight': 'HS' };
+
 const names = new Set([
   'Hamilton Straight A', 'Farm Curve', 'The View', 'Abbey', 'International Paddock',
   'Luffield Corner', 'Becketts', 'Chapel', 'Village B', 'Woodcote A',
@@ -124,6 +138,7 @@ export function silverstoneStandSpecs(track) {
   return items.map((item, index) => {
     const match = item.name.match(/^(Landostand|Copse|Abbey|Village|Woodcote|Stirling|Hamilton Straight) ([A-D])$/);
     const baseKey = match ? match[1] : item.name;
+    const familyCode = match ? familyCodes[baseKey] : undefined;
     const zhBase = standNamesZh[baseKey] ?? baseKey;
     const color = standColors[baseKey];
     const zoneColor = match ? `#${new Color(color).offsetHSL(0, 0, sectionLightness[match[2]]).getHexString()}` : color;
@@ -133,6 +148,7 @@ export function silverstoneStandSpecs(track) {
       name: match ? `${zhBase} ${match[2]} 看台` : baseKey === 'Club A' ? '俱乐部 A 看台' : `${zhBase}看台`,
       nameEn: baseKey === 'Landostand' ? item.name : `${item.name} Grandstand`,
       family: match ? match[1] : null, section: match ? match[2] : null,
+      familyCode, familyId: familyCode ? `GB-${familyCode}` : undefined,
       familyLabel: match ? [`${zhBase}看台`, baseKey === 'Landostand' ? 'Landostand' : `${baseKey} Grandstand`] : undefined,
       familyTurns: match ? familyLocations[match[1]] : undefined,
       groupedDesc: '按看台汇总相邻分区。位置、分段与座位均为示意。',
@@ -140,7 +156,7 @@ export function silverstoneStandSpecs(track) {
       type: 'seats', schematic: true, color,
       covered: covered2026.has(item.name),
       roofDirection: item.tags['roof:direction'],
-      curveKey: item.name,
+      curveOutline: outlines[item.name], rearBays: steppedRear[item.name], keepCameraLimits: true,
       turns, turnsEn,
       gate: '待核实', gateEn: 'Unverified',
       desc: `以 OSM 看台轮廓定位。${item.divided ? '相邻分区的边界按赛事场地图估算。' : item.renamed ? '名称参考赛事场地图。' : ''}${covered2026.has(item.name) ? '顶棚参考其他年份的官网资料，比赛当年状态待核。' : ''}模型外形、排数、座号和出入口均为示意。`,

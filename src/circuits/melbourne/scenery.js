@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { asGround } from '../../osm.js';
 import { groundDetail } from '../../textures.js';
 import { canvasTex, floodlit, makePath, nightEmissives, ribbon, rng, std, V } from '../../util.js';
-import { meshBatch, sign } from '../suzuka/meshes.js';
+import { meshBatch, sign } from '../../mesh-kit.js';
 import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../circuit-kit.js';
 import { buildCrossings, crossingWays } from './crossing.js';
 import standLayout from './stand-layout.json';

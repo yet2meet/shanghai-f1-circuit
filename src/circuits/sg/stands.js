@@ -383,7 +383,7 @@ export function buildSGStands(scene, track, { turns, buildings, water, deckUnder
       parts, i, side, seats, base: baseF, rot: rotF, mesh, carpet: new THREE.Object3D(), // 座位在远处隐藏，座席面一直在
       blocks: [{ zone: 'g', idx: 0, tier: 0, side: '', center: center.clone(), f, label: center.clone().setY(base + H + 3) }],
       /** 射线拾取座位：先与各排座席面求交，再在该排里找最近的座位 */
-      pickSeat(ray) {
+      pickTouchSeat(ray) {
         let bt = Infinity, br = -1;
         for (let r = 0; r < rowQuads.length; r++) for (const q of rowQuads[r]) {
           const h1 = tri(ray, q[0], q[1], q[2], tmp), h2 = h1 ? null : tri(ray, q[0], q[2], q[3], tmp);

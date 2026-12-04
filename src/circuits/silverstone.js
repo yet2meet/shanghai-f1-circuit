@@ -7,10 +7,10 @@ import { asGround, buildOSM } from '../osm.js';
 import { buildTrack } from '../track.js';
 import { buildEnvironment } from '../environment.js';
 import { buildCars } from '../cars.js';
-import { buildStartGrid, plainAsphalt, startLineSvg } from '../circuit-kit.js';
-import { buildSilverstoneStands } from './silverstone/stands.js';
+import { buildStartGrid, contains, plainAsphalt, startLineSvg } from '../circuit-kit.js';
+import { buildGrandstands } from '../grandstand-kit.js';
 import { silverstoneStandSpecs } from './silverstone/stands-data.js';
-import { buildSilverstonePit, SILVERSTONE_TEAMS } from './silverstone/pit.js';
+import { buildSilverstonePit } from './silverstone/pit.js';
 import { silverstoneRoads } from './silverstone/roads.js';
 import { buildSilverstoneBuildings, FEATURE_BUILDINGS } from './silverstone/buildings.js';
 import { buildSilverstoneSigns, SIGN_FOOTPRINTS } from './silverstone/signs.js';
@@ -38,7 +38,6 @@ const bridgeBuildings = osm.bridges.map((item) => ({ ...model(item, parseFloat(i
 const mappedBuildings = osm.buildings.filter((item) => !standBuildings.has(item.name) && !SIGN_FOOTPRINTS.has(item.id))
   .map((item) => model(item, buildingHeight(item)));
 const models = [model(osm.wing, 12), ...bridgeBuildings, ...mappedBuildings];
-const STANDS = [];
 const OSM_LINES = [...silverstoneRoads(), ...osm.raceways.map((r) => {
   const w = parseFloat(r.width), stowe = r.name.startsWith('Stowe Circuit');
   return { k: 'raceway', w: Number.isFinite(w) && w > 0 ? w : stowe ? 10 : 6, y: 0, p: flatten(r.p), mergeEdges: stowe };
@@ -177,11 +176,11 @@ function skipPitEdge(index, side, track) {
 
 const wingCenter = osm.wing.p.reduce((a, p) => [a[0] + p[0] / osm.wing.p.length, a[1] + p[1] / osm.wing.p.length], [0, 0]);
 export default {
-  id: 'gb', STANDS, TURNS, TRUE_NORTH, projection, venue,
+  id: 'gb', TURNS, TRUE_NORTH, projection, venue,
   osmData: { OSM_BUILDINGS: models, OSM_AREAS, OSM_LINES },
   center: [0, 0], defaultNight: false,
   home: { span: [1100, 1100], ref: 2013, offsets: (portrait) => ({ target: [0, 0, 0], pos: portrait ? [0, 2500, 350] : [-1400, 1700, 1550] }) },
-  minimap: { orient: 'north-up', turnOffset: 50, startLine: '' },
+  minimap: { orient: 'north-up', turnOffset: 50 },
   landmarks: [{ name: '银石翼楼', nameEn: 'Silverstone Wing', at: [...wingCenter, 18], view: [-180, 100, 180] }],
   async build(scene, { renderer, step, tr, brand }) {
     await step(0.3, tr('铺设银石赛道', 'Laying Silverstone circuit'));
@@ -192,22 +191,17 @@ export default {
     });
     // 起点在 Club 到 Abbey 的直道（22 个发车格）；位置及发车格间距为近似，杆位在行驶方向左侧。
     const grid = buildStartGrid(scene, track, TURNS, 0.42, { startTurn: 18, slots: 22 });
-    this.minimap.startLine = startLineSvg(track, grid.index, 2.5);
+    const minimapStartLine = startLineSvg(track, grid.index, 2.5);
     buildPit(scene, track);
     await step(0.55, tr('加载场馆与银石之翼', 'Loading venue & Wing'));
     const specs = silverstoneStandSpecs(track);
-    const inside = (x, n, poly) => {
-      let c = false;
-      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) if ((poly[i][1] > n) !== (poly[j][1] > n) && x < (poly[j][0] - poly[i][0]) * (n - poly[i][1]) / (poly[j][1] - poly[i][1]) + poly[i][0]) c = !c;
-      return c;
-    };
     buildOSM(scene, { OSM_BUILDINGS: mappedBuildings.filter(b => !FEATURE_BUILDINGS[b.id]), OSM_AREAS, OSM_LINES }, {
       areaColors: { grass: '#d3d6da', forest: '#d3d6da', park: '#d3d6da', pitch: '#d3d6da', paved: '#a8adb1', parking: '#a9adb0' },
       roadSurfaces: true,
       parkingCars: false,
       roofEquipment: false,
       venueZone: p => track.distTo(p[0], -p[1], 4) < 320,
-      roadSupportClear: (x, n) => track.distTo(x, -n, 2) > 22 && !specs.some((s) => inside(x, n, s.polygon)) && !osm.buildings.some((b) => inside(x, n, b.p)),
+      roadSupportClear: (x, n) => track.distTo(x, -n, 2) > 22 && !specs.some((s) => contains(s.polygon, x, n)) && !osm.buildings.some((b) => contains(b.p, x, n)),
     });
     buildPedestrianBridge(scene);
     buildSilverstoneBuildings(scene, osm.buildings, osm.raceways);
@@ -215,8 +209,7 @@ export default {
     const displayTrack = track.pts.slice(grid.index).concat(track.pts.slice(0, grid.index)).map((p) => [p.x, -p.z]);
     const pitb = buildSilverstonePit(scene, brand, track, displayTrack);
     await step(0.65, tr('布置看台与座席', 'Placing grandstands & seats'));
-    const { stands, hitboxes } = buildSilverstoneStands(scene, track, specs);
-    STANDS.splice(0, STANDS.length, ...stands.map((stand) => stand.spec));
+    const { stands, hitboxes } = buildGrandstands(scene, track, specs);
     // 2026-07-05 15:00 BST（日落 20:42 / 月相 0.69）
     const env = buildEnvironment(scene, track, stands, renderer, {
       center: [0, 0], trueNorth: TRUE_NORTH,
@@ -225,9 +218,9 @@ export default {
       moon: { az: 118.0, el: 26.0, phase: 0.69 },
       poles: false,
     });
-    const cars = buildCars(scene, track, SILVERSTONE_TEAMS);
+    const cars = buildCars(scene, track);
     const nearest = new THREE.Vector3();
-    return { track, stands, hitboxes, env, cars,
+    return { track, stands, hitboxes, env, cars, minimapStartLine,
       update(dt, camera) {
         pitb.axis.closestPointToPoint(camera.position, true, nearest);
         const near = camera.position.distanceTo(nearest) < 260;

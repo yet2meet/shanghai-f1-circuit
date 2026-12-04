@@ -4,8 +4,8 @@ import { TEAMS } from '../../teams.js';
 import { makePath, ribbon, std, V } from '../../util.js';
 import { buildPitConsoles } from '../pit-consoles.js';
 import { indexPath, sampleLine } from './terrain.js';
-import { meshBatch, sign } from './meshes.js';
-import { garageInterior } from './garage-interior.js';
+import { meshBatch, sign } from '../../mesh-kit.js';
+import { garageInterior } from '../../garage-interior.js';
 
 const mix = THREE.MathUtils.lerp;
 const smoothstep = THREE.MathUtils.smoothstep;
@@ -13,10 +13,6 @@ const PAVEMENT_Y = 0.162;
 const FAST_HALF = 4; // OSM way 120917578 width=8, excluding the adjoining apron.
 const WALL_OFF = 6.06;
 const BOOTH_OFF = 4.90;
-
-export function pitPath(points) {
-  return makePath(sampleLine(points, 1.65));
-}
 
 export function garageFrame(path, building) {
   const [a, b] = [building.p[0], building.p[3]].map(p => V(...p));
@@ -171,7 +167,7 @@ export function buildPit(scene, path, track, trackAt, frame, building, trackPoin
       seed: 2027,
     });
   }
-  const { room, cameraBay } = garageInterior(buildingRoot, bays, bayWidth, depth, trackPoints);
+  const { room, cameraBay } = garageInterior(buildingRoot, bays, bayWidth, depth, trackPoints, { name: 'SUZUKA', km: '5.807 km' });
   scene.add(root);
   const gallery = cameraBay ?? length / 2;
   const target = buildingRoot.localToWorld(new THREE.Vector3(gallery, 1.51, 3.7));

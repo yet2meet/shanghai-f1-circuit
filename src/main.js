@@ -9,6 +9,9 @@ import { V, night, nightEmissives } from './util.js';
 import { applyWeather, fitShadow, setWeatherFog } from './environment.js';
 import { initGuide } from './guide.js';
 import { initAbout } from './about.js';
+import { mountMinimap } from './minimap.js';
+import { badgeCls, badgeHtml, mainColor, minPrice, mountStandPanel } from './stand-panel.js';
+import { mountWeatherPanel, weatherToast } from './weather-panel.js';
 import { initDrawers, closeDrawers } from './drawers.js';
 import { initShare } from './share.js';
 import { createSatellite, SAT_CREDIT } from './satellite.js';
@@ -17,9 +20,9 @@ import { buildCamLimits } from './camlimits.js';
 import { createEngineAudio } from './audio.js';
 import { buildTrackScreens } from './screens.js';
 import { buildTrackside } from './trackside.js';
-import * as defaultSeatKit from './seatkit.js';
+import { MARKED_SEAT_LIFT, MARKED_SEAT_SCALE, SELECTED_COLOR, pickSeat, seatColor, seatFacing, seatMatrix, seatWorld } from './seatkit.js';
 import {
-  WEATHER, WEATHER_MODES, WEATHER_PRESETS, WEATHER_ICONS,
+  WEATHER, WEATHER_PRESETS,
   applyWeatherInstant, createWeatherState, createRainCurtain,
 } from './weather.js';
 import { t as tr, L, onLang, isEn } from './i18n.js';
@@ -155,7 +158,7 @@ export async function prepareCircuit(circuit, progress, initialProfile) {
   const sat = createSatellite(scene, { mobile: MOBILE, projection: profile.projection, venue: profile.venue, terrain: built.terrain });
   const camLimits = buildCamLimits(stands, { buildings: built.camBuildings || profile.osmData.OSM_BUILDINGS, venue: built.camVenue || profile.venue, groundAt: built.groundAt });
   const screens = buildTrackScreens(scene, built.track, stands, { name: circuit.shortEn || circuit.nameEn, groundAt: built.groundAt });
-  const trackside = buildTrackside(scene, built.track, { skipBrakingBoards: circuit.id === 'sh', groundAt: built.groundAt });
+  const trackside = buildTrackside(scene, built.track, { ...profile.trackside, groundAt: built.groundAt });
   const rain = createRainCurtain(scene);
   const entry = { circuit, scene, profile, built, sat, emissives, camLimits, screens, trackside, rain };
   const camera = new THREE.PerspectiveCamera(38, 1, 30, 14000);
@@ -198,10 +201,8 @@ function toast(msg) {
 
 export function mountCircuit(entry) {
   const { circuit, scene, profile, built, sat, camLimits } = entry;
-  const { STANDS, TURNS, TRUE_NORTH } = profile;
-  const { track, stands, hitboxes, env, cars } = built;
-  const seatKit = profile.seatKit || defaultSeatKit;
-  const { seatColor, seatMatrix, seatWorld: seatPos, seatFacing, SELECTED_COLOR } = seatKit;
+  const { TURNS, TRUE_NORTH } = profile;
+  const { track, stands, hitboxes, env, cars, standList = stands.map((stand) => stand.spec), landmarks = profile.landmarks } = built;
   const standById = Object.fromEntries(stands.map((s) => [s.spec.id, s]));
   const fmtPrice = (p) => p == null ? tr('未收录票价', 'Price not recorded') : (profile.currency || '¥') + p.toLocaleString('zh-CN');
   const listeners = new AbortController();
@@ -396,18 +397,14 @@ export function mountCircuit(entry) {
     }
     s.mesh.setColorAt(i, _c);
     s.mesh.instanceColor.needsUpdate = true;
-    const k = sel ? 1.35 : 1;
-    s.mesh.setMatrixAt(i, seatMatrix(s, i, k, sel ? 0.12 : 0, _m));
+    const k = sel ? MARKED_SEAT_SCALE : 1;
+    s.mesh.setMatrixAt(i, seatMatrix(s, i, k, sel ? MARKED_SEAT_LIFT : 0, _m));
     s.mesh.instanceMatrix.needsUpdate = true;
-  }
-  function seatWorld(s, i) {
-    return seatPos(s, i);
   }
   // 排号、座号是模型内按位置的计数（每层从前往后数排，面向赛道从左往右数座），不是票面座号
   const seatName = (s, seat) => (isEn()
     ? `${L(s.spec.zones[seat.zone], 'name')} · Row ${seat.row} · Seat ${seat.num} from left`
     : `${s.spec.zones[seat.zone].name} · 第 ${seat.row} 排 · 左起第 ${seat.num} 座`);
-  const sideName = (b) => (b.side === 't1' ? tr('（1 号弯一侧）', ' (Turn 1 side)') : b.side === 't16' ? tr('（16 号弯一侧）', ' (Turn 16 side)') : '');
   const isMobile = () => innerWidth <= 860;
 
   function blockView(s, b) {
@@ -423,26 +420,17 @@ export function mountCircuit(entry) {
   }
 
   // ───────────────────────── UI：列表 ─────────────────────────
-  const minPrice = (spec) => { const prices = Object.values(spec.zones).map((z) => z.price).filter((p) => p != null); return prices.length ? Math.min(...prices) : null; };
   const hasRange = (spec) => {
     const zs = Object.values(spec.zones);
     return new Set(zs.map((z) => z.price).filter((p) => p != null)).size > 1 || zs.some((z) => z.priceRange);
   };
-  const mainColor = (spec) => spec.color || Object.values(spec.zones).slice(-1)[0].color;
-  const badgeCls = (code) => code.includes(' ') ? 'badge stack' : code.length >= 4 ? 'badge xs' : code.length === 3 ? 'badge sm' : 'badge';
-  const badgeHtml = (code) => {
-    const i = code.indexOf(' ');
-    return i > 0 ? `${code.slice(0, i)}<small>${code.slice(i + 1)}</small>` : code;
-  };
-  const X_ICON = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-
   const passShort = () => (circuit.passDays === 4 ? tr('四日票', '4-day') : tr('三日票', '3-day'));
   const passLong = () => (circuit.passDays === 4 ? tr('四日票', '4-day pass') : tr('三日票', '3-day pass'));
   const listEl = $('#listItems');
   const fromTxt = () => tr(' 起', '+');
   function renderList() {
     listEl.innerHTML = '';
-    STANDS.forEach((spec) => {
+    standList.forEach((spec) => {
       const multi = hasRange(spec);
       const min = minPrice(spec);
       const b = document.createElement('button');
@@ -481,7 +469,7 @@ export function mountCircuit(entry) {
     labels.push({ el, pos: V(x, y, h + 14), kind: 'turn', ax: -0.5, ay: -0.5, dy: 0 });
   });
   // 地标标签（如滨海湾金沙、鱼尾狮公园）：像弯号一样标在地图上，点击镜头飞过去
-  (profile.landmarks || []).forEach((lm) => {
+  (landmarks || []).forEach((lm) => {
     const el = document.createElement('div');
     el.className = 'lm glass';
     el.innerHTML = `<i></i><b>${L(lm, 'name')}</b>`;
@@ -508,63 +496,10 @@ export function mountCircuit(entry) {
 
   // ───────────────────────── UI：小地图 ─────────────────────────
   // 小地图与全景视角同向：orient 'x-up'（上海：屏幕右 = 场景 +z，屏幕上 = 场景 +x）；'north-up'（屏幕右 = 场景 +x，屏幕上 = 场景 -z）
-  const mm = (() => {
-    const MM = profile.minimap;
-    const toMM = MM.orient === 'north-up' ? (x, z) => [x, z] : (x, z) => [z, -x];
-    const arrowDeg = (u, v) => (Math.atan2(u, -v) * 180) / Math.PI; // 把“朝上”的图形转到小地图上的方向 (u, v)
-    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-    const grow = (p, r = 0) => { const [u, v] = toMM(p.x, p.z); x0 = Math.min(x0, u - r); x1 = Math.max(x1, u + r); z0 = Math.min(z0, v - r); z1 = Math.max(z1, v + r); };
-    track.pts.forEach((p) => grow(p));
-    stands.forEach((s) => grow(s.center, 60));
-    const pad = 50;
-    x0 -= pad; z0 -= pad; x1 += pad; z1 += pad;
-    let d = '';
-    for (let i = 0; i < track.N; i += 3) { const [u, v] = toMM(track.pts[i].x, track.pts[i].z); d += (i ? 'L' : 'M') + u.toFixed(0) + ' ' + v.toFixed(0); }
-    const turns = TURNS.map(([n, x, y]) => {
-      // 弯号放在赛道外侧
-      const i = track.nearest(x, -y), k = track.curv[i] < 0 ? 1 : -1;
-      const [u, v] = toMM(track.pts[i].x + track.nor[i].x * MM.turnOffset * k, track.pts[i].z + track.nor[i].z * MM.turnOffset * k);
-      return `<text class="mm-turn" x="${u.toFixed(0)}" y="${(v + 14).toFixed(0)}">${n}</text>`;
-    }).join('');
-    const mmText = (code) => {
-      const i = code.indexOf(' ');
-      if (i > 0) return `<text class="mm-stack"><tspan x="0" y="-4">${code.slice(0, i)}</tspan><tspan x="0" y="26">${code.slice(i + 1)}</tspan></text>`;
-      if (code.length >= 3) return `<text class="mm-sm" y="12">${code}</text>`;
-      return `<text y="17">${code}</text>`;
-    };
-    const marks = stands.map((s) => { const [u, v] = toMM(s.center.x, s.center.z); return `<g class="mm-stand" data-id="${s.spec.id}" transform="translate(${u.toFixed(0)} ${v.toFixed(0)})">
-        <title>${L(s.spec, 'name')}</title><circle class="mm-ring" r="62"/><circle r="46" fill="${mainColor(s.spec)}"/>${mmText(s.spec.code)}</g>`; }).join('');
-    const el = $('#minimap');
-    const [nu, nv] = toMM(TRUE_NORTH[0], -TRUE_NORTH[1]);
-    const mmW = x1 - x0, mmH = z1 - z0;
-    el.style.setProperty('--mm-ratio', (mmW / mmH).toFixed(4));
-    el.innerHTML = `<svg viewBox="${x0} ${z0} ${mmW} ${mmH}" style="aspect-ratio:${mmW.toFixed(1)}/${mmH.toFixed(1)}" role="img" aria-label="${tr('赛道小地图', 'Track map')}">
-      <path class="mm-track-o" d="${d}Z"/><path class="mm-track" d="${d}Z"/>
-      ${MM.startLine || ''}
-      ${turns}${marks}
-      <g id="mmCam"><g transform="scale(${MM.coneScale || 1})"><path d="M0 0 L-70 -150 A165 165 0 0 1 70 -150 Z"/><circle r="20"/></g></g>
-    </svg><span class="mm-n" style="--north:${arrowDeg(nu, nv).toFixed(0)}deg">N</span>`;
-    const syncMinimapClear = () => {
-      const h = el.offsetHeight;
-      document.documentElement.style.setProperty('--mm-clear', `${h ? h + 36 : 276}px`);
-    };
-    syncMinimapClear();
-    requestAnimationFrame(syncMinimapClear);
-    addEventListener('resize', syncMinimapClear, { signal });
-    el.addEventListener('click', (e) => {
-      const g = e.target.closest('.mm-stand');
-      if (g) selectStand(g.dataset.id);
-    }, { signal });
-    return { cam: el.querySelector('#mmCam'), marks: [...el.querySelectorAll('.mm-stand')], x0, x1, z0, z1, toMM, arrowDeg };
-  })();
-  function updateMinimap() {
-    const t = controls.target, c = camera.position;
-    const [u, v] = mm.toMM(t.x, t.z);
-    const x = THREE.MathUtils.clamp(u, mm.x0 + 30, mm.x1 - 30), z = THREE.MathUtils.clamp(v, mm.z0 + 30, mm.z1 - 30);
-    const [du, dv] = mm.toMM(t.x - c.x, t.z - c.z);
-    const a = mm.arrowDeg(du, dv);
-    mm.cam.setAttribute('transform', `translate(${x.toFixed(0)} ${z.toFixed(0)}) rotate(${a.toFixed(1)})`);
-  }
+  const mm = mountMinimap($('#minimap'), {
+    track, stands, turns: TURNS, north: TRUE_NORTH, config: profile.minimap,
+    startLine: built.minimapStartLine, mainColor, onSelectStand: selectStand, signal,
+  });
 
   const _v = new THREE.Vector3();
   function updateLabels() {
@@ -591,98 +526,22 @@ export function mountCircuit(entry) {
   }
 
   // ───────────────────────── UI：详情面板 ─────────────────────────
-  const detail = $('#detail');
-  function zoneRow(z) {
-    const sub = z.day ? `${tr('周五', 'Fri')} ${fmtPrice(z.day.fri)} · ${tr('周六', 'Sat')} ${fmtPrice(z.day.sat)} · ${tr('周日', 'Sun')} ${fmtPrice(z.day.sun)}` : L(z, 'note') || '';
-    return `<div class="zone"><i style="background:${z.color}"></i>
-      <div class="zone-main"><b>${L(z, 'name')}</b><em class="tag${z.price == null ? '' : ' ok'}">${L(z, 'tag') || tr('官方票价', 'Official')}</em><span>${sub}</span></div>
-      ${circuit.unpriced ? '' : `<div class="zone-price">${fmtPrice(z.price)}</div>`}</div>`;
-  }
-  function renderDetail() {
-    const s = state.stand;
-    if (!s) { detail.classList.add('hidden'); return; }
-    detail.classList.remove('hidden');
-    const spec = s.spec;
-    const head = `<div class="d-head"><div class="${badgeCls(spec.code)}" style="background:${mainColor(spec)}">${badgeHtml(spec.code)}</div>
-      <div><h2>${L(spec, 'name')}</h2><p>${L(spec, 'turns')}</p></div>
-      <button class="close" data-act="close" aria-label="${tr('关闭', 'Close')}">${X_ICON}</button></div>`;
+  const standPanel = mountStandPanel($('#detail'), {
+    circuit, fmtPrice, passLong, seatName, isMobile, maxSeats: MAX_SEATS, signal,
+    onAction: handleStandPanelAction,
+  });
+  const renderDetail = () => standPanel.render(state.stand, state.mode, state.selected);
 
-    if (state.mode === 'seats') {
-      const picked = [...state.selected.values()];
-      const rows = picked.map((p) => {
-        const seat = p.stand.seats[p.idx], z = p.stand.spec.zones[seat.zone];
-        return `<div class="seat-row" data-act="view" data-key="${p.stand.spec.id}:${p.idx}" title="${tr('点击切换到该座位视角', 'View from this seat')}"><i style="background:${z.color}"></i>
-          <div>${seatName(p.stand, seat)}<small>${L(z, 'name')}${circuit.unpriced || z.price == null ? '' : ` · ${passLong()}`}</small></div>${circuit.unpriced ? '' : `<b>${fmtPrice(z.price)}</b>`}
-          <button data-act="remove" data-key="${p.stand.spec.id}:${p.idx}" aria-label="${tr('移除', 'Remove')}">${X_ICON}</button></div>`;
-      }).join('');
-      // 票区快速定位：只列官方票区（A 看台的 A上 被铂金区分成 1 号弯一侧和 16 号弯一侧两段）
-      const zoneCount = new Set(s.blocks.map((b) => b.zone)).size;
-      const seen = new Set();
-      const chipList = s.blocks.filter((b) => { const k = b.detail ?? b.zone + b.side; if (seen.has(k)) return false; seen.add(k); return true; })
-        .sort((x, y) => y.tier - x.tier);
-      const sections = zoneCount > 1
-        ? `<div class="sec-title">${circuit.unpriced ? tr('模型分区 · 点击定位', 'Model sections · tap to locate') : tr('官方票区 · 点击定位', 'Official zones · tap to locate')}</div>
-          <div class="chips wide">${chipList.map((b) => `<button class="chip" data-act="block" data-b="${b.idx}" style="--c:${spec.zones[b.zone].color}">${b.detail ?? L(spec.zones[b.zone], 'name')}${sideName(b)}</button>`).join('')}</div>`
-        : circuit.unpriced
-          ? `<div class="sec-title">${tr('模型区域', 'Model area')}</div><p class="d-desc" style="margin:0 2px 12px">${tr('模型未按官方票区细分。', 'The model does not reproduce official ticket subdivisions.')}</p>`
-          : `<div class="sec-title">${tr('官方票区', 'Official zone')}</div><p class="d-desc" style="margin:0 2px 12px">${tr(`整座看台为同一票区：${Object.values(spec.zones)[0].name}。官方未公布更细的分区编号。`, `The whole stand is one zone: ${L(Object.values(spec.zones)[0], 'name')}. No finer section numbers are published officially.`)}</p>`;
-      detail.innerHTML = `<div class="d-scroll">${head}
-        <div class="legend" style="margin-top:16px">
-          ${Object.values(spec.zones).map((z) => `<span><i style="background:${z.color}"></i>${L(z, 'name')}${circuit.unpriced ? '' : ` ${fmtPrice(z.price)}`}</span>`).join('')}
-        </div>
-        ${sections}
-        <div class="sec-title" style="margin-top:14px">${tr('已标记座位', 'Marked seats')}（${picked.length}/${MAX_SEATS}）</div>
-        ${rows || `<div class="cart-empty">${isMobile() ? tr('轻点标记，轻点两下入座', 'Tap to pin, double-tap to sit') : tr('点选标记，双击入座', 'Click to pin, double-click to sit')}</div>`}
-        <p class="seat-note">${tr('排号、座号为模型内按位置的计数（从前往后数排、面向赛道从左往右数座），不是票面座号。', 'Row and seat numbers are counted by position in the model (rows front to back, seats left to right facing the track) and are not the numbers printed on tickets.')}</p>
-        <div class="actions">
-          <button class="btn primary" data-act="seatview" ${picked.length ? '' : 'disabled'}>${tr('座位视角', 'Seat view')}</button>
-          <div class="btn-row">
-            <button class="btn ghost" data-act="back">${tr('返回看台', 'Back to stand')}</button>
-          </div>
-        </div></div>`;
-      return;
-    }
-
-    const gateTxt = L(spec, 'gate');
-    const splitStats = gateTxt.length > 12;
-    const gateCard = `<div class="stat${splitStats ? ' wide' : ''}"><small>${tr('入口', 'Entrance')}</small><b>${gateTxt}</b></div>`;
-    const stats = spec.type === 'seats'
-      ? `${gateCard}
-         <div class="stat"><small>${tr('模型座位', 'Seats (model)')}</small><b>${s.seats.length.toLocaleString()}</b></div>
-         <div class="stat"><small>${circuit.unpriced ? tr('分区', 'Sections') : tr('官方票区', 'Zones')}</small><b>${new Set(s.blocks.map((b) => b.zone)).size}${tr(' 个', '')}</b></div>`
-      : spec.type === 'block'
-      ? `${gateCard}
-         <div class="stat"><small>${tr('通行票区', 'Access zones')}</small><b>${L(spec, 'access')}</b></div>
-         <div class="stat"><small>${tr('3D 体量', '3D volume')}</small><b>${tr('示意', 'Schematic')}</b></div>`
-      : `${gateCard}
-         <div class="stat"><small>${tr('类型', 'Type')}</small><b>${spec.type === 'grass' ? tr('草地', 'Grass') : tr('款待', 'Hospitality')}</b></div>
-         <div class="stat"><small>${tr('座位', 'Seating')}</small><b>${spec.type === 'grass' ? tr('不对号', 'Unreserved') : tr('包厢', 'Suite')}</b></div>`;
-    detail.innerHTML = `<div class="d-scroll">${head}
-      <p class="d-desc">${L(spec, 'desc')}</p>
-      <div class="stats${splitStats ? ' split' : ''}">${stats}</div>
-      ${spec.grouped ? `<div class="sec-title">${tr('选择分区', 'Choose a section')}</div><div class="chips wide">${(s.sectionBlocks ?? s.blocks).map((b) => `<button class="chip" data-act="group-zone" data-b="${b.idx}" style="--c:${spec.zones[b.zone].color}">${L(spec.zones[b.zone], 'name')}</button>`).join('')}</div>` : ''}
-      ${circuit.unpriced ? '' : `<div class="sec-title">${tr('票价 · ', 'Prices · ')}${minPrice(spec) == null ? tr('官方渠道', 'Official channels') : passLong()}</div>${Object.values(spec.zones).map(zoneRow).join('')}`}
-      <div class="actions">
-        ${spec.type === 'seats'
-          ? `<button class="btn primary" data-act="seats"><svg viewBox="0 0 24 24"><path d="M6 11V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4M4 13a2 2 0 0 1 4 0v2h8v-2a2 2 0 0 1 4 0v5H4zM7 18v2M17 18v2"/></svg>${tr('进入选座', 'Choose seats')}</button>`
-          : spec.type === 'block'
-          ? `<button class="btn ghost" disabled>${tr('座位模型未建：官网未公布看台范围与座位图', 'No seat model: the website publishes no stand extent or seat map')}</button>`
-          : `<button class="btn ghost" disabled>${spec.type === 'grass' ? tr('草地票不对号入座', 'Grass areas are unreserved') : tr('款待套票需官方渠道预订', 'Hospitality is booked through official channels')}</button>`}
-      </div></div>`;
-  }
-  detail.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-act]');
-    if (!b) return;
-    const act = b.dataset.act;
+  function handleStandPanelAction({ act, key, b: blockIndex }) {
     if (act === 'close') goHome();
     else if (act === 'seats') enterSeats();
     else if (act === 'back') selectStand(state.stand.spec.id);
-    else if (act === 'remove') toggleSeat(b.dataset.key);
+    else if (act === 'remove') toggleSeat(key);
     else if (act === 'seatview') { const last = [...state.selected.values()].pop(); if (last) seatView(last.stand, last.idx); }
-    else if (act === 'block') blockView(state.stand, state.stand.blocks[+b.dataset.b]);
-    else if (act === 'group-zone') { const block = state.stand.blocks[+b.dataset.b]; enterSeats(); blockView(state.stand, block); }
-    else if (act === 'view') { const p = state.selected.get(b.dataset.key); if (p) seatView(p.stand, p.idx); }
-  }, { signal });
+    else if (act === 'block') blockView(state.stand, state.stand.blocks[+blockIndex]);
+    else if (act === 'group-zone') { const block = state.stand.blocks[+blockIndex]; enterSeats(); blockView(state.stand, block); }
+    else if (act === 'view') { const p = state.selected.get(key); if (p) seatView(p.stand, p.idx); }
+  }
 
   /** 手机端底部有面板时，把画面整体上移，避免看台被面板挡住 */
   function applyViewOffset() {
@@ -704,7 +563,7 @@ export function mountCircuit(entry) {
   function syncList() {
     document.body.dataset.mode = state.mode;
     applyViewOffset();
-    mm.marks.forEach((g) => g.classList.toggle('on', state.stand?.spec.id === g.dataset.id));
+    mm.highlight(state.stand?.spec.id);
     listEl.querySelectorAll('.item').forEach((el) => el.classList.toggle('active', state.stand?.spec.id === el.dataset.id));
     const nextHint = state.mode === 'seats' ? 'seats' : 'map';
     if (nextHint !== hintMode) { hintMode = nextHint; showHint(); }
@@ -792,7 +651,7 @@ export function mountCircuit(entry) {
   let pointer = null, down = null, lastClick = 0, lastKey = '';
   let lastInteraction = 0, pickDirty = false, pointerButtons = 0;
   canvas.addEventListener('pointermove', (e) => {
-    pointer = { x: e.clientX, y: e.clientY };
+    pointer = { x: e.clientX, y: e.clientY, type: e.pointerType };
     pointerButtons = e.buttons;
     lastInteraction = performance.now();
     if (!e.buttons) pickDirty = true;
@@ -811,7 +670,7 @@ export function mountCircuit(entry) {
     pickDirty = true;
     lastInteraction = performance.now();
     if (!down || down.b !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
-    pick(e.clientX, e.clientY);
+    pick(e.clientX, e.clientY, e.pointerType);
     if (state.mode === 'seats' && state.hoverSeat >= 0) {
       const now = performance.now();
       const key = state.stand.spec.id + ':' + state.hoverSeat;
@@ -824,12 +683,14 @@ export function mountCircuit(entry) {
       lastClick = now;
     } else if (state.hoverStand) selectStand(state.hoverStand);
   }, { signal });
-  function pick(x, y) {
-    ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
+  function pick(x, y, pointerType) {
+    const { left, top, width, height } = canvas.getBoundingClientRect();
+    ndc.set(((x - left) / width) * 2 - 1, 1 - ((y - top) / height) * 2);
+    camera.updateMatrixWorld();
     ray.setFromCamera(ndc, camera);
     if (state.mode === 'seats') {
       const s = state.stand;
-      const i = s.pickSeat(ray.ray);
+      const i = pickSeat(s, ray.ray, pointerType);
       if (i !== state.hoverSeat) {
         const prev = state.hoverSeat;
         state.hoverSeat = i;
@@ -869,54 +730,10 @@ export function mountCircuit(entry) {
     else if (state.mode === 'stand') goHome();
   }, { signal });
 
-  const weatherBtn = $('#weatherBtn');
-  const weatherIco = $('#weatherIco');
-  const weatherLbl = $('#weatherLbl');
-  const weatherMenu = $('#weatherMenu');
-  const weatherShort = (m) => ({
-    day: tr('晴天', 'Clear'),
-    rain: tr('小雨', 'Rain'),
-    storm: tr('暴雨', 'Storm'),
-    dusk: tr('黄昏', 'Dusk'),
-    night: tr('夜赛', 'Night'),
-  }[m]);
-  const weatherMenuName = (m) => ({
-    day: tr('晴天白天', 'Clear Day'),
-    rain: tr('阴 · 小雨', 'Light Rain'),
-    storm: tr('阴 · 暴雨', 'Heavy Storm'),
-    dusk: tr('黄昏', 'Dusk'),
-    night: tr('夜赛', 'Night'),
-  }[m]);
-  const weatherToast = (m) => ({
-    day: tr('晴天白天', 'Clear day'),
-    rain: tr('阴 · 小雨 · 路面局部积水', 'Light rain · wet track'),
-    storm: tr('阴 · 暴雨 · 赛道明显积水', 'Heavy storm · standing water'),
-    dusk: tr('黄昏 · 日落时分', 'Dusk · golden hour'),
-    night: tr('夜赛 · 灯光开启', 'Night · lights on'),
-  }[m]);
-
   const initWeatherMode = profile.defaultTime || (profile.defaultNight ? 'night' : 'day');
   const weather = createWeatherState(initWeatherMode);
-  let weatherMenuOpen = false;
-  function toggleWeatherMenu(open) {
-    weatherMenuOpen = open;
-    weatherMenu?.classList.toggle('on', open);
-    weatherBtn?.classList.toggle('open', open);
-    weatherBtn?.setAttribute('aria-expanded', String(open));
-  }
-  function renderWeatherUI() {
-    const cur = weather.mode;
-    if (weatherIco) weatherIco.innerHTML = WEATHER_ICONS[cur] || '';
-    if (weatherLbl) weatherLbl.textContent = weatherShort(cur);
-    if (weatherMenu) {
-      weatherMenu.innerHTML = WEATHER_MODES.map((m) => `
-        <button class="wm-item${m === cur ? ' active' : ''}" role="option" aria-selected="${m === cur}" data-mode="${m}">
-          ${WEATHER_ICONS[m]}
-          <span>${weatherMenuName(m)}</span>
-          <i class="wm-dot" aria-hidden="true"></i>
-        </button>`).join('');
-    }
-  }
+  const weatherPanel = mountWeatherPanel({ onSelect: setWeather, signal });
+  const renderWeatherUI = () => weatherPanel.render(weather.mode);
   function applyWeatherNow() {
     state.t = weather.current.phase;
     rendererLighting(sceneLighting(entry, weather.current));
@@ -934,22 +751,6 @@ export function mountCircuit(entry) {
   function setNight(on, opts) {
     setWeather(on ? 'night' : 'day', opts);
   }
-  weatherBtn?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    toggleWeatherMenu(!weatherMenuOpen);
-  }, { signal });
-  weatherMenu?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const b = e.target.closest('.wm-item');
-    if (!b) return;
-    setWeather(b.dataset.mode);
-    toggleWeatherMenu(false);
-  }, { signal });
-  document.addEventListener('click', () => { if (weatherMenuOpen) toggleWeatherMenu(false); }, { signal });
-  addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && weatherMenuOpen) { e.stopImmediatePropagation(); toggleWeatherMenu(false); }
-  }, { capture: true, signal });
-
   const soundBtn = $('#soundBtn');
   if (soundBtn) {
     soundBtn.setAttribute('aria-pressed', String(engineAudio.isEnabled()));
@@ -1050,7 +851,7 @@ export function mountCircuit(entry) {
       s.mesh.visible = near; s.carpet.visible = !near;
     }
     if (camMoved && pointer && !pointerButtons) pickDirty = true;
-    if (pickDirty && pointer && !fly && !pointerButtons) { pickDirty = false; pick(pointer.x, pointer.y); }
+    if (pickDirty && pointer && !fly && !pointerButtons) { pickDirty = false; pick(pointer.x, pointer.y, pointer.type); }
     env.update?.(dt);
     entry.rain?.update(camera, controls.target);
     cars.update(dt);
@@ -1060,7 +861,7 @@ export function mountCircuit(entry) {
     built.update?.(dt, camera); // 赛道自己的逐帧更新（上海：卡丁车、车库内部细节）
     renderActive();
     updateLabels();
-    updateMinimap();
+    mm.update(controls.target, camera.position);
 
   }
 
@@ -1144,7 +945,7 @@ export function mountCircuit(entry) {
       for (const { stand, idx } of seats) paintSeat(stand, idx);
       exitSeatCam();
       listeners.abort();
-      toggleWeatherMenu(false);
+      weatherPanel.close();
       controls.dispose();
       seatBar.remove();
       if (sat.on) void sat.set(false);

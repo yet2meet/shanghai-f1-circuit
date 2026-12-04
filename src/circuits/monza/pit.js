@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { asGround } from '../../osm.js';
 import { TEAMS } from '../../teams.js';
-import { makePath, ribbon, std, V } from '../../util.js';
+import { ribbon, std, V } from '../../util.js';
 import { buildPitConsoles } from '../pit-consoles.js';
-import { garageInterior } from '../suzuka/garage-interior.js';
-import { footprint, meshBatch, sign } from '../suzuka/meshes.js';
-import { indexPath, sampleLine } from '../../circuit-kit.js';
+import { garageInterior } from '../../garage-interior.js';
+import { footprint, meshBatch, sign } from '../../mesh-kit.js';
+import { indexPath } from '../../circuit-kit.js';
 
 const SURFACE = 0.163;
 const FAST = 3.30;
@@ -158,8 +158,4 @@ export function buildPit(scene, track, map, path) {
     ],
     update(camera) { room.visible = camera.position.distanceToSquared(garageCenter) < 390 ** 2; },
   };
-}
-
-export function pitPath(map) {
-  return makePath(sampleLine(map.pit, 1.7));
 }

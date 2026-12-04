@@ -1,6 +1,6 @@
 import { TIER, tint } from '../../palette.js';
 import { V } from '../../util.js';
-import { curvedStandPlan } from '../silverstone/stand-curve.js';
+import { curvedStandPlan } from '../../grandstand-curve.js';
 import layout from './stand-layout.json';
 
 export const GATES = {

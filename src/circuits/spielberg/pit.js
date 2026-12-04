@@ -4,7 +4,7 @@
 //       FIA×3 + FOM + MARSHALS + WALKWAY → McLaren(1-3) → Mercedes(4-6) → Red Bull(7-9) →
 //       Ferrari(10-12) → [Control Line] → Williams(12A/14/15) → Racing Bulls(16-18) →
 //       WALKWAY → Aston Martin(19-21) → Haas(22-24) → Audi(25-27) → Alpine(28-30) → Cadillac(30-32)。
-//   - 复用 buildPitConsoles（src/circuits/pit-consoles.js）与 garageInterior（src/circuits/suzuka/garage-interior.js）。
+//   - 复用 buildPitConsoles（src/circuits/pit-consoles.js）与 garageInterior（src/garage-interior.js）。
 //   - 含二层 Paddock Club 玻璃立面与露台、东侧赛会控制塔与领奖台、屋顶媒体区、起点发车灯架与 Paddock 内场服务铺面。
 import * as THREE from 'three';
 import { asGround } from '../../osm.js';
@@ -12,8 +12,8 @@ import { groundDetail } from '../../textures.js';
 import { TEAMS } from '../../teams.js';
 import { canvasTex, floodlit, lampMat, makePath, ribbon, std, V } from '../../util.js';
 import { buildPitConsoles } from '../pit-consoles.js';
-import { garageInterior } from '../suzuka/garage-interior.js';
-import { meshBatch, sign } from '../suzuka/meshes.js';
+import { garageInterior } from '../../garage-interior.js';
+import { meshBatch, sign } from '../../mesh-kit.js';
 import { indexPath } from '../../circuit-kit.js';
 import { groundAt as terrainGroundAt } from './terrain.js';
 

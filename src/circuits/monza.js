@@ -1,19 +1,18 @@
 import * as THREE from 'three';
 import { t } from '../i18n.js';
 import { buildCars } from '../cars.js';
-import { buildControlLine, buildStartGrid, fitRunoffToStands, indexPath, plainAsphalt, startLineSvg } from '../circuit-kit.js';
+import { buildControlLine, buildPitPath, buildStartGrid, fitRunoffToStands, indexPath, plainAsphalt, startLineSvg } from '../circuit-kit.js';
 import { buildEnvironment } from '../environment.js';
 import { buildTrack } from '../track.js';
 import { std, V } from '../util.js';
-import { buildSilverstoneStands } from './silverstone/stands.js';
+import { buildGrandstands } from '../grandstand-kit.js';
 import { buildBanking } from './monza/banking.js';
-import { buildPit, pitPath } from './monza/pit.js';
+import { buildPit } from './monza/pit.js';
 import { buildScenery, groundWithPortals } from './monza/scenery.js';
 import { standPlans } from './monza/stands.js';
 import map from './monza/map-data.json';
 import projection from './monza/projection.json';
 
-const STANDS = [];
 const TRUE_NORTH = [0, 1];
 const venue = [-735, -1440, 1115, -1440, 1115, 1320, -735, 1320];
 const TURNS = [
@@ -32,16 +31,16 @@ function landmark(name, nameEn, target, eye, labelHeight = 8) {
 }
 
 export default {
-  id: 'it', STANDS, TURNS, TRUE_NORTH, projection, venue, currency: '€',
+  id: 'it', TURNS, TRUE_NORTH, projection, venue, currency: '€',
   center: [184, -45], defaultNight: false,
   home: { span: [980, 780], ref: 2900, offsets: portrait => ({
     target: [0, 0, 0], pos: portrait ? [60, 4020, 300] : [215, 3950, 670],
   }) },
-  minimap: { orient: 'north-up', turnOffset: 35, startLine: '' },
+  minimap: { orient: 'north-up', turnOffset: 35 },
   landmarks: [],
   async build(scene, { renderer, step, tr }) {
     await step(0.25, tr('铺设蒙扎赛道', 'Laying Monza circuit'));
-    const path = pitPath(map);
+    const path = buildPitPath(map.pit);
     const plans = standPlans(map);
     const parabolicaStand = plans.find(stand => stand.code === '22');
     const pitAt = indexPath(path.pts, false, 20);
@@ -70,7 +69,7 @@ export default {
     const finish = track.nearest(-327, 492);
     buildStartGrid(scene, track, TURNS, 0, { startTurn: 11, startIndex: start, slots: 22 });
     buildControlLine(scene, track, finish, 'monza-control-line');
-    this.minimap.startLine = startLineSvg(track, start);
+    const minimapStartLine = startLineSvg(track, start);
 
     await step(0.41, tr('搭建老环道与维修区', 'Building oval & pit lane'));
     const banking = buildBanking(scene, map, track);
@@ -78,10 +77,9 @@ export default {
     await step(0.56, tr('连通场馆步道', 'Connecting venue walkways'));
     const scenery = buildScenery(scene, track, map, path, banking);
     await step(0.68, tr('布置看台与座席', 'Placing grandstands & seats'));
-    const { stands, hitboxes } = buildSilverstoneStands(scene, track, plans);
-    STANDS.splice(0, STANDS.length, ...stands.map(stand => stand.spec));
+    const { stands, hitboxes } = buildGrandstands(scene, track, plans);
 
-    this.landmarks = [
+    const landmarks = [
       landmark('塞拉利奥下穿', 'Serraglio underpass', banking.target, banking.eye, 14),
     ];
     // 2026-09-06 15:00 CEST（日落 19:18 / 月相 0.32）
@@ -92,7 +90,7 @@ export default {
     groundWithPortals(env.ground, scenery.groundCuts);
     env.sun.shadow.normalBias = 0.25;
     const cars = buildCars(scene, track);
-    return { track, stands, hitboxes, env, cars, groundAt,
+    return { track, stands, hitboxes, env, cars, minimapStartLine, landmarks, groundAt,
       camBuildings: [...scenery.camBuildings, ...pit.camBuildings, banking.camBuilding],
       update(dt, camera) { pit.update(camera); },
     };

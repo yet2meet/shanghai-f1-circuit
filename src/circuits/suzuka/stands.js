@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { TIER, tint } from '../../palette.js';
 import { std, V } from '../../util.js';
-import { buildSilverstoneStands } from '../silverstone/stands.js';
-import { curvedStandPlan } from '../silverstone/stand-curve.js';
-import { meshBatch } from './meshes.js';
+import { buildGrandstands } from '../../grandstand-kit.js';
+import { curvedStandPlan } from '../../grandstand-curve.js';
+import { meshBatch } from '../../mesh-kit.js';
 
 const range = (a, b) => Array.from({ length: Math.abs(b - a) + 1 }, (_, i) => a + i * Math.sign(b - a));
 // Front and rear boundaries picked from the unmodified OSM outlines, in
@@ -367,5 +367,5 @@ export function buildStands(scene, track, specs) {
   }
   batch.flush();
   scene.add(foundation);
-  return buildSilverstoneStands(scene, track, specs);
+  return buildGrandstands(scene, track, specs);
 }

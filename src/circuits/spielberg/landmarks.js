@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex, floodlit, lampMat, std, V } from '../../util.js';
-import { meshBatch, sign } from '../suzuka/meshes.js';
+import { meshBatch, sign } from '../../mesh-kit.js';
 import { groundAt as terrainGroundAt } from './terrain.js';
 
 const UP = new THREE.Vector3(0, 1, 0);

@@ -3,22 +3,21 @@ import { t } from '../i18n.js';
 import { V, std } from '../util.js';
 import { buildTrack } from '../track.js';
 import { buildCars } from '../cars.js';
-import { buildStartGrid, indexPath, plainAsphalt, polygonIndex, startLineSvg } from '../circuit-kit.js';
+import { buildPitPath, buildStartGrid, indexPath, plainAsphalt, polygonIndex, startLineSvg } from '../circuit-kit.js';
 import { buildEnvironment } from '../environment.js';
 import { crossover, buildCrossover, setCrossoverHeights } from './suzuka/crossover.js';
 import { buildStands, standPlans } from './suzuka/stands.js';
-import { pitPath, garageFrame, buildPit } from './suzuka/pit.js';
+import { garageFrame, buildPit } from './suzuka/pit.js';
 import { buildFootprints } from './suzuka/buildings.js';
 import { buildSakura, buildWheel, buildWoodlandSakura } from './suzuka/landmarks.js';
 import { buildSpectatorEntrance } from './suzuka/entrance.js';
 import { connectedRoads } from './suzuka/road-network.js';
 import { areas, blossomAreas, buildings, forestAt, GROUND_COLOR, parkingLink, roads, showRoad, VERGE_COLOR } from './suzuka/scenery.js';
 import { buildLandCover, buildRoads, buildShoulders, pondShorelines } from './suzuka/terrain.js';
-import { meshBatch, sign } from './suzuka/meshes.js';
+import { meshBatch, sign } from '../mesh-kit.js';
 import map from './suzuka/map-data.json';
 import projection from './suzuka/projection.json';
 
-const STANDS = [];
 const TURNS = map.turns.map(([i, x, n]) => [i, x, n, 0]);
 const groundAt = () => 0;
 const TRUE_NORTH = [0, 1];
@@ -53,12 +52,12 @@ function addStarter(scene, track, index) {
 }
 
 export default {
-  id: 'jp', STANDS, TURNS, TRUE_NORTH, projection, venue, currency: 'JP¥',
+  id: 'jp', TURNS, TRUE_NORTH, projection, venue, currency: 'JP¥',
   center: [52, -40], defaultNight: false,
   home: { span: [1120, 640], ref: 2013, offsets: portrait => ({
     target: [0, 0, portrait ? -62 : 0], pos: portrait ? [580, 2370, 60] : [110, 2200, 940],
   }) },
-  minimap: { orient: 'north-up', turnOffset: 28, startLine: '' },
+  minimap: { orient: 'north-up', turnOffset: 28 },
   landmarks: [],
   async build(scene, { renderer, step, tr }) {
     await step(0.26, tr('铺设铃鹿赛道', 'Laying the Suzuka circuit'));
@@ -75,7 +74,7 @@ export default {
       finishAsphalt: plainAsphalt('#3a3c3d'),
       prepareGround(track) {
         trackAt = indexPath(track.pts, true, 54);
-        path = pitPath(map.pit);
+        path = buildPitPath(map.pit, 1.65);
         frame = garageFrame(path, garage);
         pitAt = indexPath(path.pts, false, 36);
       },
@@ -106,7 +105,7 @@ export default {
     const startDistance = (track.dist[control] + 300) % track.total;
     const start = track.dist.findIndex(d => d >= startDistance);
     buildStartGrid(scene, track, TURNS, 0, { startTurn: 18, slots: 22, startIndex: start });
-    this.minimap.startLine = startLineSvg(track, start, 1.2);
+    const minimapStartLine = startLineSvg(track, start, 1.2);
     addStarter(scene, track, start);
     await step(0.46, tr('搭建维修区与围场', 'Building pit lane & paddock'));
     const entrance = buildSpectatorEntrance(scene, blossomAreas[0].row);
@@ -130,7 +129,6 @@ export default {
     await step(0.61, tr('布置看台与步道', 'Placing grandstands & walkways'));
     const specs = standPlans(track, map.stands);
     const { stands, hitboxes } = buildStands(scene, track, specs);
-    STANDS.splice(0, STANDS.length, ...stands.map(s => s.spec));
     await step(0.73, tr('点缀樱花与摩天轮', 'Placing sakura & Circuit Wheel'));
     const footprints = [...buildings, garage, ...specs.map(spec => ({ p: spec.pad })), ...ponds];
     const builtAt = polygonIndex(footprints);
@@ -164,7 +162,7 @@ export default {
       landmarkTrees,
     });
     const bridgeTarget = crossoverModel.center.clone().addScaledVector(crossoverModel.below, -9);
-    this.landmarks = [
+    const landmarks = [
       ...blossomAreas.filter(area => area.name).map(({ name, nameEn, at: [x, n], view, labelOffset }) => {
         const y = groundAt(x, -n);
         return { name, nameEn, at: [x, n, y + 12], targetY: y + 4, view, labelOffset };
@@ -181,7 +179,7 @@ export default {
     env.ground.material = std(GROUND_COLOR, { depthWrite: false }, 0.08);
     env.sun.shadow.normalBias = 0.24;
     const cars = buildCars(scene, track);
-    return { track, stands, hitboxes, env, cars, groundAt,
+    return { track, stands, hitboxes, env, cars, minimapStartLine, landmarks, groundAt,
       camBuildings: [...walls, pit.camBuilding, crossoverModel.camBuilding], update(dt, camera) { wheel.update(dt); pit.update(camera); } };
   },
   info: {
