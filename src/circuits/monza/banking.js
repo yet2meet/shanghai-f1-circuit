@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makePath, std, V } from '../../util.js';
-import { indexPath } from '../suzuka/terrain.js';
+import { indexPath } from '../../circuit-kit.js';
 import { meshBatch } from '../suzuka/meshes.js';
 
 const HALF = 5.5;

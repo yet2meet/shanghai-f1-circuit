@@ -41,21 +41,25 @@
   </header>
 
   <div class="top-right">
+    <button class="help-btn glass sound-btn" id="soundBtn" aria-pressed="false" title="引擎声浪" aria-label="引擎声浪" data-i18n-title="soundTitle" data-i18n-aria="soundTitle">
+      <svg viewBox="0 0 24 24">
+        <path d="M11 5 6 9H2v6h4l5 4z"/>
+        <path class="s-mute" d="M22 9l-6 6M16 9l6 6"/>
+        <path class="s-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+      </svg>
+    </button>
     <div class="segmented glass lang-seg" id="langSeg" role="tablist" data-i18n-aria="langLabel" aria-label="语言">
       <div class="seg-thumb"></div>
       <button data-lang="zh" class="on" role="tab">中</button>
       <button data-lang="en" role="tab">EN</button>
     </div>
-    <div class="segmented glass" id="themeSeg" role="tablist" data-i18n-aria="dayNight" aria-label="日夜切换">
-      <div class="seg-thumb"></div>
-      <button data-mode="day" class="on" role="tab">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
-        <span data-i18n="day">日间</span>
+    <div class="weather-wrap" id="weatherWrap">
+      <button class="weather-btn glass" id="weatherBtn" aria-haspopup="listbox" aria-expanded="false" data-i18n-aria="weatherLabel" aria-label="天气与时段">
+        <span class="w-ico" id="weatherIco" aria-hidden="true"></span>
+        <span class="w-lbl" id="weatherLbl" data-i18n="day">晴天</span>
+        <i class="chev" aria-hidden="true"></i>
       </button>
-      <button data-mode="night" role="tab">
-        <svg viewBox="0 0 24 24"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2Z"/></svg>
-        <span data-i18n="night">夜赛</span>
-      </button>
+      <div class="weather-menu glass" id="weatherMenu" role="listbox" data-i18n-aria="weatherLabel" aria-label="天气与时段"></div>
     </div>
   </div>
 

@@ -3,9 +3,8 @@ import { t } from '../i18n.js';
 import { V, std } from '../util.js';
 import { buildTrack } from '../track.js';
 import { buildCars } from '../cars.js';
+import { buildStartGrid, indexPath, plainAsphalt, polygonIndex, startLineSvg } from '../circuit-kit.js';
 import { buildEnvironment } from '../environment.js';
-import { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR } from '../seatkit.js';
-import { buildStartGrid } from './sg/landmarks.js';
 import { crossover, buildCrossover, setCrossoverHeights } from './suzuka/crossover.js';
 import { buildStands, standPlans } from './suzuka/stands.js';
 import { pitPath, garageFrame, buildPit } from './suzuka/pit.js';
@@ -14,7 +13,7 @@ import { buildSakura, buildWheel, buildWoodlandSakura } from './suzuka/landmarks
 import { buildSpectatorEntrance } from './suzuka/entrance.js';
 import { connectedRoads } from './suzuka/road-network.js';
 import { areas, blossomAreas, buildings, forestAt, GROUND_COLOR, parkingLink, roads, showRoad, VERGE_COLOR } from './suzuka/scenery.js';
-import { buildLandCover, buildRoads, buildShoulders, indexPath, pondShorelines, polygonIndex } from './suzuka/terrain.js';
+import { buildLandCover, buildRoads, buildShoulders, pondShorelines } from './suzuka/terrain.js';
 import { meshBatch, sign } from './suzuka/meshes.js';
 import map from './suzuka/map-data.json';
 import projection from './suzuka/projection.json';
@@ -55,7 +54,6 @@ function addStarter(scene, track, index) {
 
 export default {
   id: 'jp', STANDS, TURNS, TRUE_NORTH, projection, venue, currency: 'JP¥',
-  seatKit: { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR },
   center: [52, -40], defaultNight: false,
   home: { span: [1120, 640], ref: 2013, offsets: portrait => ({
     target: [0, 0, portrait ? -62 : 0], pos: portrait ? [580, 2370, 60] : [110, 2200, 940],
@@ -74,11 +72,7 @@ export default {
         const hit = sourceAt(p.x, p.z, p.y);
         return THREE.MathUtils.lerp(map.track[hit.i][3], map.track[(hit.i + 1) % map.track.length][3], hit.t) / 2;
       },
-      finishAsphalt(material) {
-        material.map.dispose();
-        material.map = null;
-        material.color.set('#3a3c3d');
-      },
+      finishAsphalt: plainAsphalt('#3a3c3d'),
       prepareGround(track) {
         trackAt = indexPath(track.pts, true, 54);
         path = pitPath(map.pit);
@@ -112,8 +106,7 @@ export default {
     const startDistance = (track.dist[control] + 300) % track.total;
     const start = track.dist.findIndex(d => d >= startDistance);
     buildStartGrid(scene, track, TURNS, 0, { startTurn: 18, slots: 22, startIndex: start });
-    const p = track.pts[start], n = track.nor[start], w = track.widthAt(start) + 1.2;
-    this.minimap.startLine = `<line class="mm-start" x1="${p.x - n.x * w}" y1="${p.z - n.z * w}" x2="${p.x + n.x * w}" y2="${p.z + n.z * w}"/>`;
+    this.minimap.startLine = startLineSvg(track, start, 1.2);
     addStarter(scene, track, start);
     await step(0.46, tr('搭建维修区与围场', 'Building pit lane & paddock'));
     const entrance = buildSpectatorEntrance(scene, blossomAreas[0].row);
@@ -181,9 +174,9 @@ export default {
       { name: '8 字交叉桥', nameEn: 'Figure-eight crossover', at: [bridgeTarget.x, -bridgeTarget.z, crossoverModel.top + 6.5],
         targetY: bridgeTarget.y + 1.8, view: [5, 1.2, 37] },
     ];
-    // 2026-03-29 14:00 JST. Azimuth clockwise from geographic north.
+    // 2026-03-29 14:00 JST（日落 17:42 / 月相 0.87）
     const env = buildEnvironment(scene, track, stands, renderer, { center: this.center, trueNorth: TRUE_NORTH,
-      sun: { az: 228.24, el: 47.67 }, poles: false });
+      sun: { az: 228.6, el: 47.8 }, duskSun: { az: 270.3, el: 5.6 }, moon: { az: 146.6, el: 66.0, phase: 0.87 }, poles: false });
     env.ground.material.dispose();
     env.ground.material = std(GROUND_COLOR, { depthWrite: false }, 0.08);
     env.sun.shadow.normalBias = 0.24;

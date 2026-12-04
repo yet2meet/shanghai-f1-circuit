@@ -60,7 +60,7 @@ const standNamesZh = {
 
 const standLocations = {
   'Farm Curve': ['2–3 号弯外侧', 'Outside Turns 2–3'],
-  'The View': ['1–2 号弯内侧', 'Inside Turns 1–2'],
+  'The View': ['1 号弯外侧 · 2 号弯内侧', 'Outside Turn 1 · Inside Turn 2'],
   'International Paddock': ['1–2 号弯内侧', 'Inside Turns 1–2'],
   'Luffield Corner': ['7 号弯入口', 'Turn 7 entry'],
   'Luffield': ['7 号弯外侧', 'Outside Turn 7'],
@@ -140,6 +140,7 @@ export function silverstoneStandSpecs(track) {
       type: 'seats', schematic: true, color,
       covered: covered2026.has(item.name),
       roofDirection: item.tags['roof:direction'],
+      curveKey: item.name,
       turns, turnsEn,
       gate: '待核实', gateEn: 'Unverified',
       desc: `以 OSM 看台轮廓定位。${item.divided ? '相邻分区的边界按赛事场地图估算。' : item.renamed ? '名称参考赛事场地图。' : ''}${covered2026.has(item.name) ? '顶棚参考其他年份的官网资料，比赛当年状态待核。' : ''}模型外形、排数、座号和出入口均为示意。`,

@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 import { V, night, nightEmissives } from './util.js';
-import { applyTime, fitShadow } from './environment.js';
+import { applyWeather, fitShadow } from './environment.js';
 import { initGuide } from './guide.js';
 import { initAbout } from './about.js';
 import { initDrawers, closeDrawers } from './drawers.js';
@@ -14,15 +14,24 @@ import { initShare } from './share.js';
 import { createSatellite, SAT_CREDIT } from './satellite.js';
 import { loadPhotoTextures } from './textures.js';
 import { buildCamLimits } from './camlimits.js';
+import { createEngineAudio } from './audio.js';
+import { buildTrackScreens } from './screens.js';
+import { buildTrackside } from './trackside.js';
+import * as defaultSeatKit from './seatkit.js';
+import {
+  WEATHER, WEATHER_MODES, WEATHER_PRESETS, WEATHER_ICONS,
+  applyWeatherInstant, createWeatherState, createRainCurtain,
+} from './weather.js';
 import { t as tr, L, onLang, isEn } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#scene');
+const engineAudio = createEngineAudio();
 
 // ───────────────────────── 渲染器 ─────────────────────────
 // 性能档位：桌面端 / 移动端统一按总像素预算自适应像素比，兼容 Win / Mac / iOS / Android 横竖屏全屏
 const MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth <= 860;
-const MAX_PIXELS = MOBILE ? 2_400_000 : 4_800_000;
+const MAX_PIXELS = MOBILE ? 2_200_000 : 3_200_000;
 function dprCap() {
   const dpr = devicePixelRatio || 1;
   const budget = Math.sqrt(MAX_PIXELS / Math.max(1, innerWidth * innerHeight));
@@ -102,22 +111,20 @@ function homeView(camera, profile, center, home) {
   home.pos.copy(home.target).add(new THREE.Vector3(...offsets.pos).multiplyScalar(k));
 }
 
-function sceneLighting(entry, time) {
+function sceneLighting(entry, ws) {
   const { scene, built: { env }, sat, emissives } = entry;
-  const eased = time * time * (3 - 2 * time);
-  const lights = THREE.MathUtils.smoothstep(time, 0.45, 0.92);
-  applyTime(env, scene, eased);
-  sat.night(eased);
-  for (const { m, max } of emissives) m.emissiveIntensity = max * lights;
-  for (const g of env.glows) g.material.opacity = lights * 0.9;
-  return { eased, lights };
+  applyWeather(env, scene, ws);
+  sat.night(Math.max(ws.phase, (ws.overcast || 0) * 0.35));
+  for (const { m, max } of emissives) m.emissiveIntensity = max * ws.lights;
+  for (const g of env.glows) g.material.opacity = ws.lights * 0.9;
+  return ws;
 }
 
-function rendererLighting({ eased, lights }) {
-  night.value = lights;
-  bloom.strength = lights * 0.5;
-  bloom.enabled = lights > 0.02;
-  renderer.toneMappingExposure = THREE.MathUtils.lerp(1, 1.12, eased);
+function rendererLighting(ws) {
+  night.value = ws.lights;
+  bloom.strength = ws.lights * 0.5;
+  bloom.enabled = ws.phase > 0.65 && ws.lights > 0.55;
+  renderer.toneMappingExposure = ws.exposure ?? 1;
 }
 
 /** 构建并预渲染场景，之后的切换可直接复用几何、材质和 GPU 缓冲。 */
@@ -147,13 +154,17 @@ export async function prepareCircuit(circuit, progress, initialProfile) {
   if (shadowTarget) env.sun.shadow.map = shadowTarget;
   const sat = createSatellite(scene, { mobile: MOBILE, projection: profile.projection, venue: profile.venue, terrain: built.terrain });
   const camLimits = buildCamLimits(stands, { buildings: built.camBuildings || profile.osmData.OSM_BUILDINGS, venue: built.camVenue || profile.venue, groundAt: built.groundAt });
-  const entry = { circuit, scene, profile, built, sat, emissives, camLimits };
+  const screens = buildTrackScreens(scene, built.track, stands, { name: circuit.shortEn || circuit.nameEn, groundAt: built.groundAt });
+  const trackside = buildTrackside(scene, built.track, { skipBrakingBoards: circuit.id === 'sh', groundAt: built.groundAt });
+  const rain = createRainCurtain(scene);
+  const entry = { circuit, scene, profile, built, sat, emissives, camLimits, screens, trackside, rain };
   const camera = new THREE.PerspectiveCamera(38, 1, 30, 14000);
   const home = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
   homeView(camera, profile, env.center, home);
   camera.position.copy(home.target).add(new THREE.Vector3(-500, 6000, 0));
   camera.lookAt(home.target);
-  const lighting = sceneLighting(entry, Number(Boolean(profile.defaultNight)));
+  const initMode = profile.defaultTime || (profile.defaultNight ? 'night' : 'day');
+  const lighting = sceneLighting(entry, applyWeatherInstant(initMode));
   fitShadow(env, home.target, camera.position.distanceTo(home.target), camera.position, true);
   await step(0.85, tr('加载光影与材质', 'Lighting & shaders'));
   try { await renderer.compileAsync(scene, camera); } catch { /* 首帧可以同步编译 */ }
@@ -189,7 +200,7 @@ export function mountCircuit(entry) {
   const { circuit, scene, profile, built, sat, camLimits } = entry;
   const { STANDS, TURNS, TRUE_NORTH } = profile;
   const { track, stands, hitboxes, env, cars } = built;
-  const seatKit = profile.seatKit || {};
+  const seatKit = profile.seatKit || defaultSeatKit;
   const { seatColor, seatMatrix, seatWorld: seatPos, seatFacing, SELECTED_COLOR } = seatKit;
   const standById = Object.fromEntries(stands.map((s) => [s.spec.id, s]));
   const fmtPrice = (p) => p == null ? tr('未收录票价', 'Price not recorded') : (profile.currency || '¥') + p.toLocaleString('zh-CN');
@@ -200,7 +211,7 @@ export function mountCircuit(entry) {
   renderPass.camera = camera;
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.08;
+  controls.dampingFactor = 0.18;
   // 地图式操作：左键 / 单指拖动 = 沿地面平移；右键 / 双指拖动 = 旋转与倾斜；滚轮 / 双指捏合 = 朝指针处缩放
   const MAP_MOUSE = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
   const MAP_TOUCH = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
@@ -211,8 +222,8 @@ export function mountCircuit(entry) {
   controls.minDistance = 0.5; // 推到 8 m 以内后继续放大会变成向前走（见 freeCam），不会卡住
   controls.maxDistance = 6500;
   controls.zoomToCursor = true;
-  controls.zoomSpeed = 1.1;
-  controls.panSpeed = 1.0;
+  controls.zoomSpeed = 1.25;
+  controls.panSpeed = 1.15;
 
   const HOME = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
   function updateHome() {
@@ -231,7 +242,7 @@ export function mountCircuit(entry) {
     hoverSeat: -1,
     hoverStand: null,
     selected: new Map(),     // 'A:123' -> { stand, idx }
-    nightTarget: 0,
+    weather: 'day',
     t: 0,
   };
   const MAX_SEATS = 6;
@@ -779,12 +790,26 @@ export function mountCircuit(entry) {
   const ndc = new THREE.Vector2();
   const tooltip = $('#tooltip');
   let pointer = null, down = null, lastClick = 0, lastKey = '';
-  let lastPointerMove = 0;
-  canvas.addEventListener('pointermove', (e) => { pointer = { x: e.clientX, y: e.clientY }; lastPointerMove = performance.now(); }, { signal });
-  canvas.addEventListener('pointerleave', () => { pointer = null; clearHover(); state.hoverStand = null; }, { signal });
-  canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, b: e.button }; fadeHintSoon(); }, { signal });
-  canvas.addEventListener('wheel', fadeHintSoon, { passive: true, signal });
+  let lastInteraction = 0, pickDirty = false, pointerButtons = 0;
+  canvas.addEventListener('pointermove', (e) => {
+    pointer = { x: e.clientX, y: e.clientY };
+    pointerButtons = e.buttons;
+    lastInteraction = performance.now();
+    if (!e.buttons) pickDirty = true;
+  }, { signal });
+  canvas.addEventListener('pointerleave', () => { pointer = null; pointerButtons = 0; pickDirty = false; clearHover(); state.hoverStand = null; }, { signal });
+  canvas.addEventListener('pointerdown', (e) => {
+    down = { x: e.clientX, y: e.clientY, b: e.button };
+    pointerButtons = e.buttons || 1;
+    lastInteraction = performance.now();
+    fadeHintSoon();
+  }, { signal });
+  canvas.addEventListener('pointercancel', () => { pointerButtons = 0; pickDirty = true; lastInteraction = performance.now(); }, { signal });
+  canvas.addEventListener('wheel', () => { lastInteraction = performance.now(); fadeHintSoon(); }, { passive: true, signal });
   canvas.addEventListener('pointerup', (e) => {
+    pointerButtons = e.buttons || 0;
+    pickDirty = true;
+    lastInteraction = performance.now();
     if (!down || down.b !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
     pick(e.clientX, e.clientY);
     if (state.mode === 'seats' && state.hoverSeat >= 0) {
@@ -844,24 +869,97 @@ export function mountCircuit(entry) {
     else if (state.mode === 'stand') goHome();
   }, { signal });
 
-  const seg = $('#themeSeg');
-  function setNight(on, { instant = false, silent = false } = {}) {
-    state.nightTarget = on ? 1 : 0;
-    if (instant) { state.t = state.nightTarget; applyNight(state.t); }
-    seg.classList.toggle('night', on);
-    seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.mode === 'night') === on));
-    document.documentElement.dataset.theme = on ? 'dark' : 'light';
-    if (!silent) toast(on ? tr('夜赛 · 灯光开启', 'Night · lights on') : tr('日间', 'Day'));
-  }
-  seg.addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (b) setNight(b.dataset.mode === 'night');
-  }, { signal });
+  const weatherBtn = $('#weatherBtn');
+  const weatherIco = $('#weatherIco');
+  const weatherLbl = $('#weatherLbl');
+  const weatherMenu = $('#weatherMenu');
+  const weatherShort = (m) => ({
+    day: tr('晴天', 'Clear'),
+    rain: tr('小雨', 'Rain'),
+    storm: tr('暴雨', 'Storm'),
+    dusk: tr('黄昏', 'Dusk'),
+    night: tr('夜赛', 'Night'),
+  }[m]);
+  const weatherMenuName = (m) => ({
+    day: tr('晴天白天', 'Clear Day'),
+    rain: tr('阴 · 小雨', 'Light Rain'),
+    storm: tr('阴 · 暴雨', 'Heavy Storm'),
+    dusk: tr('黄昏', 'Dusk'),
+    night: tr('夜赛', 'Night'),
+  }[m]);
+  const weatherToast = (m) => ({
+    day: tr('晴天白天', 'Clear day'),
+    rain: tr('阴 · 小雨 · 路面局部积水', 'Light rain · wet track'),
+    storm: tr('阴 · 暴雨 · 赛道明显积水', 'Heavy storm · standing water'),
+    dusk: tr('黄昏 · 日落时分', 'Dusk · golden hour'),
+    night: tr('夜赛 · 灯光开启', 'Night · lights on'),
+  }[m]);
 
-  function applyNight(time) {
-    rendererLighting(sceneLighting(entry, time));
+  const initWeatherMode = profile.defaultTime || (profile.defaultNight ? 'night' : 'day');
+  const weather = createWeatherState(initWeatherMode);
+  let weatherMenuOpen = false;
+  function toggleWeatherMenu(open) {
+    weatherMenuOpen = open;
+    weatherMenu?.classList.toggle('on', open);
+    weatherBtn?.classList.toggle('open', open);
+    weatherBtn?.setAttribute('aria-expanded', String(open));
   }
-  setNight(Boolean(profile.defaultNight), { instant: true, silent: true });
+  function renderWeatherUI() {
+    const cur = weather.mode;
+    if (weatherIco) weatherIco.innerHTML = WEATHER_ICONS[cur] || '';
+    if (weatherLbl) weatherLbl.textContent = weatherShort(cur);
+    if (weatherMenu) {
+      weatherMenu.innerHTML = WEATHER_MODES.map((m) => `
+        <button class="wm-item${m === cur ? ' active' : ''}" role="option" aria-selected="${m === cur}" data-mode="${m}">
+          ${WEATHER_ICONS[m]}
+          <span>${weatherMenuName(m)}</span>
+          <i class="wm-dot" aria-hidden="true"></i>
+        </button>`).join('');
+    }
+  }
+  function applyWeatherNow() {
+    state.t = weather.current.phase;
+    rendererLighting(sceneLighting(entry, weather.current));
+  }
+  function setWeather(mode, { instant = false, silent = false } = {}) {
+    const m = weather.setMode(mode in WEATHER_PRESETS ? mode : 'day', instant);
+    state.weather = m;
+    state.timeMode = m;
+    if (instant) applyWeatherNow();
+    document.documentElement.dataset.theme = WEATHER_PRESETS[m].darkUI ? 'dark' : 'light';
+    renderWeatherUI();
+    if (!silent) toast(weatherToast(m));
+  }
+  const setTimeMode = setWeather;
+  function setNight(on, opts) {
+    setWeather(on ? 'night' : 'day', opts);
+  }
+  weatherBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleWeatherMenu(!weatherMenuOpen);
+  }, { signal });
+  weatherMenu?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const b = e.target.closest('.wm-item');
+    if (!b) return;
+    setWeather(b.dataset.mode);
+    toggleWeatherMenu(false);
+  }, { signal });
+  document.addEventListener('click', () => { if (weatherMenuOpen) toggleWeatherMenu(false); }, { signal });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && weatherMenuOpen) { e.stopImmediatePropagation(); toggleWeatherMenu(false); }
+  }, { capture: true, signal });
+
+  const soundBtn = $('#soundBtn');
+  if (soundBtn) {
+    soundBtn.setAttribute('aria-pressed', String(engineAudio.isEnabled()));
+    soundBtn.onclick = () => {
+      const on = engineAudio.toggle();
+      soundBtn.setAttribute('aria-pressed', String(on));
+      toast(on ? tr('引擎声浪开启', 'Engine audio on') : tr('引擎声浪关闭', 'Engine audio off'));
+    };
+  }
+  setWeather(initWeatherMode, { instant: true, silent: true });
 
   // ── 运行时的性能控制 ──
   let prevCap = dprCap();
@@ -907,7 +1005,7 @@ export function mountCircuit(entry) {
     const elapsed = clock.getDelta();
     const dt = Math.min(elapsed, 0.05);
     // 画面静止时降到约 30 帧/秒（赛道上的赛车仍在动），节省一半的显卡开销
-    const busy = fly || camMoved || state.t !== state.nightTarget || performance.now() - lastPointerMove < 600;
+    const busy = fly || camMoved || weather.transitioning || performance.now() - lastInteraction < 1500;
     if (busy && !fly) governor(dt); // 避开开场/切角飞行，用真实交互帧间隔判断是否掉帧
     skip = !busy && !skip;
     if (skip) { perfClock.dt += dt; return; }
@@ -917,11 +1015,8 @@ export function mountCircuit(entry) {
   const perfClock = { dt: 0 };
   function tick(dt, visualDt = dt) {
     perf.frame++;
-    if (state.t !== state.nightTarget) {
-      const d = visualDt / 2.4;
-      state.t = state.nightTarget > state.t ? Math.min(1, state.t + d) : Math.max(0, state.t - d);
-      applyNight(state.t);
-    }
+    const ws = weather.step(visualDt);
+    if (ws.changed) applyWeatherNow();
     if (fly) {
       const progress = THREE.MathUtils.clamp((performance.now() - fly.started) / fly.duration, 0, 1);
       const e = ease(progress);
@@ -942,7 +1037,7 @@ export function mountCircuit(entry) {
     if (Math.abs(camera.near - near) / near > 0.15) { camera.near = near; camera.updateProjectionMatrix(); }
     const shadowMoved = fitShadow(env, controls.target, dist, camera.position);
     // 阴影：夜间减弱且变化不明显，拉长重绘间隔；日间跨阈值或按固定帧间隔更新
-    const shadowInterval = state.t > 0.8 ? (camMoved ? 6 : 12) : (camMoved ? 3 : 6);
+    const shadowInterval = state.t > 0.8 ? (camMoved ? 14 : 24) : (camMoved ? 10 : 18);
     if (shadowMoved || perf.frame - perf.lastShadow >= shadowInterval) { renderer.shadowMap.needsUpdate = true; perf.lastShadow = perf.frame; }
     // 看台细节层级：镜头离看台较远时用座面条带代替逐个座位
     for (const s of stands) {
@@ -950,8 +1045,14 @@ export function mountCircuit(entry) {
       const near = camera.position.distanceTo(s.center) < (MOBILE ? 170 : 220) + s.L * 0.35 || state.stand === s;
       s.mesh.visible = near; s.carpet.visible = !near;
     }
-    if (pointer && !fly && !down?.dragging) pick(pointer.x, pointer.y);
+    if (camMoved && pointer && !pointerButtons) pickDirty = true;
+    if (pickDirty && pointer && !fly && !pointerButtons) { pickDirty = false; pick(pointer.x, pointer.y); }
+    env.update?.(dt);
+    entry.rain?.update(camera, controls.target);
     cars.update(dt);
+    entry.screens?.update(dt, cars.list);
+    entry.trackside?.update(dt);
+    engineAudio.update(dt, camera, cars.list, WEATHER.rain.value);
     built.update?.(dt, camera); // 赛道自己的逐帧更新（上海：卡丁车、车库内部细节）
     renderActive();
     updateLabels();
@@ -990,7 +1091,7 @@ export function mountCircuit(entry) {
     onLang(() => { if (sat.on) credit.textContent = tr('影像 © ', 'Imagery © ') + SAT_CREDIT; }, { signal });
   }
   onLang(() => {
-    renderList(); renderDetail(); syncList(); renderSeatBar();
+    renderList(); renderDetail(); syncList(); renderSeatBar(); renderWeatherUI();
     labels.forEach((l) => {
       if (l.kind === 'stand') l.el.innerHTML = standLabel(standById[l.id]);
       else if (l.kind === 'block') l.el.textContent = L(standById[l.id].spec.zones[l.zone], 'name');
@@ -1007,7 +1108,7 @@ export function mountCircuit(entry) {
     const t = controls.target.clone().setY(0);
     flyTo(t.clone().add(new THREE.Vector3(-500, 6000, 0)), t, 1.7);
   }
-  window.__app = { state, camera, controls, scene, renderer, stands, selectStand, enterSeats, goHome, setNight, toggleSeat, seatView, track, dolly, liftOff, get seatCam() { return seatCam; }, perf };
+  window.__app = { state, camera, controls, scene, renderer, stands, selectStand, enterSeats, goHome, setNight, setTimeMode, toggleSeat, seatView, track, dolly, liftOff, get seatCam() { return seatCam; }, perf };
 
   function resume() {
     if (frameId) return;
@@ -1039,6 +1140,7 @@ export function mountCircuit(entry) {
       for (const { stand, idx } of seats) paintSeat(stand, idx);
       exitSeatCam();
       listeners.abort();
+      toggleWeatherMenu(false);
       controls.dispose();
       seatBar.remove();
       if (sat.on) void sat.set(false);

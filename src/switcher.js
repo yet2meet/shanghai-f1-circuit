@@ -4,7 +4,7 @@ import { CIRCUITS, CURRENT } from './circuits/index.js';
 
 const CODE = { sh: 'SH', sg: 'SG' };
 
-export function initSwitcher(onSelect) {
+export function initSwitcher(onSelect, { onOpen } = {}) {
   const brand = document.getElementById('brand');
   if (!brand) return;
   brand.setAttribute('role', 'button');
@@ -38,6 +38,7 @@ export function initSwitcher(onSelect) {
     menu.classList.toggle('on', on);
     brand.setAttribute('aria-expanded', String(on));
     brand.classList.toggle('open', on);
+    if (on) onOpen?.();
   };
   brand.addEventListener('click', (e) => { e.stopPropagation(); set(!isOpen); });
   brand.addEventListener('keydown', (e) => {

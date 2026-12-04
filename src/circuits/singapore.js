@@ -9,13 +9,13 @@
 import * as THREE from 'three';
 import { t } from '../i18n.js';
 import { TRACK_POINTS, TRUE_NORTH, TURNS, PIT, VENUE, CENTER, FLYER, PITB, MERLION, LANDMARKS, GROVE, OSM_BUILDINGS, OSM_AREAS, OSM_LINES } from './sg/data.js';
-import { buildFlyer, buildMerlion, buildStartGrid, buildSkyParkDetail, buildSupertrees } from './sg/landmarks.js';
+import { buildStartGrid } from '../circuit-kit.js';
+import { buildFlyer, buildMerlion, buildSkyParkDetail, buildSupertrees } from './sg/landmarks.js';
 import { buildEsplanadeRoof, esplanadeFacade } from './sg/esplanade.js';
 import { buildEsplanadeBridge, esplanadeBridgeTreeClearance } from './sg/esplanade-bridge.js';
 import { buildSGPitLane, sgPitEntryEdges, sgPitExitKerbs, SG_GARAGE_SLOTS } from './sg/pitlane.js';
 import { addBayGlints, addRoadFill, buildSingaporeNightDecor } from './sg/night-lighting.js';
 import { buildPitBuilding } from '../pitbuilding.js';
-import { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR } from '../seatkit.js';
 import { buildSGStands } from './sg/stands.js';
 import { SG_STANDS, SG_STANDS_NOTE } from './sg/stands-data.js';
 import projection from './sg/projection.json';
@@ -66,7 +66,6 @@ export default {
     LANDMARKS.esplanade && { name: '滨海艺术中心', nameEn: 'Esplanade', at: [...LANDMARKS.esplanade, 24], view: [-200, 140, 280] },
     LANDMARKS.gardens && { name: '滨海湾花园', nameEn: 'Gardens by the Bay', at: [...LANDMARKS.gardens, 40], targetY: 22, view: [220, 125, 240] },
   ].filter(Boolean),
-  seatKit: { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR },
   venue: SG_VENUE,
   osmData: { OSM_BUILDINGS, OSM_AREAS, OSM_LINES },
   // 夜赛赛道（2026 年正赛 10 月 11 日当地时间 20:00 发车）：打开就是夜景
@@ -147,7 +146,14 @@ export default {
       pitFace: { n0: frame.front[1] - frame.L / 2, n1: frame.front[1] + frame.L / 2 }, // 车库段在直道上的范围
 
     });
-    const env = buildEnvironment(scene, track, stands, renderer, { center: CENTER, trueNorth: TRUE_NORTH, sun: { az: 261, el: 35 }, poles: false });
+    // 2026-10-11 20:00 SGT 夜赛（日间 14:30 / 日落 18:36 / 月相 0.24）
+    const env = buildEnvironment(scene, track, stands, renderer, {
+      center: CENTER, trueNorth: TRUE_NORTH,
+      sun: { az: 251.0, el: 64.0 },
+      duskSun: { az: 262.8, el: 3.6 },
+      moon: { az: 254.8, el: 34.0, phase: 0.24 },
+      poles: false,
+    });
     const groundMat = env.ground.material;
     groundMat.onBeforeCompile = (shader) => {
       shader.uniforms.uNight = night;

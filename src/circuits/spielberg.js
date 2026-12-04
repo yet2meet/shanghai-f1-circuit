@@ -3,12 +3,10 @@
 import * as THREE from 'three';
 import { t } from '../i18n.js';
 import { buildCars } from '../cars.js';
+import { buildControlLine, buildStartGrid, fitRunoffToStands, indexPath, plainAsphalt, startLineSvg } from '../circuit-kit.js';
 import { buildEnvironment } from '../environment.js';
-import { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR } from '../seatkit.js';
 import { buildTrack } from '../track.js';
-import { canvasTex, std, V } from '../util.js';
-import { buildStartGrid } from './sg/landmarks.js';
-import { indexPath } from './suzuka/terrain.js';
+import { std, V } from '../util.js';
 import { buildTerrain, buildFarTerrain, groundAt } from './spielberg/terrain.js';
 import { buildPit, pitPath } from './spielberg/pit.js';
 import { buildSpielbergLandmarks } from './spielberg/landmarks.js';
@@ -41,65 +39,6 @@ const rbrSite = 'https://www.redbullring.com/en/';
 
 const WALL_GAP = 3.0;
 
-/** 依据各看台前沿多边形收缩外侧缓冲护墙，避免护墙或防撞网穿入 T1 Steiermark 等贴近赛道的看台。 */
-function fitStandRunoffs(track, standSpecs) {
-  const cross = (a, b) => a.x * b.z - a.z * b.x;
-  const limits = [];
-  for (const spec of standSpecs) {
-    if (!spec.polygon?.length) continue;
-    const points = spec.polygon.map(([x, n]) => V(x, n));
-    track.pts.forEach((point, i) => {
-      const normal = track.nor[i];
-      for (let j = 0; j < points.length; j++) {
-        const delta = points[j].clone().sub(point);
-        const edge = points[(j + 1) % points.length].clone().sub(points[j]);
-        const angle = cross(normal, edge);
-        if (Math.abs(angle) < 1e-8) continue;
-        const u = cross(delta, normal) / angle;
-        const reach = cross(delta, edge) / angle;
-        if (u < 0 || u > 1 || reach <= 0 || reach > 32) continue;
-        limits.push({ distance: track.dist[i], width: reach - track.widthAt(i) - WALL_GAP - 0.8 });
-      }
-    });
-  }
-  track.gwL.forEach((width, i) => {
-    for (const limit of limits) {
-      const d = Math.abs(track.dist[i] - limit.distance);
-      const wrap = Math.min(d, track.total - d);
-      const taper = 0.28 * wrap;
-      width = Math.min(width, Math.max(0, limit.width + taper));
-    }
-    track.gwL[i] = width;
-  });
-}
-
-function controlLine(scene, track, index) {
-  const texture = canvasTex(128, 16, (g, w, h) => {
-    for (let x = 0; x < 16; x++) for (let y = 0; y < 2; y++) {
-      g.fillStyle = (x + y) % 2 ? '#e9e7dd' : '#252726';
-      g.fillRect((x * w) / 16, (y * h) / 2, w / 16, h / 2);
-    }
-  });
-  const N = track.N;
-  const nor = track.nor[index];
-  const prev = track.pts[(index + N - 1) % N];
-  const next = track.pts[(index + 1) % N];
-  const slope = next.clone().sub(prev).normalize();
-  const normal = slope.y ? slope.clone().cross(nor).normalize() : new THREE.Vector3(0, 1, 0);
-  const line = new THREE.Mesh(
-    new THREE.PlaneGeometry(track.widthAt(index) * 2 - 0.86, 0.76).rotateX(-Math.PI / 2),
-    std('#ffffff', { map: texture, depthWrite: false }, 0.8),
-  );
-  line.name = 'spielberg-control-line';
-  line.applyMatrix4(
-    new THREE.Matrix4()
-      .makeBasis(nor, normal, slope)
-      .setPosition(track.pts[index].clone().addScaledVector(normal, 0.214)),
-  );
-  line.renderOrder = -0.95;
-  scene.add(line);
-}
-
 function hotelLandmark(hotel) {
   if (!hotel?.p?.length) return null;
   let sx = 0, sn = 0, gMax = -Infinity;
@@ -129,7 +68,6 @@ export default {
   venue,
   currency: '€',
   passDays: 3,
-  seatKit: { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR },
   osmData: { OSM_BUILDINGS: map.buildings },
   center: [0, 30],
   defaultNight: false,
@@ -163,17 +101,13 @@ export default {
       runoffScale: 0.62,
       wallColor: '#aeb4b8',
       groundHeight: groundAt,
-      prepareGround: (layout) => fitStandRunoffs(layout, plans),
+      prepareGround: (layout) => fitRunoffToStands(layout, plans.map((s) => s.polygon), { wallGap: WALL_GAP, margin: 0.8, maxReach: 32, wrap: true }),
       skipEdgeLine(i, side, layout) {
         if (side !== -1) return false;
         const p = layout.pts[i].clone().addScaledVector(layout.nor[i], -layout.widthAt(i) + 0.4);
         return (pitAt(p.x, p.z)?.d ?? Infinity) < 3.4;
       },
-      finishAsphalt(material) {
-        material.map.dispose();
-        material.map = null;
-        material.color.set('#383c3d');
-      },
+      finishAsphalt: plainAsphalt('#383c3d'),
     });
 
     const [sx, sn] = map.landmarks?.start ?? [203.76, -276.34];
@@ -181,9 +115,8 @@ export default {
     const start = track.nearest(sx, -sn);
     const finish = track.nearest(fx, -fn);
     buildStartGrid(scene, track, TURNS, 0, { startTurn: 10, startIndex: start, slots: 22 });
-    controlLine(scene, track, finish);
-    const sp = track.pts[start], snor = track.nor[start], sw = track.widthAt(start) + 1;
-    this.minimap.startLine = `<line class="mm-start" x1="${sp.x - snor.x * sw}" y1="${sp.z - snor.z * sw}" x2="${sp.x + snor.x * sw}" y2="${sp.z + snor.z * sw}"/>`;
+    buildControlLine(scene, track, finish, 'spielberg-control-line');
+    this.minimap.startLine = startLineSvg(track, start);
 
     await step(0.48, tr('搭建维修区与核心地标', 'Building pit lane & landmarks'));
     const pit = buildPit(scene, track, map, path, groundAt, { startIndex: start });
@@ -198,15 +131,17 @@ export default {
     const { stands, hitboxes } = buildSpielbergStands(scene, track, map);
     STANDS.splice(0, STANDS.length, ...stands.map((stand) => stand.spec));
 
-    // 2026-06-28 15:00 CEST (13:00 UTC) at 47.2225, 14.7625: NOAA azimuth 234.08° CW from true north, elevation 56.71°.
+    // 2026-06-28 15:00 CEST（日落 20:18 / 满月 0.99）
     const env = buildEnvironment(scene, track, stands, renderer, {
       center: this.center,
       trueNorth: TRUE_NORTH,
-      sun: { az: 234.08, el: 56.71 },
+      sun: { az: 234.1, el: 56.7 },
+      duskSun: { az: 298.9, el: 5.3 },
+      moon: { az: 152.1, el: 16.0, phase: 0.99 },
+      fog: [2200, 5600],
       poles: false,
     });
     env.ground.visible = false;
-    scene.fog = new THREE.Fog('#cfe4f5', 2200, 5600);
     env.sun.shadow.normalBias = 0.26;
     const cars = buildCars(scene, track);
 

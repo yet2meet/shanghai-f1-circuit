@@ -7,11 +7,10 @@ import { asGround, buildOSM } from '../osm.js';
 import { buildTrack } from '../track.js';
 import { buildEnvironment } from '../environment.js';
 import { buildCars } from '../cars.js';
+import { buildStartGrid, plainAsphalt, startLineSvg } from '../circuit-kit.js';
 import { buildSilverstoneStands } from './silverstone/stands.js';
-import { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR } from '../seatkit.js';
 import { silverstoneStandSpecs } from './silverstone/stands-data.js';
 import { buildSilverstonePit, SILVERSTONE_TEAMS } from './silverstone/pit.js';
-import { buildStartGrid } from './sg/landmarks.js';
 import { silverstoneRoads } from './silverstone/roads.js';
 import { buildSilverstoneBuildings, FEATURE_BUILDINGS } from './silverstone/buildings.js';
 import { buildSilverstoneSigns, SIGN_FOOTPRINTS } from './silverstone/signs.js';
@@ -179,7 +178,6 @@ function skipPitEdge(index, side, track) {
 const wingCenter = osm.wing.p.reduce((a, p) => [a[0] + p[0] / osm.wing.p.length, a[1] + p[1] / osm.wing.p.length], [0, 0]);
 export default {
   id: 'gb', STANDS, TURNS, TRUE_NORTH, projection, venue,
-  seatKit: { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR },
   osmData: { OSM_BUILDINGS: models, OSM_AREAS, OSM_LINES },
   center: [0, 0], defaultNight: false,
   home: { span: [1100, 1100], ref: 2013, offsets: (portrait) => ({ target: [0, 0, 0], pos: portrait ? [0, 2500, 350] : [-1400, 1700, 1550] }) },
@@ -190,17 +188,11 @@ export default {
     const track = buildTrack(scene, {
       points: TRACK_POINTS, pit: osm.pit, hw: 7.5, runoff: true, pitSide: 'right', vergeColor: '#d3d6da',
       skipEdgeLine: skipPitEdge, ads: [['#eeeeee', '#444444', 'SILVERSTONE']],
-      finishAsphalt(material) {
-        // 取消跨路幅 UV 对颜色的影响，保留世界坐标下共用的沥青细节纹理。
-        material.map.dispose();
-        material.map = null;
-        material.color.set('#34363b');
-      },
+      finishAsphalt: plainAsphalt('#34363b'),
     });
     // 起点在 Club 到 Abbey 的直道（22 个发车格）；位置及发车格间距为近似，杆位在行驶方向左侧。
     const grid = buildStartGrid(scene, track, TURNS, 0.42, { startTurn: 18, slots: 22 });
-    const start = track.pts[grid.index], normal = track.nor[grid.index];
-    this.minimap.startLine = `<line class="mm-start" x1="${start.x - normal.x * 10}" y1="${start.z - normal.z * 10}" x2="${start.x + normal.x * 10}" y2="${start.z + normal.z * 10}"/>`;
+    this.minimap.startLine = startLineSvg(track, grid.index, 2.5);
     buildPit(scene, track);
     await step(0.55, tr('加载场馆与银石之翼', 'Loading venue & Wing'));
     const specs = silverstoneStandSpecs(track);
@@ -225,8 +217,14 @@ export default {
     await step(0.65, tr('布置看台与座席', 'Placing grandstands & seats'));
     const { stands, hitboxes } = buildSilverstoneStands(scene, track, specs);
     STANDS.splice(0, STANDS.length, ...stands.map((stand) => stand.spec));
-    // 2025-07-06 15:00 BST（14:00 UTC）当地太阳约方位 226.5°、高度 53.7°。
-    const env = buildEnvironment(scene, track, stands, renderer, { center: [0, 0], trueNorth: TRUE_NORTH, sun: { az: 226.5, el: 53.7 }, poles: false });
+    // 2026-07-05 15:00 BST（日落 20:42 / 月相 0.69）
+    const env = buildEnvironment(scene, track, stands, renderer, {
+      center: [0, 0], trueNorth: TRUE_NORTH,
+      sun: { az: 226.7, el: 53.7 },
+      duskSun: { az: 301.6, el: 4.7 },
+      moon: { az: 118.0, el: 26.0, phase: 0.69 },
+      poles: false,
+    });
     const cars = buildCars(scene, track, SILVERSTONE_TEAMS);
     const nearest = new THREE.Vector3();
     return { track, stands, hitboxes, env, cars,

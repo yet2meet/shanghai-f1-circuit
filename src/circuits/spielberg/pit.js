@@ -14,7 +14,7 @@ import { canvasTex, floodlit, lampMat, makePath, ribbon, std, V } from '../../ut
 import { buildPitConsoles } from '../pit-consoles.js';
 import { garageInterior } from '../suzuka/garage-interior.js';
 import { meshBatch, sign } from '../suzuka/meshes.js';
-import { indexPath } from '../suzuka/terrain.js';
+import { indexPath } from '../../circuit-kit.js';
 import { groundAt as terrainGroundAt } from './terrain.js';
 
 const SURFACE_OFF = 0.163;

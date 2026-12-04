@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { asGround } from '../../osm.js';
 import { canvasTex, lampMat, night, std, V } from '../../util.js';
-import { indexPath } from '../suzuka/terrain.js';
+import { indexPath } from '../../circuit-kit.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 

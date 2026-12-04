@@ -6,7 +6,7 @@ import { groundDetail } from '../../textures.js';
 import { makePath, ribbon, rng, std, V, wall } from '../../util.js';
 import { buildFootprints } from '../suzuka/buildings.js';
 import { meshBatch, sign } from '../suzuka/meshes.js';
-import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../suzuka/terrain.js';
+import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../circuit-kit.js';
 import { GATES } from './stands.js';
 import { buildFootbridge, crossingWays } from './crossing.js';
 

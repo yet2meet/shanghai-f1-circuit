@@ -1,13 +1,11 @@
 import * as THREE from 'three';
 import { t } from '../i18n.js';
 import { buildCars } from '../cars.js';
+import { buildControlLine, buildStartGrid, fitRunoffToStands, indexPath, plainAsphalt, startLineSvg } from '../circuit-kit.js';
 import { buildEnvironment } from '../environment.js';
-import { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR } from '../seatkit.js';
 import { buildTrack } from '../track.js';
-import { canvasTex, std, V } from '../util.js';
-import { buildStartGrid } from './sg/landmarks.js';
+import { std, V } from '../util.js';
 import { buildSilverstoneStands } from './silverstone/stands.js';
-import { indexPath } from './suzuka/terrain.js';
 import { buildBanking } from './monza/banking.js';
 import { buildPit, pitPath } from './monza/pit.js';
 import { buildScenery, groundWithPortals } from './monza/scenery.js';
@@ -33,52 +31,8 @@ function landmark(name, nameEn, target, eye, labelHeight = 8) {
     view: eye.clone().sub(target).toArray() };
 }
 
-function fitAlboretoRunoff(track, footprint) {
-  // Match the gravel and the fence to the mapped frontage of stand 22.
-  const points = footprint.map(p => V(...p));
-  const cross = (a, b) => a.x * b.z - a.z * b.x;
-  const limits = [];
-  track.pts.forEach((point, i) => {
-    const normal = track.nor[i];
-    for (let j = 0; j < points.length; j++) {
-      const delta = points[j].clone().sub(point);
-      const edge = points[(j + 1) % points.length].clone().sub(points[j]);
-      const angle = cross(normal, edge);
-      if (Math.abs(angle) < 1e-8) continue;
-      const t = cross(delta, normal) / angle;
-      const reach = cross(delta, edge) / angle;
-      if (t < 0 || t > 1 || reach <= 0 || reach > 30) continue;
-      limits.push({ distance: track.dist[i], width: reach - track.widthAt(i) - 3.5 - 2.65 });
-    }
-  });
-  track.gwL.forEach((width, i) => {
-    for (const limit of limits) {
-      const taper = 0.28 * Math.abs(track.dist[i] - limit.distance);
-      width = Math.min(width, Math.max(0, limit.width + taper));
-    }
-    track.gwL[i] = width;
-  });
-}
-
-function controlLine(scene, track, index) {
-  const texture = canvasTex(128, 16, (g, w, h) => {
-    for (let x = 0; x < 16; x++) for (let y = 0; y < 2; y++) {
-      g.fillStyle = (x + y) % 2 ? '#e9e7dd' : '#252726';
-      g.fillRect(x * w / 16, y * h / 2, w / 16, h / 2);
-    }
-  });
-  const line = new THREE.Mesh(new THREE.PlaneGeometry(track.widthAt(index) * 2 - 0.86, 0.76).rotateX(-Math.PI / 2),
-    std('#ffffff', { map: texture, depthWrite: false }, 0.80));
-  line.name = 'monza-control-line';
-  line.position.copy(track.pts[index]).setY(0.208);
-  line.rotation.y = Math.atan2(track.tan[index].x, track.tan[index].z);
-  line.renderOrder = -0.95;
-  scene.add(line);
-}
-
 export default {
   id: 'it', STANDS, TURNS, TRUE_NORTH, projection, venue, currency: '€',
-  seatKit: { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR },
   center: [184, -45], defaultNight: false,
   home: { span: [980, 780], ref: 2900, offsets: portrait => ({
     target: [0, 0, 0], pos: portrait ? [60, 4020, 300] : [215, 3950, 670],
@@ -101,7 +55,7 @@ export default {
         // The venue reports a 10–12 m range. Width stationing is indicative.
         return 5 + Math.max(1 - THREE.MathUtils.smoothstep(p.x, -179, 235), 1 - THREE.MathUtils.smoothstep(p.z, 560, 1130));
       },
-      prepareGround: track => fitAlboretoRunoff(track, parabolicaStand.polygon),
+      prepareGround: track => fitRunoffToStands(track, [parabolicaStand.polygon], { wallGap: 3.5, margin: 2.65, maxReach: 30, wrap: false }),
       skipScenery(i, layout) {
         return layout.pts[i].distanceToSquared(cross) < 17 ** 2;
       },
@@ -110,18 +64,13 @@ export default {
         const p = layout.pts[i].clone().addScaledVector(layout.nor[i], -layout.widthAt(i) + 0.40);
         return (pitAt(p.x, p.z)?.d ?? Infinity) < 3.38;
       },
-      finishAsphalt(material) {
-        material.map.dispose();
-        material.map = null;
-        material.color.set('#383c3d');
-      },
+      finishAsphalt: plainAsphalt('#383c3d'),
     });
     const start = track.nearest(-301, 227);
     const finish = track.nearest(-327, 492);
     buildStartGrid(scene, track, TURNS, 0, { startTurn: 11, startIndex: start, slots: 22 });
-    controlLine(scene, track, finish);
-    const p = track.pts[start], normal = track.nor[start], w = track.widthAt(start) + 1;
-    this.minimap.startLine = `<line class="mm-start" x1="${p.x - normal.x * w}" y1="${p.z - normal.z * w}" x2="${p.x + normal.x * w}" y2="${p.z + normal.z * w}"/>`;
+    buildControlLine(scene, track, finish, 'monza-control-line');
+    this.minimap.startLine = startLineSvg(track, start);
 
     await step(0.41, tr('搭建老环道与维修区', 'Building oval & pit lane'));
     const banking = buildBanking(scene, map, track);
@@ -135,9 +84,9 @@ export default {
     this.landmarks = [
       landmark('塞拉利奥下穿', 'Serraglio underpass', banking.target, banking.eye, 14),
     ];
-    // 2026-09-06 15:00 CEST. Azimuth clockwise from true north.
+    // 2026-09-06 15:00 CEST（日落 19:18 / 月相 0.32）
     const env = buildEnvironment(scene, track, stands, renderer, { center: this.center, trueNorth: TRUE_NORTH,
-      sun: { az: 216.3, el: 45.7 }, poles: false });
+      sun: { az: 216.1, el: 45.3 }, duskSun: { az: 273.8, el: 5.0 }, moon: { az: 215.0, el: 30.0, phase: 0.32 }, poles: false });
     env.ground.material.dispose();
     env.ground.material = std('#d7d8ce', { depthWrite: false }, 0.08);
     groundWithPortals(env.ground, scenery.groundCuts);

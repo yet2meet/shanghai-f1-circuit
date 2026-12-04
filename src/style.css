@@ -66,6 +66,33 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .segmented svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .seg-thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: var(--thumb); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.05); transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1), background 0.6s; }
 .segmented.night .seg-thumb { transform: translateX(100%); }
+.segmented.tri button { padding: 8px 13px; }
+.segmented.tri .seg-thumb { width: calc((100% - 8px) / 3); }
+.segmented.tri.dusk .seg-thumb { transform: translateX(100%); }
+.segmented.tri.night .seg-thumb { transform: translateX(200%); }
+.sound-btn[aria-pressed='true'] { background: var(--accent); color: #fff; border-color: transparent; }
+.sound-btn[aria-pressed='true']:hover { background: var(--accent); filter: brightness(1.08); }
+.sound-btn .s-wave { display: none; }
+.sound-btn[aria-pressed='true'] .s-wave { display: inline; }
+.sound-btn[aria-pressed='true'] .s-mute { display: none; }
+
+/* 天气与时段胶囊 + 下拉胶囊菜单 */
+.weather-wrap { position: relative; }
+.weather-btn { height: 42px; display: flex; align-items: center; gap: 7px; padding: 0 13px 0 13px; border-radius: 999px; font-size: 13.5px; font-weight: 560; transition: background 0.25s, transform 0.15s, border-color 0.6s, color 0.6s, box-shadow 0.6s; }
+.weather-btn:hover, .weather-btn.open { background: var(--glass-strong); }
+.weather-btn:active { transform: scale(0.96); }
+.weather-btn .w-ico { display: grid; place-items: center; color: var(--text); }
+.weather-btn .w-ico svg, .wm-item svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.weather-btn .chev { width: 6.5px; height: 6.5px; margin-left: 1px; border-right: 1.6px solid var(--sub); border-bottom: 1.6px solid var(--sub); transform: rotate(45deg) translate(-1px, -1px); transition: transform 0.25s; }
+.weather-btn.open .chev { transform: rotate(225deg) translate(-1px, -1px); }
+.weather-menu { position: absolute; top: calc(100% + 8px); right: 0; min-width: 158px; padding: 6px; border-radius: 22px; z-index: 12; opacity: 0; transform: translateY(-6px) scale(0.96); transform-origin: top right; pointer-events: none; transition: opacity 0.22s, transform 0.28s cubic-bezier(0.2, 1.2, 0.4, 1), background 0.6s, border-color 0.6s; }
+.weather-menu.on { opacity: 1; transform: none; pointer-events: auto; }
+.wm-item { width: 100%; display: flex; align-items: center; gap: 9px; padding: 9px 11px; border-radius: 999px; font-size: 13px; font-weight: 550; color: var(--sub); text-align: left; white-space: nowrap; transition: background 0.18s, color 0.18s, transform 0.15s; }
+.wm-item:hover { background: var(--fill); color: var(--text); }
+.wm-item:active { transform: scale(0.97); }
+.wm-item.active { background: var(--thumb); color: var(--text); font-weight: 620; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.05); }
+.wm-dot { margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0; }
+.wm-item.active .wm-dot { opacity: 1; }
 
 /* 面板 */
 .panel { position: fixed; z-index: 4; border-radius: 26px; display: flex; flex-direction: column; overflow: hidden; }
@@ -494,10 +521,20 @@ body:not([data-open='list']) .panel.left, body:not([data-open='info']) .panel.in
 }
 .share-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 860px) {
-  /* 昼夜切换在手机上只显示“另一种模式”的单个按钮，给分享按钮腾出位置 */
-  #themeSeg { padding: 4px; }
-  #themeSeg .seg-thumb, #themeSeg button.on { display: none; }
-  #themeSeg button { color: var(--text); padding: 6px 7px; }
+  .weather-btn { height: 36px; padding: 0 10px 0 11px; font-size: 12.5px; gap: 5px; }
+  .weather-menu { min-width: 146px; }
+}
+@media (max-width: 560px) {
+  .brand { max-width: calc(100vw - 208px); padding: 6px 10px 6px 6px; gap: 7px; }
+  .brand > div:last-of-type { min-width: 0; }
+  .brand h1 { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-mark { width: 28px; height: 28px; flex: none; }
+  .top-right { gap: 5px; }
+  .top-right .help-btn { width: 32px; height: 32px; }
+  .lang-seg { padding: 3px; }
+  .lang-seg button { min-width: 28px; padding: 4px 5px; font-size: 11.5px; }
+  .weather-btn { height: 32px; padding: 0 8px; gap: 4px; }
+  .weather-btn .w-lbl { display: none; }
 }
 
 /* 分享海报面板 */

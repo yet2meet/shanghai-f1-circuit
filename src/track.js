@@ -229,12 +229,15 @@ export function buildTrack(scene, cfg) {
   const wr = new THREE.Mesh(wall(path, { off: off(-1, WG, gwR), h: 1.3, to: N, skip: i => barrierSkip(i, -1), uv: -64 }), wallMat);
   wl.castShadow = wr.castShadow = true;
   g.add(wl, wr);
-  // 防护网：菱形金属网纹理（每米 4 格）+ 每 4 m 一根立柱 + 顶部钢缆
+  // 防护网：菱形金属网纹理（每米 4 格）+ 鹅颈立柱 + 顶部斜向挑檐网
   const meshTex = fenceTexture();
   const fenceMat = new THREE.MeshStandardMaterial({ color: '#c3c9d1', alphaMap: meshTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, metalness: 0.6, roughness: 0.4 });
-  const FH = 3.4;
+  const FH = 3.4, armLen = 1.0, armTilt = 0.6;
+  const armDx = armLen * Math.cos(armTilt), armDy = armLen * Math.sin(armTilt);
   g.add(new THREE.Mesh(wall(path, { off: off(1, WG + 0.2, gwL), h: FH, y: 1.3, to: N, skip: i => barrierSkip(i, 1), uv: 1 }), fenceMat));
   g.add(new THREE.Mesh(wall(path, { off: off(-1, WG + 0.2, gwR), h: FH, y: 1.3, to: N, skip: i => barrierSkip(i, -1), uv: 1 }), fenceMat));
+  g.add(new THREE.Mesh(slantedWall(path, { offBottom: off(1, WG + 0.2, gwL), offTop: off(1, WG + 0.2 - armDx, gwL), yBottom: 1.3 + FH, yTop: 1.26 + FH + armDy, vTop: armLen / FH, to: N, skip: i => barrierSkip(i, 1), uv: 1 }), fenceMat));
+  g.add(new THREE.Mesh(slantedWall(path, { offBottom: off(-1, WG + 0.2, gwR), offTop: off(-1, WG + 0.2 - armDx, gwR), yBottom: 1.3 + FH, yTop: 1.26 + FH + armDy, vTop: armLen / FH, to: N, skip: i => barrierSkip(i, -1), uv: 1 }), fenceMat));
   const postSpots = [];
   const step = Math.max(1, Math.round(4 / (path.total / N)));
   for (let k = 0; k < N; k += step) {
@@ -247,7 +250,7 @@ export function buildTrack(scene, cfg) {
   // 立柱带一段向赛道内侧倾斜的顶部（真实防护网的“鹅颈”造型）
   const postGeo = mergeGeometries([
     new THREE.BoxGeometry(0.12, FH + 1.3, 0.12).translate(0, (FH + 1.3) / 2, 0),
-    new THREE.BoxGeometry(0.1, 0.1, 1.0).rotateX(-0.6).translate(0, FH + 1.55, -0.4),
+    new THREE.BoxGeometry(0.1, 0.1, armLen).rotateX(armTilt).translate(0, FH + 1.26 + armDy / 2, -armDx / 2),
   ]);
   const posts = new THREE.InstancedMesh(postGeo, std('#8d949c', { roughness: 0.4, metalness: 0.7 }, 0.3), postSpots.length / 4);
   const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pp = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), upv = new THREE.Vector3(0, 1, 0);
@@ -272,6 +275,33 @@ export function buildTrack(scene, cfg) {
 
   scene.add(g);
   return track;
+}
+
+/** 倾斜防护网挑檐（底边与顶边各自独立偏移与高度，随道路起伏） */
+function slantedWall(path, { offBottom, offTop, yBottom, yTop, vTop = 1, to = null, skip = null, uv = 1 }) {
+  const N = path.N;
+  const last = to ?? (path.closed ? N : N - 1);
+  const pos = [], uvs = [], idx = [];
+  let q = 0, prev = false;
+  for (let k = 0; k <= last; k++) {
+    const i = k % N;
+    if (skip && skip(i)) { prev = false; continue; }
+    const p = path.pts[i], n = path.nor[i], ob = offBottom(i), ot = offTop(i);
+    pos.push(
+      p.x + n.x * ob, p.y + yBottom, p.z + n.z * ob,
+      p.x + n.x * ot, p.y + yTop, p.z + n.z * ot,
+    );
+    const u = path.dist[i] / uv;
+    uvs.push(u, 0, u, vTop);
+    if (prev) idx.push(q - 2, q - 1, q, q - 1, q + 1, q);
+    q += 2; prev = true;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }
 
 /** 菱形金属网的透明度贴图：wall({ uv: 1 }) 时 u 以米计，每米 4 格；v 方向覆盖整个网高 */

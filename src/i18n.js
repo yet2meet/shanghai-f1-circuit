@@ -12,9 +12,14 @@ export const isEn = () => lang === 'en';
 
 // 页面静态文字（index.html 中 data-i18n / data-i18n-title / data-i18n-aria）
 const DICT = {
-  day: ['日间', 'Day'],
+  day: ['晴天', 'Clear'],
+  rain: ['小雨', 'Rain'],
+  storm: ['暴雨', 'Storm'],
+  dusk: ['黄昏', 'Dusk'],
   night: ['夜赛', 'Night'],
-  dayNight: ['日夜切换', 'Day / night'],
+  weatherLabel: ['天气与时段', 'Weather & time'],
+  dayNight: ['天气与时段', 'Weather & time'],
+  soundTitle: ['引擎声浪', 'Engine audio'],
   pillList: ['看台与票价', 'Stands & prices'],
   pillInfo: ['赛道档案', 'Circuit info'],
   pillSat: ['卫星图', 'Satellite'],

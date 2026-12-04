@@ -3,12 +3,10 @@
 import * as THREE from 'three';
 import { t } from '../i18n.js';
 import { buildCars } from '../cars.js';
+import { buildControlLine, buildStartGrid, indexPath, plainAsphalt, startLineSvg } from '../circuit-kit.js';
 import { buildEnvironment } from '../environment.js';
-import { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR } from '../seatkit.js';
 import { buildTrack } from '../track.js';
-import { canvasTex, std } from '../util.js';
-import { buildStartGrid } from './sg/landmarks.js';
-import { indexPath } from './suzuka/terrain.js';
+import { std } from '../util.js';
 import { buildPit, pitPath } from './melbourne/pit.js';
 import { buildScenery } from './melbourne/scenery.js';
 import { buildMelbourneStands } from './melbourne/stands.js';
@@ -40,24 +38,6 @@ const fiaSource = 'https://www.fia.com/system/files/decision-document/2026_austr
 const gpTickets = 'https://www.grandprix.com.au/en/tickets';
 const gpMap = 'https://www.grandprix.com.au/en/event/map';
 
-function controlLine(scene, track, index) {
-  const texture = canvasTex(128, 16, (g, w, h) => {
-    for (let x = 0; x < 16; x++) for (let y = 0; y < 2; y++) {
-      g.fillStyle = (x + y) % 2 ? '#e9e7dd' : '#252726';
-      g.fillRect((x * w) / 16, (y * h) / 2, w / 16, h / 2);
-    }
-  });
-  const line = new THREE.Mesh(
-    new THREE.PlaneGeometry(track.widthAt(index) * 2 - 0.86, 0.76).rotateX(-Math.PI / 2),
-    std('#ffffff', { map: texture, depthWrite: false }, 0.8),
-  );
-  line.name = 'melbourne-control-line';
-  line.position.copy(track.pts[index]).setY(0.208);
-  line.rotation.y = Math.atan2(track.tan[index].x, track.tan[index].z);
-  line.renderOrder = -0.95;
-  scene.add(line);
-}
-
 export default {
   id: 'au',
   STANDS,
@@ -67,7 +47,6 @@ export default {
   venue,
   currency: 'A$',
   passDays: 4,
-  seatKit: { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR },
   osmData: { OSM_BUILDINGS: map.buildings },
   center: [200, 400],
   defaultNight: false,
@@ -102,18 +81,13 @@ export default {
         const p = layout.pts[i].clone().addScaledVector(layout.nor[i], -layout.widthAt(i) + 0.4);
         return (pitAt(p.x, p.z)?.d ?? Infinity) < 3.4;
       },
-      finishAsphalt(material) {
-        material.map.dispose();
-        material.map = null;
-        material.color.set('#383c3d');
-      },
+      finishAsphalt: plainAsphalt('#383c3d'),
     });
 
     const start = track.nearest(44, -6);
     buildStartGrid(scene, track, TURNS, 0, { startTurn: 14, startIndex: start, slots: 22 });
-    controlLine(scene, track, start);
-    const p = track.pts[start], normal = track.nor[start], w = track.widthAt(start) + 1;
-    this.minimap.startLine = `<line class="mm-start" x1="${p.x - normal.x * w}" y1="${p.z - normal.z * w}" x2="${p.x + normal.x * w}" y2="${p.z + normal.z * w}"/>`;
+    buildControlLine(scene, track, start, 'melbourne-control-line');
+    this.minimap.startLine = startLineSvg(track, start);
 
     await step(0.42, tr('搭建维修区与车房', 'Building pit lane & garages'));
     const pit = buildPit(scene, track, map, path);
@@ -126,11 +100,13 @@ export default {
     const { stands, hitboxes } = buildMelbourneStands(scene, track, map);
     STANDS.splice(0, STANDS.length, ...stands.map((stand) => stand.spec));
 
-    // 2026-03-08 15:00 AEDT (04:00 UTC) at -37.8497, 144.968: azimuth 322.86° CW from true north, elevation 51.31°.
+    // 2026-03-08 15:00 AEDT（日落 19:12 / 夜晚月相 0.77）
     const env = buildEnvironment(scene, track, stands, renderer, {
       center: this.center,
       trueNorth: TRUE_NORTH,
-      sun: { az: 322.86, el: 51.31 },
+      sun: { az: 322.9, el: 51.3 },
+      duskSun: { az: 269.2, el: 6.9 },
+      moon: { az: 125.7, el: 28.0, phase: 0.77 },
       poles: false,
     });
     env.ground.material.dispose();

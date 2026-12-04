@@ -4,6 +4,7 @@
 // 纹理是以 50% 灰为中性的明暗细节，乘在材质原有颜色上，所以各处仍保持原来的配色。
 import * as THREE from 'three';
 import { rng } from './util.js';
+import { WEATHER } from './weather.js';
 
 const S = 256;
 
@@ -107,13 +108,16 @@ export function groundDetail(mat, kind, { size = 4, k = 0.5, mk = 0.18 } = {}) {
     Object.assign(s.uniforms, {
       uDetail: SHARED[kind], uMacro: SHARED.macro, uDS: { value: 1 / size }, uDK: { value: k * (P.gain || 1) }, uMK: { value: mk },
       uTint: { value: new THREE.Vector3(...P.tint) }, uTK: { value: P.tk }, uBump: { value: P.bump }, uStripe: { value: P.stripe },
+      uWet: WEATHER.wet, uRain: WEATHER.rain, uRainTime: WEATHER.time, uIsAsphalt: { value: kind === 'asphalt' ? 1.0 : 0.0 },
     });
     s.vertexShader = 'varying vec2 vGWP;\n' + s.vertexShader.replace('#include <project_vertex>',
       '#include <project_vertex>\n  vGWP = (modelMatrix * vec4(transformed, 1.0)).xz;');
     s.fragmentShader = `varying vec2 vGWP;
 uniform sampler2D uDetail; uniform sampler2D uMacro;
 uniform float uDS; uniform float uDK; uniform float uMK; uniform vec3 uTint; uniform float uTK; uniform float uBump; uniform float uStripe;
+uniform float uWet; uniform float uRain; uniform float uRainTime; uniform float uIsAsphalt;
 float gdH = 0.5;
+float gdPuddle = 0.0;
 ` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   {
     vec2 p = vGWP * uDS;
@@ -130,10 +134,32 @@ float gdH = 0.5;
     shade += uStripe * smoothstep(-0.25, 0.25, st) - uStripe * 0.5;
     diffuseColor.rgb *= clamp(shade, 0.0, 2.0);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uTint, clamp((m * 0.6 + m2 * 0.4 - 0.42) * 3.0, 0.0, 1.0) * uTK);
+    if (uWet > 0.005) {
+      if (uIsAsphalt > 0.5) {
+        float m3 = texture2D(uMacro, vGWP * 0.024 + vec2(0.17, 0.83)).r;
+        float pRaw = m * 0.50 + m2 * 0.30 + m3 * 0.20;
+        float pNoise = clamp((pRaw - 0.5) * 1.95 + 0.5, 0.0, 1.0);
+        float thresh = mix(0.76, 0.36, uWet);
+        gdPuddle = smoothstep(thresh, thresh + 0.12, pNoise) * smoothstep(0.12, 0.48, uWet);
+        diffuseColor.rgb *= mix(1.0, 0.58, uWet * 0.65 + gdPuddle * 0.35);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.09, 0.13), gdPuddle * 0.48);
+      } else {
+        diffuseColor.rgb *= mix(1.0, 0.76, uWet);
+      }
+    }
+  }`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  if (uWet > 0.005) {
+    if (uIsAsphalt > 0.5) {
+      float dampR = mix(roughnessFactor, 0.36, uWet * 0.82);
+      roughnessFactor = mix(dampR, 0.025, gdPuddle);
+    } else {
+      roughnessFactor = mix(roughnessFactor, 0.64, uWet * 0.45);
+    }
   }`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   {
-    // 由细节高度的屏幕空间导数扰动法线（与 three.js 的 bumpMap 同一算法），60 m 以外淡出
-    float fade = uBump * (1.0 - smoothstep(15.0, 60.0, length(vViewPosition)));
+    // 由细节高度的屏幕空间导数扰动法线（与 three.js 的 bumpMap 同一算法），60 m 以外淡出；积水区域压平沥青颗粒
+    float vDist = length(vViewPosition);
+    float fade = uBump * (1.0 - smoothstep(15.0, 60.0, vDist)) * (1.0 - gdPuddle * 0.94);
     if (fade > 0.0) {
       vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
       vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
@@ -141,9 +167,25 @@ float gdH = 0.5;
       vec2 dh = vec2(dFdx(gdH), dFdy(gdH)) * fade;
       normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2));
     }
+    if (gdPuddle > 0.08 && uRain > 0.05 && vDist < 75.0) {
+      vec2 ruv = vGWP * 0.55;
+      vec2 cell = floor(ruv);
+      vec2 rf = fract(ruv) - 0.5;
+      float seed = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+      vec2 jitter = vec2(fract(seed * 17.3), fract(seed * 31.7)) * 0.42 - 0.21;
+      float phase = fract(uRainTime * (0.9 + 0.45 * uRain) + seed);
+      float rd = length(rf - jitter);
+      float ring = sin((rd - phase * 0.36) * 44.0) * exp(-rd * 9.5) * (1.0 - phase) * smoothstep(0.0, 0.08, phase);
+      float rFade = (1.0 - smoothstep(20.0, 75.0, vDist)) * gdPuddle * uRain * 0.05;
+      vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+      vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+      float det = dot(sx, r1);
+      vec2 dr = vec2(dFdx(ring), dFdy(ring)) * rFade;
+      normal = normalize(abs(det) * normal - sign(det) * (dr.x * r1 + dr.y * r2));
+    }
   }`);
   };
-  mat.customProgramCacheKey = () => prevKey + '|gd2-' + kind;
+  mat.customProgramCacheKey = () => prevKey + '|gd3-' + kind;
   return mat;
 }
 

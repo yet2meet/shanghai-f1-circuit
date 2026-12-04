@@ -5,7 +5,7 @@ import { canvasTex, lampMat, makePath, night, ribbon, std, V } from '../../util.
 import { buildPitConsoles } from '../pit-consoles.js';
 import { garageInterior } from '../suzuka/garage-interior.js';
 import { meshBatch, sign } from '../suzuka/meshes.js';
-import { indexPath, sampleLine } from '../suzuka/terrain.js';
+import { indexPath, sampleLine } from '../../circuit-kit.js';
 
 const SURFACE = 0.163;
 const FAST_LEFT = 0.45;   // dividing line between fast lane and garage-side working lane

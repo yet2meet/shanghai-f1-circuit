@@ -40,7 +40,7 @@ async function start() {
           // 单个模块失败后继续预取队列。
         } finally {
           prefetchPending = false;
-          schedulePrefetch(900);
+          schedulePrefetch(2200);
         }
       };
       if (typeof window.requestIdleCallback === 'function') {
@@ -89,16 +89,16 @@ async function start() {
     } finally {
       document.body.classList.remove('leaving');
       switching = false;
-      schedulePrefetch();
+      schedulePrefetch(15000);
     }
-  });
+  }, { onOpen: () => schedulePrefetch(150) });
 
   await splash.finish();
   rememberCircuit();
   active.reveal({ startup: true, guide: true });
   switching = false;
   await splash.closed;
-  schedulePrefetch(2500);
+  schedulePrefetch(25000);
 }
 
 start().catch((error) => {

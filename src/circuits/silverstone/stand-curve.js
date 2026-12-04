@@ -34,7 +34,7 @@ function smoothEdge(points, regular) {
 
 /** 和上海的弧形看台一样，以前沿弧长定位每道剖面，向后排取局部法线。 */
 export function curvedStandPlan(spec) {
-  const outline = spec.curveOutline ?? outlines[spec.turnsEn];
+  const outline = spec.curveOutline ?? outlines[spec.curveKey ?? spec.turnsEn];
   if (!outline) return;
   const [front, back] = outline.map(edge => edge.map(i => V(...spec.polygon[i])));
   const { curve: centerline, count } = smoothEdge(front, spec.regularSweep);
@@ -66,7 +66,7 @@ export function curvedStandPlan(spec) {
       at: (u, v, y = 0) => centerline.getPointAt(u / L).addScaledVector(outwardAt(u), v).setY(y),
     };
   }
-  const rearBays = steppedRear[spec.turnsEn];
+  const rearBays = steppedRear[spec.curveKey ?? spec.turnsEn];
   if (rearBays) {
     const samples = Math.max(2, count * 4);
     const project = point => {

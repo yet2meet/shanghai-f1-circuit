@@ -3,88 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { asGround } from '../../osm.js';
 import { groundDetail } from '../../textures.js';
 import { canvasTex, makePath, ribbon, std, V } from '../../util.js';
+export { indexPath, contains, bounds, polygonIndex, sampleLine } from '../../circuit-kit.js';
 const mix = THREE.MathUtils.lerp;
-
-// Spatial index of line segments. Interpolation preserves the shared height
-// and width at way junctions and can distinguish the two decks by elevation.
-export function indexPath(points, closed = false, padding = 32) {
-  const cell = 32, cells = new Map();
-  const key = (i, j) => i + 65536 * j;
-  const at = n => Math.floor(n / cell);
-  for (let i = 0; i < points.length - Number(!closed); i++) {
-    const a = points[i], b = points[(i + 1) % points.length];
-    if (!a || !b) continue;
-    const dx = b.x - a.x, dz = b.z - a.z;
-    const length2 = dx * dx + dz * dz;
-    if (!length2) continue;
-    const segment = { i, a, b, dx, dz, length2, length: Math.sqrt(length2) };
-    for (let j = at(Math.min(a.z, b.z) - padding); j <= at(Math.max(a.z, b.z) + padding); j++) {
-      for (let k = at(Math.min(a.x, b.x) - padding); k <= at(Math.max(a.x, b.x) + padding); k++) {
-        const id = key(k, j);
-        if (!cells.has(id)) cells.set(id, []);
-        cells.get(id).push(segment);
-      }
-    }
-  }
-  return (x, z, y, omit = () => false) => {
-    let best = Infinity, hit;
-    for (const s of cells.get(key(at(x), at(z))) ?? []) {
-      if (omit(s.i)) continue;
-      const t = THREE.MathUtils.clamp(((x - s.a.x) * s.dx + (z - s.a.z) * s.dz) / s.length2, 0, 1);
-      const rx = x - (s.a.x + t * s.dx), rz = z - (s.a.z + t * s.dz), height = mix(s.a.y, s.b.y, t);
-      const d = rx * rx + rz * rz + (y === undefined ? 0 : (y - height) ** 2);
-      if (d < best) {
-        best = d;
-        hit = { i: s.i, t, height, d: Math.hypot(rx, rz), side: (rx * s.dz - rz * s.dx) / s.length };
-      }
-    }
-    return hit;
-  };
-}
-
-export function contains(p, x, n) {
-  let inside = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const [ax, an] = p[i], [bx, bn] = p[j];
-    if ((an > n) !== (bn > n) && x < (bx - ax) * (n - an) / (bn - an) + ax) inside = !inside;
-  }
-  return inside;
-}
-
-export function bounds(p) {
-  return p.reduce(([x0, n0, x1, n1], [x, n]) => [Math.min(x, x0), Math.min(n, n0), Math.max(x, x1), Math.max(n, n1)],
-    [Infinity, Infinity, -Infinity, -Infinity]);
-}
-
-export function polygonIndex(items) {
-  const cell = 64, bins = new Map(), key = (i, j) => i + 65536 * j;
-  for (const item of items) {
-    const [x0, n0, x1, n1] = bounds(item.p);
-    for (let j = Math.floor(n0 / cell); j <= Math.floor(n1 / cell); j++) {
-      for (let i = Math.floor(x0 / cell); i <= Math.floor(x1 / cell); i++) {
-        const k = key(i, j);
-        if (!bins.has(k)) bins.set(k, []);
-        bins.get(k).push(item);
-      }
-    }
-  }
-  return (x, n) => (bins.get(key(Math.floor(x / cell), Math.floor(n / cell))) ?? []).find(item => contains(item.p, x, n));
-}
-
-export function sampleLine(points, step) {
-  const samples = [];
-  for (let i = 0; i < points.length - 1; i++) {
-    const [ax, an] = points[i], [bx, bn] = points[i + 1];
-    const count = Math.ceil(Math.hypot(bx - ax, bn - an) / step);
-    for (let j = 0; j < count; j++) {
-      const x = mix(ax, bx, j / count), n = mix(an, bn, j / count);
-      samples.push(V(x, n));
-    }
-  }
-  const [x, n] = points.at(-1);
-  samples.push(V(x, n));
-  return samples;
-}
 
 export function buildRoads(scene, runs) {
   const root = new THREE.Group();

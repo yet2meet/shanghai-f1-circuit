@@ -3,13 +3,11 @@
 import * as THREE from 'three';
 import { t } from '../i18n.js';
 import { buildCars } from '../cars.js';
+import { buildControlLine, buildStartGrid, indexPath, startLineSvg } from '../circuit-kit.js';
 import { buildEnvironment } from '../environment.js';
-import { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR } from '../seatkit.js';
 import { buildTrack } from '../track.js';
-import { canvasTex, night, std } from '../util.js';
-import { buildStartGrid } from './sg/landmarks.js';
+import { night, std } from '../util.js';
 import { addRoadFill } from './sg/night-lighting.js';
-import { indexPath } from './suzuka/terrain.js';
 import { buildLandmarks } from './vegas/landmarks.js';
 import { buildPit, pitPath } from './vegas/pit.js';
 import { buildScenery } from './vegas/scenery.js';
@@ -53,24 +51,6 @@ const ADS = [
 
 const groundAt = () => 0;
 
-function controlLine(scene, track, index) {
-  const texture = canvasTex(128, 16, (g, w, h) => {
-    for (let x = 0; x < 16; x++) for (let y = 0; y < 2; y++) {
-      g.fillStyle = (x + y) % 2 ? '#e9e7dd' : '#252726';
-      g.fillRect((x * w) / 16, (y * h) / 2, w / 16, h / 2);
-    }
-  });
-  const line = new THREE.Mesh(
-    new THREE.PlaneGeometry(track.widthAt(index) * 2 - 0.86, 0.76).rotateX(-Math.PI / 2),
-    std('#ffffff', { map: texture, depthWrite: false }, 0.8),
-  );
-  line.name = 'vegas-control-line';
-  line.position.copy(track.pts[index]).setY(0.208);
-  line.rotation.y = Math.atan2(track.tan[index].x, track.tan[index].z);
-  line.renderOrder = -0.95;
-  scene.add(line);
-}
-
 export default {
   id: 'lv',
   STANDS,
@@ -79,7 +59,6 @@ export default {
   projection,
   venue,
   currency: '$',
-  seatKit: { seatColor, seatMatrix, seatWorld, seatFacing, SELECTED_COLOR },
   osmData: { OSM_BUILDINGS: map.buildings },
   center: [120, 220],
   defaultNight: true,
@@ -128,9 +107,8 @@ export default {
     // Start/Finish control line in front of Grand Prix Plaza ([610.65, -533.29] -> Three.js z = +533.29)
     const start = track.nearest(610.65, 533.29);
     buildStartGrid(scene, track, TURNS, 0, { startTurn: 17, startIndex: start, slots: 22 });
-    controlLine(scene, track, start);
-    const p = track.pts[start], normal = track.nor[start], w = track.widthAt(start) + 1;
-    this.minimap.startLine = `<line class="mm-start" x1="${p.x - normal.x * w}" y1="${p.z - normal.z * w}" x2="${p.x + normal.x * w}" y2="${p.z + normal.z * w}"/>`;
+    buildControlLine(scene, track, start, 'vegas-control-line');
+    this.minimap.startLine = startLineSvg(track, start);
 
     await step(0.42, tr('搭建 Grand Prix Plaza 维修区', 'Building Grand Prix Plaza & pit lane'));
     const pit = buildPit(scene, track, map, path);
@@ -146,11 +124,13 @@ export default {
     const scenery = buildScenery(scene, track, map, standKeepOuts);
     this.landmarks = scenery.landmarks;
 
-    // 2026-11-21 14:30 PST (22:30 UTC) at 36.1147, -115.1680: NOAA azimuth 225.47°, elevation 19.05°
+    // 2026-11-21 20:00 PST 夜赛（日间 14:30 / 日落 16:12 / 盈凸月 0.92）
     const env = buildEnvironment(scene, track, stands, renderer, {
       center: this.center,
       trueNorth: TRUE_NORTH,
       sun: map.solar,
+      duskSun: { az: 242.8, el: 3.5 },
+      moon: { az: 140.0, el: 63.7, phase: 0.92 },
       poles: false,
     });
     env.ground.material.dispose();

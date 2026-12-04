@@ -70,8 +70,14 @@ export default {
     buildOSM(scene, { OSM_BUILDINGS, OSM_AREAS, OSM_LINES }, { venueZone });
     const karting = buildKarting(scene);
     await step(0.72, tr('布置园林环境', 'Placing parkland'));
-    // 白天的太阳：按正赛发车时刻（3 月中旬 15:00，北纬 31.3°）算出的真实方位 —— 高度角约 37°、方位角约 240°（西南偏西）
-    const env = buildEnvironment(scene, track, stands, renderer, { center: this.center, trueNorth: TRUE_NORTH, sun: { az: 240, el: 37 } });
+    // 2026-03-15 15:00 CST（日落 17:36 / 月相 0.28）
+    const env = buildEnvironment(scene, track, stands, renderer, {
+      center: this.center,
+      trueNorth: TRUE_NORTH,
+      sun: { az: 239.7, el: 36.5 },
+      duskSun: { az: 264.6, el: 4.9 },
+      moon: { az: 245.0, el: 32.0, phase: 0.28 },
+    });
     const cars = buildCars(scene, track);
     const _p = new THREE.Vector3();
     return {

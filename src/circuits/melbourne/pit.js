@@ -5,7 +5,7 @@ import { makePath, ribbon, std, V } from '../../util.js';
 import { buildPitConsoles } from '../pit-consoles.js';
 import { garageInterior } from '../suzuka/garage-interior.js';
 import { meshBatch, sign } from '../suzuka/meshes.js';
-import { indexPath, sampleLine } from '../suzuka/terrain.js';
+import { indexPath, sampleLine } from '../../circuit-kit.js';
 
 const SURFACE = 0.163;
 const FAST_LEFT = 3.30;
