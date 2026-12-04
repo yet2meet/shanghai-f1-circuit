@@ -44,7 +44,7 @@ export const CIRCUITS = [
       brandShort: ['上海国际赛车场', 'Shanghai Circuit'],
       brandSub: ['Shanghai International Circuit · 5.451 km · 16 弯', '上海国际赛车场 · 5.451 km · 16 turns'],
       splashSub: ['FORMULA 1 · 中国大奖赛', 'FORMULA 1 · CHINESE GRAND PRIX'],
-      listSub: ['三日票 · 人民币', '3-day pass · CNY'],
+      listSub: ['2026 三日票 · 人民币', '2026 3-day pass · CNY'],
       footnote: [
         '票价：2026 F1 喜力中国大奖赛官方票价表（久事体育）。<br/>地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者',
         'Prices: official 2026 F1 Heineken Chinese Grand Prix price list (Juss Sports).<br/>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
@@ -64,7 +64,7 @@ export const CIRCUITS = [
       brandShort: ['铃鹿赛道', 'Suzuka'],
       brandSub: ['Suzuka Circuit · 5.807 km · 18 弯', '铃鹿赛道 · 5.807 km · 18 turns'],
       splashSub: ['FORMULA 1 · 日本大奖赛', 'FORMULA 1 · JAPANESE GRAND PRIX'],
-      listSub: ['2027 官网价 · 日元', '2027 official · JPY'],
+      listSub: ['2027 三日票 · 日元', '2027 3-day pass · JPY'],
       footnote: [
         '票价：铃鹿官网 2027 日本大奖赛成人三日预售价（含税日元）。排座与出入口为示意。<br/>地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者',
         'Prices: Suzuka website 2027 Japanese GP 3-day advance prices (JPY, tax incl.). Seats and entrances are illustrative.<br/>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
@@ -106,7 +106,7 @@ export const CIRCUITS = [
       splashSub: ['FORMULA 1 · 英国大奖赛', 'FORMULA 1 · BRITISH GRAND PRIX'],
       pillList: ['看台与座位', 'Grandstands & seats'],
       listTitle: ['看台与座位', 'Grandstands & seats'],
-      listSub: ['动态定价 · 无固定票价', 'Dynamic pricing · no fixed list'],
+      listSub: ['2026 动态定价 · 英镑', '2026 dynamic pricing · GBP'],
       footnote: [
         '银石实行官网动态调价，无统一固定价目表（2025/2026 三日看台约 £430–£909+，Landostand 2025 固定 £474 / 2026 约 £539 起）。位置参考 2025 英国大奖赛场图。<br/>地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者',
         'Silverstone uses dynamic pricing with no single fixed price list (2025/2026 3-day stands roughly £430–£909+; Landostand £474 in 2025 / £539+ in 2026). Locations follow the 2025 British GP map.<br/>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
@@ -146,7 +146,7 @@ export const CIRCUITS = [
       brandShort: ['滨海湾赛道', 'Marina Bay'],
       brandSub: ['Marina Bay Street Circuit · 4.927 km · 19 弯', '滨海湾街道赛道 · 4.927 km · 19 turns'],
       splashSub: ['FORMULA 1 · 新加坡大奖赛', 'FORMULA 1 · SINGAPORE GRAND PRIX'],
-      listSub: ['三日票 · 新币', '3-day pass · SGD'],
+      listSub: ['2027 三日票 · 新币', '2027 3-day pass · SGD'],
       footnote: [
         '票价：新加坡大奖赛官网各看台页面当前显示的三日票成人标价（页面为 2027 年赛事，未找到 2026 年价格）。看台位置据官网与官方 Circuit Park Map，外形与尺寸为示意。<br/>地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者',
         'Prices: 3-day adult prices currently shown on the Singapore GP grandstand pages (the page is for the 2027 event; no 2026 prices found). Stand locations follow the website and official Circuit Park Map; shapes and sizes are schematic.<br/>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',

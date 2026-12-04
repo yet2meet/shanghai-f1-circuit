@@ -32,21 +32,21 @@ const mk = (id, code, name, nameEn, price, extra) => {
 };
 
 export const SG_STANDS = [
-  mk('PT', 'PT', 'Pit 看台', 'Pit Grandstand', 1888, {
+  mk('PT', 'PT', '维修区看台', 'Pit Grandstand', 1888, {
     turns: '起终点直道 · 19 号弯一带 · 正对车库', turnsEn: 'Pit straight · near Turn 19 · opposite the garages',
     gate: '1、2 号门', gateEn: 'Gates 1, 2', access: 'Zone 1–4', accessEn: 'Zones 1–4',
     desc: `官网标注“位于 19 号弯”，沿起终点直道，可以直接看到车库内部。另有青少年票（三日票 S$888）。通行票区 Zone 1–4。${NOTE}`,
     descEn: `Listed as “located at Turn 19”, along the pit straight with direct views into the garages. A junior pass is also sold (3-day S$888). Access zones 1–4. ${NOTE_EN}`,
     at: { pitFace: 0.5 }, side: 'right', size: [200, 11, 7],
   }),
-  mk('SP', 'SP', 'Super Pit 看台', 'Super Pit Grandstand', 2608, {
+  mk('SP', 'SP', '超级维修区看台', 'Super Pit Grandstand', 2608, {
     turns: '起终点直道 · 维修区看台上层 · 正对车库', turnsEn: 'Pit straight · upper rows of the Pit Grandstand · opposite the garages',
     gate: '1、2 号门', gateEn: 'Gates 1, 2', access: 'Zone 1–4', accessEn: 'Zones 1–4',
     desc: `位于起终点直道，在维修区看台的上层，正对各队车库。通行票区 Zone 1–4。${NOTE}`,
     descEn: `Along the pit straight, in the upper rows of the Pit Grandstand, directly opposite the team garages. Access zones 1–4. ${NOTE_EN}`,
     at: { pitFace: 0.5 }, side: 'right', size: [130, 7, 11], behind: 'PT',
   }),
-  mk('PX', 'PX', 'Pit Exit 看台', 'Pit Exit Grandstand', 1698, {
+  mk('PX', 'PX', '维修出口看台', 'Pit Exit Grandstand', 1698, {
     turns: '起终点直道 · 维修通道出口旁 · 看 1 号弯', turnsEn: 'Pit straight · beside the pit lane exit · views of Turn 1',
     gate: '2 号门', gateEn: 'Gate 2', access: 'Zone 1–4', accessEn: 'Zones 1–4',
     desc: `沿起终点直道，在维修通道出口旁，视野正对 1 号弯。通行票区 Zone 1–4。${NOTE}`,
@@ -67,56 +67,56 @@ export const SG_STANDS = [
     descEn: `At Turns 1 and 2, an elevated spot overlooking Turns 1 to 3 and the pit lane exit. Access zones 1–4. ${NOTE_EN}`,
     at: { turn: 2 }, side: 'right', size: [70, 11, 9],
   }),
-  mk('RF', 'RF', 'Raffles 看台', 'Raffles Grandstand', 1268, {
+  mk('RF', 'RF', '莱佛士看台', 'Raffles Grandstand', 1268, {
     turns: '5 号弯 · Raffles Boulevard · 行驶方向左侧', turnsEn: 'Turn 5 · Raffles Boulevard · drivers’ left',
     gate: '2 号门', gateEn: 'Gate 2', access: 'Zone 1–4', accessEn: 'Zones 1–4',
     desc: `位于 5 号弯，沿 Raffles Boulevard、行驶方向左侧，正对车手压入 5 号右弯。另含新加坡摩天轮的免费乘坐（先到先得）。通行票区 Zone 1–4。${NOTE}`,
     descEn: `At Turn 5 along Raffles Boulevard on the drivers’ left, facing the sharp Turn 5 right-hander. Includes complimentary Singapore Flyer rides (first come, first served). Access zones 1–4. ${NOTE_EN}`,
     at: { turn: 5 }, side: 'left', size: [46, 7, 8],
   }),
-  mk('RP', 'RP', 'Republic 看台', 'Republic Grandstand', 1038, {
+  mk('RP', 'RP', '共和大道看台', 'Republic Grandstand', 1038, {
     turns: '5 号弯 · 行驶方向右侧', turnsEn: 'Turn 5 · drivers’ right',
     gate: '2 号门', gateEn: 'Gate 2', access: 'Zone 1–4', accessEn: 'Zones 1–4',
     desc: `位于 5 号弯，行驶方向右侧，离 Promenade 地铁站和 2 号门步行很近。通行票区 Zone 1–4。${NOTE}`,
     descEn: `At Turn 5 on the drivers’ right, a short walk from Promenade MRT station and Gate 2. Access zones 1–4. ${NOTE_EN}`,
     at: { turn: 5 }, side: 'right', size: [70, 11, 8],
   }),
-  mk('ST', 'ST', 'Stamford 看台', 'Stamford Grandstand', 638, {
+  mk('ST', 'ST', '史丹福看台', 'Stamford Grandstand', 638, {
     turns: '7、8 号弯之间', turnsEn: 'Between Turns 7 and 8',
     gate: '3B、4、5、6 号门', gateEn: 'Gates 3B, 4, 5, 6', access: 'Zone 4', accessEn: 'Zone 4',
     desc: `位于 7、8 号弯之间，视野里是灯火通明的城市天际线。通行票区仅 Zone 4。另有青少年票（三日票 S$438）。${NOTE}`,
     descEn: `Between Turns 7 and 8, framed by the illuminated city skyline. Access zone 4 only. A junior pass is also sold (3-day S$438). ${NOTE_EN}`,
     at: { between: [7, 8], t: 0.5 }, side: 'right', size: [90, 7, 8],
   }),
-  mk('PD', 'PD', 'Padang 看台', 'Padang Grandstand', 768, {
+  mk('PD', 'PD', '巴东看台', 'Padang Grandstand', 768, {
     turns: '9、10 号弯之间 · 行驶方向左侧 · 靠近 Padang 球迷区', turnsEn: 'Between Turns 9 and 10 · drivers’ left · beside the Padang Fan Zone',
     gate: '3A、4、5、6、7 号门', gateEn: 'Gates 3A, 4, 5, 6, 7', access: 'Zone 4', accessEn: 'Zone 4',
     desc: `位于 9、10 号弯之间、行驶方向左侧，离 Padang 球迷区最近；车手从这里冲向 10 号弯（旧称 Singapore Sling）。通行票区仅 Zone 4。${NOTE}`,
     descEn: `Between Turns 9 and 10 on the drivers’ left, the grandstand closest to the Padang Fan Zone; cars charge towards Turn 10, formerly the Singapore Sling. Access zone 4 only. ${NOTE_EN}`,
     at: { between: [9, 10], t: 0.66 }, side: 'left', size: [138, 11, 8],
   }),
-  mk('EM', 'EM', 'Empress 看台', 'Empress Grandstand', 768, {
+  mk('EM', 'EM', '皇后坊看台', 'Empress Grandstand', 768, {
     turns: '11、12 号弯之间 · 市政区 · Anderson Bridge', turnsEn: 'Between Turns 11 and 12 · Civic District · Anderson Bridge',
     gate: '4、5、6 号门', gateEn: 'Gates 4, 5, 6', access: 'Zone 4', accessEn: 'Zone 4',
     desc: `位于 11、12 号弯之间的市政区（Civic District），车手从 Anderson Bridge 的拱洞下驶过。通行票区仅 Zone 4。${NOTE}`,
     descEn: `Between Turns 11 and 12 in the historic Civic District, with cars sweeping under the arches of the Anderson Bridge. Access zone 4 only. ${NOTE_EN}`,
     at: { between: [11, 12], t: 0.9 }, side: 'right', size: [48, 11, 8], frontOffset: 17,
   }),
-  mk('CN', 'CN', 'Connaught 看台', 'Connaught Grandstand', 768, {
+  mk('CN', 'CN', '康乐看台', 'Connaught Grandstand', 768, {
     turns: '14 号弯 · 俯瞰 Esplanade 桥高速段', turnsEn: 'Turn 14 · overlooking the run across Esplanade Bridge',
     gate: '3A、4、5、6、7 号门', gateEn: 'Gates 3A, 4, 5, 6, 7', access: 'Zone 4', accessEn: 'Zone 4',
     desc: `位于 14 号弯，俯瞰车手高速驶过 Esplanade 桥并刹车入 14 号弯；附近的 Jubilee 桥也是观景点。通行票区仅 Zone 4。${NOTE}`,
     descEn: `At Turn 14, overlooking the high-speed run across the Esplanade Bridge and the braking zone for Turn 14; the nearby Jubilee Bridge also offers a setting. Access zone 4 only. ${NOTE_EN}`,
     at: { between: [13, 14], t: 0.88 }, side: 'left', size: [88, 11, 8],
   }),
-  mk('BF', 'BF', 'Bayfront 看台', 'Bayfront Grandstand', 1488, {
+  mk('BF', 'BF', '海湾舫看台', 'Bayfront Grandstand', 1488, {
     turns: '17 号弯 · 本杰明·海勒斯大桥下', turnsEn: 'Turn 17 · beneath the Benjamin Sheares Bridge',
     gate: '8 号门（也可经 1、2 号门）', gateEn: 'Gate 8 (or Gates 1, 2)', access: 'Zone 1–4', accessEn: 'Zones 1–4',
     desc: `位于 17 号弯，在本杰明·海勒斯大桥（Benjamin Sheares Bridge）下方；车手过 16、17 号弯后，从看台和新加坡摩天轮前加速驶过。通行票区 Zone 1–4。${NOTE}`,
     descEn: `At Turn 17 beneath the Benjamin Sheares Bridge; drivers negotiate Turns 16 and 17 before accelerating past the grandstand and the Singapore Flyer. Access zones 1–4. ${NOTE_EN}`,
     at: { turn: 17 }, side: 'right', size: [34, 7, 4.6],
   }),
-  mk('MB', 'MB', 'Marina Bay 看台', 'Marina Bay Grandstand', 1798, {
+  mk('MB', 'MB', '滨海湾看台', 'Marina Bay Grandstand', 1798, {
     turns: '18 号弯 · 最后两个弯', turnsEn: 'Turn 18 · the last two corners',
     gate: '8 号门', gateEn: 'Gate 8', access: 'Zone 1–4', accessEn: 'Zones 1–4',
     desc: `位于 18 号弯，可以看到车手冲出最后两个弯、驶上起终点直道。通行票区 Zone 1–4。${NOTE}`,

@@ -7,7 +7,7 @@ import { indexPath } from '../suzuka/terrain.js';
 
 export const LANDMARKS = [
   {
-    name: 'Sphere 巨球',
+    name: '球体馆',
     nameEn: 'Sphere',
     at: [532.8, 727.6, 118],
     targetY: 46,

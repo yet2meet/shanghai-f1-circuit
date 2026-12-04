@@ -37,6 +37,27 @@ const standColors = {
 };
 const sectionLightness = { A: 0, B: 0.047, C: 0.094, D: 0.141 };
 
+const standNamesZh = {
+  'Hamilton Straight': '汉密尔顿直道',
+  'Farm Curve': '农场弯',
+  'The View': '全景',
+  Abbey: '修道院弯',
+  'International Paddock': '国际围场',
+  'Luffield Corner': '拉菲尔德弯角',
+  Luffield: '拉菲尔德',
+  Becketts: '贝克茨',
+  Chapel: '教堂弯',
+  Village: '村落弯',
+  Woodcote: '伍德科特',
+  'National Pits Straight': '老维修直道',
+  Copse: '科普斯',
+  Stirling: '斯特林',
+  Vale: '山谷弯',
+  'Club A': '俱乐部 A',
+  'Club Corner': '俱乐部弯角',
+  Landostand: '兰多',
+};
+
 const standLocations = {
   'Farm Curve': ['2–3 号弯外侧', 'Outside Turns 2–3'],
   'The View': ['1–2 号弯内侧', 'Inside Turns 1–2'],
@@ -102,12 +123,17 @@ export function silverstoneStandSpecs(track) {
   });
   return items.map((item, index) => {
     const match = item.name.match(/^(Landostand|Copse|Abbey|Village|Woodcote|Stirling|Hamilton Straight) ([A-D])$/);
-    const color = standColors[match?.[1] ?? item.name];
+    const baseKey = match ? match[1] : item.name;
+    const zhBase = standNamesZh[baseKey] ?? baseKey;
+    const color = standColors[baseKey];
     const zoneColor = match ? `#${new Color(color).offsetHSL(0, 0, sectionLightness[match[2]]).getHexString()}` : color;
     const [turns, turnsEn] = standLocations[item.name] ?? familyLocations[match?.[1]] ?? [item.name, item.name];
     return {
-      id: `GB${index}`, sourceId: item.id, code: String(index + 1), name: `${item.name} 看台`, nameEn: `${item.name} Grandstand`,
+      id: `GB${index}`, sourceId: item.id, code: String(index + 1),
+      name: match ? `${zhBase} ${match[2]} 看台` : baseKey === 'Club A' ? '俱乐部 A 看台' : `${zhBase}看台`,
+      nameEn: baseKey === 'Landostand' ? item.name : `${item.name} Grandstand`,
       family: match ? match[1] : null, section: match ? match[2] : null,
+      familyLabel: match ? [`${zhBase}看台`, baseKey === 'Landostand' ? 'Landostand' : `${baseKey} Grandstand`] : undefined,
       familyTurns: match ? familyLocations[match[1]] : undefined,
       groupedDesc: '按看台汇总相邻分区。位置、分段与座位均为示意。',
       groupedDescEn: 'Adjacent sections are grouped into one grandstand. Layout and seating are illustrative.',

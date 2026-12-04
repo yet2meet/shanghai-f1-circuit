@@ -51,6 +51,11 @@ export default {
     orient: 'x-up', turnOffset: 62,
     startLine: '<line class="mm-start" x1="-120" y1="478" x2="-120" y2="522"/>',
   },
+  landmarks: [
+    { name: '空中新闻中心', nameEn: 'Skybridge Media Centre', at: [-496, 250, 38], targetY: 22, view: [-180, 95, 220] },
+    { name: '围场湖心区', nameEn: 'Paddock Lake', at: [-352, 50, 14], targetY: 4, view: [200, 130, 180] },
+    { name: '上赛卡丁车场', nameEn: 'SIC Karting Circuit', at: [236, 230, 14], targetY: 2, view: [-220, 160, 220] },
+  ],
 
   /** 搭建场景。step(进度, 文字) 让出主线程并更新启动页文字 */
   async build(scene, { renderer, step, brand, tr }) {
