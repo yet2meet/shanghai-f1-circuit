@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 import { V, night, nightEmissives } from './util.js';
-import { applyWeather, fitShadow } from './environment.js';
+import { applyWeather, fitShadow, setWeatherFog } from './environment.js';
 import { initGuide } from './guide.js';
 import { initAbout } from './about.js';
 import { initDrawers, closeDrawers } from './drawers.js';
@@ -1030,6 +1030,10 @@ export function mountCircuit(entry) {
       else freeCam();
     }
     const dist = camera.position.distanceTo(controls.target);
+    // 雨雾随镜头距离自适应（只在有雨雾的天气里每帧更新，晴天/黄昏/夜赛不做）
+    if (weather.current.fogFar < (env.baseFog?.far ?? 14000) && Math.abs(dist - (env.fogDist ?? 0)) > 8) {
+      setWeatherFog(env, scene, weather.current, dist);
+    }
     camMoved = camera.position.distanceToSquared(lastCam) > 1e-4 || controls.target.distanceToSquared(lastTgt) > 1e-4;
     lastCam.copy(camera.position); lastTgt.copy(controls.target);
     // 近裁剪面随镜头距离变化：近看时 0.3 m，远看时放宽，保证深度精度

@@ -308,6 +308,19 @@ const OVERCAST_STORM = {
   hemiSky: C('#8594a6'), hemiGround: C('#383d44'), sun: C('#a2b0c2'),
 };
 
+/**
+ * 雨雾距离随镜头高度自适应：近看保留雨雾氛围，高空俯瞰（回到主页全景）时把雾推到赛道之外，
+ * 避免整条赛道被雾盖住；最终不会比晴天的基础雾更浓。
+ */
+export function setWeatherFog(env, scene, ws, camDist = 0) {
+  env.fogDist = camDist;
+  const baseNear = env.baseFog?.near ?? 5200, baseFar = env.baseFog?.far ?? 14000;
+  const far = Math.min(baseFar, Math.max(ws.fogFar ?? baseFar, camDist * 3.6));
+  const near = Math.min(far * 0.62, Math.max(Math.min(baseNear, ws.fogNear ?? baseNear), camDist * 1.0));
+  scene.fog.near = near;
+  scene.fog.far = far;
+}
+
 /** 统一应用 5 档天气状态（phase 0..1 管昼夜，overcast 0..1 管小雨/暴雨阴沉度与积水倒影） */
 export function applyWeather(env, scene, ws) {
   const L = THREE.MathUtils.lerp, DAY = env.DAY, DUSK = env.DUSK, MOON = env.MOON;
@@ -389,8 +402,7 @@ export function applyWeather(env, scene, ws) {
   }
 
   scene.fog.color.copy(env.skyU.bottom.value);
-  scene.fog.near = Math.min(env.baseFog?.near ?? 5200, ws.fogNear ?? 5200);
-  scene.fog.far = Math.min(env.baseFog?.far ?? 14000, ws.fogFar ?? 14000);
+  setWeatherFog(env, scene, ws, env.fogDist ?? 0);
   env.sun.position.copy(env.sun.target.position).addScaledVector(env.sunDir, 2000);
   env.skyU.sunColor.value.copy(env.sun.color);
   env.skyU.duskAmt.value = duskAmt;
