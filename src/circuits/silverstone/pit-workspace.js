@@ -80,7 +80,7 @@ export function buildPitWorkspace(pit, track, teams, slots) {
   const crew = { sit: [], stand: [], work: [] };
   for (const [teamIndex, team] of teams.entries()) {
     const x = pit.bayX(slots.indexOf(team) + 1);
-    const index = Math.round((x1 - x) / (x1 - x0) * count);
+    const index = THREE.MathUtils.clamp(Math.round((x1 - x) / (x1 - x0) * count), 0, count);
     const z = wall(index) + 1.23;
     const teamMat = std(team.color, { roughness: 0.61 }, 0.55);
     box(dark, x, 0.42, z, 6.3, 0.38, 1.82);

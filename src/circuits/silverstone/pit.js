@@ -1,4 +1,4 @@
-// Silverstone Wing：轮廓取 OSM way 227332429，车库分配参考 FIA 2025 英国站维修通道图。
+// Silverstone Wing：轮廓取 OSM way 227332429，41 间车库格局参考银石翼楼维修通道，按 2026 赛季 11 支车队排列。
 // 屋顶高度与立面细节为示意，30 m 是建筑翼尖的高度而非整栋屋高。
 import * as THREE from 'three';
 import { buildPitBuilding } from '../../pitbuilding.js';
@@ -7,20 +7,18 @@ import { std } from '../../util.js';
 import osm from './osm-data.json';
 import { buildPitWorkspace } from './pit-workspace.js';
 
-const byId = (id) => TEAMS.find((team) => team.id === id);
-const sauber = { id: 'sauber', name: 'Sauber', color: '#52e500', text: '#111111', livery: ['#161b16', '#52e500', '#eeeeee'] };
-const teams = ['mclaren', 'ferrari', 'redbull', 'mercedes', 'astonmartin', 'alpine', 'haas', 'racingbulls', 'williams'].map(byId).concat(sauber);
-export const SILVERSTONE_TEAMS = teams;
-// FIA: 01–02 FOM, 03–06 FIA, 07–15 McLaren/Ferrari/Red Bull, 16 FIA,
-// 17–31 Mercedes/Aston Martin/Alpine/Haas/Racing Bulls, 32–33 Pirelli,
-// 34–39 Williams/Sauber, 40–41 FOM. 数组方向由维修区入口到出口。
-const slots = ['FOM', 'FOM', 'FIA', 'FIA', 'FIA', 'FIA'];
-for (const team of teams.slice(0, 3)) slots.push(team, team, team);
+export const SILVERSTONE_TEAMS = TEAMS;
+// 2026 赛季 11 支车队按 2025 车队榜顺序分配于银石翼楼 41 间车库（由维修区入口到出口）：
+// 01 FOM, 02–05 FIA, 06–17 McLaren/Mercedes/Red Bull/Ferrari, 18 FIA,
+// 19–33 Williams/Racing Bulls/Aston Martin/Haas/Audi, 34 Pirelli,
+// 35–40 Alpine/Cadillac, 41 FOM。
+const slots = ['FOM', 'FIA', 'FIA', 'FIA', 'FIA'];
+for (const team of TEAMS.slice(0, 4)) slots.push(team, team, team);
 slots.push('FIA');
-for (const team of teams.slice(3, 8)) slots.push(team, team, team);
-slots.push('Pirelli', 'Pirelli');
-for (const team of teams.slice(8)) slots.push(team, team, team);
-slots.push('FOM', 'FOM');
+for (const team of TEAMS.slice(4, 9)) slots.push(team, team, team);
+slots.push('Pirelli');
+for (const team of TEAMS.slice(9)) slots.push(team, team, team);
+slots.push('FOM');
 
 export function buildSilverstonePit(scene, brand, track, trackPoints) {
   const p = osm.wing.p, a = p[21], b = p[35];
@@ -28,12 +26,12 @@ export function buildSilverstonePit(scene, brand, track, trackPoints) {
   const tangent = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
   const P = { front: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], f: [-tangent[1], tangent[0]], L, D: 32.6 };
   const pitb = buildPitBuilding(scene, brand, {
-    P, garageSlots: slots, teams, trackPoints, trackLabel: { name: 'SILVERSTONE', km: '5.891 km' },
+    P, garageSlots: slots, teams: TEAMS, trackPoints, trackLabel: { name: 'SILVERSTONE', km: '5.891 km' },
     showApron: false, showRoofEquipment: false, podium: false, band: ['SILVERSTONE', 'BRITISH GRAND PRIX'], tvLive: 'LIVE · SILVERSTONE',
   });
 
   buildWingRoof(scene);
-  buildPitWorkspace(pitb, track, teams, slots);
+  buildPitWorkspace(pitb, track, TEAMS, slots);
   return pitb;
 }
 

@@ -197,8 +197,8 @@ export default {
         material.color.set('#34363b');
       },
     });
-    // FIA 2025 图示起点在 Club 到 Abbey 的直道；位置及发车格间距为近似，杆位在行驶方向左侧。
-    const grid = buildStartGrid(scene, track, TURNS, 0.42, { startTurn: 18, slots: 20 });
+    // 起点在 Club 到 Abbey 的直道（22 个发车格）；位置及发车格间距为近似，杆位在行驶方向左侧。
+    const grid = buildStartGrid(scene, track, TURNS, 0.42, { startTurn: 18, slots: 22 });
     const start = track.pts[grid.index], normal = track.nor[grid.index];
     this.minimap.startLine = `<line class="mm-start" x1="${start.x - normal.x * 10}" y1="${start.z - normal.z * 10}" x2="${start.x + normal.x * 10}" y2="${start.z + normal.z * 10}"/>`;
     buildPit(scene, track);
@@ -238,10 +238,10 @@ export default {
     };
   },
   info: {
-    facts: () => [[t('赛道长度', 'Track length'), '5.891 km'], [t('弯道', 'Corners'), t('18 个', '18')], [t('基准', 'Reference'), '2025 British GP']],
+    facts: () => [[t('赛道长度', 'Track length'), '5.891 km'], [t('弯道', 'Corners'), t('18 个', '18')], [t('基准', 'Reference'), t('2026 英国大奖赛', '2026 British GP')]],
     notes: () => [
       t('中心线与弯号为近似。维修通道宽度、缓冲区及护墙为示意，赛道按平面建模。', 'The centreline and corner positions are approximate. Pit lane width, runoff and barriers are illustrative. The model uses a flat track surface.'),
-      t('看台分区参考 2025 赛事图，座席和出入口为示意。Wing 屋顶、配套建筑轮廓和道路取自地图数据，车库按 FIA 2025 维修通道图分配。立面、工作区尺寸和未标宽度的道路仍待测量复核。', 'Grandstand sections follow the 2025 event map, with illustrative seating and entrances. The Wing roof, building footprints and roads use map data. Garage assignments follow the FIA 2025 pit lane plan. Facades, working area dimensions and untagged road widths remain approximate.'),
+      t('看台分区参考 2025 赛事图，座席和出入口为示意。Wing 屋顶、配套建筑轮廓和道路取自地图数据，车库与发车格按 2026 赛季 11 支车队排布（参考银石翼楼 41 间格局）。立面、工作区尺寸和未标宽度的道路仍待测量复核。', 'Grandstand sections follow the 2025 event map, with illustrative seating and entrances. The Wing roof, building footprints and roads use map data. Garages and the 22-car grid follow the 2026 11-team lineup across the 41-bay Wing. Facades, working area dimensions and untagged road widths remain approximate.'),
       t('银石实行官网动态调价，无统一固定价目表（未逐座录价）：2025/2026 三日看台总体约 £430–£909+，其中 Landostand 2025 固定价 £474、2026 约 £539 起，实时价格以 silverstone.co.uk 为准。', 'Silverstone uses dynamic pricing with no single fixed price list (not mapped per stand): 2025/2026 3-day grandstands ranged roughly £430–£909+, with Landostand fixed at £474 in 2025 and from £539 in 2026; check silverstone.co.uk for live prices.'),
     ],
     sources: () => t(
