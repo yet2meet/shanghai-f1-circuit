@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { asGround } from '../../osm.js';
 import { groundDetail } from '../../textures.js';
 import { makePath, ribbon, rng, std, V, wall } from '../../util.js';
-import { buildFootprints } from '../suzuka/buildings.js';
+import { buildFootprints } from '../../building-kit.js';
 import { meshBatch, sign } from '../../mesh-kit.js';
 import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../circuit-kit.js';
 import { GATES } from './stands.js';
@@ -292,7 +292,7 @@ export function buildScenery(scene, track, map, pit, banking) {
     root.add(asGround(edge, -4.3));
   }
 
-  const walls = buildFootprints(scene, map.buildings, () => 0);
+  const walls = buildFootprints(scene, map.buildings, () => 0, { name: 'monza-buildings' });
   const used = polygonIndex([...map.buildings, ...map.standBodies.map(p => ({ p })), { p: map.garage }]);
   const standEdgeAt = indexPath(map.standBodies.flatMap(p => [...p.map(q => V(...q)), V(...p[0]), null]), false, 6);
   trees(scene, land, raceAt, pitAt, banking, used, standEdgeAt, roadAt);

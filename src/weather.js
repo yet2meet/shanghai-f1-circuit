@@ -129,8 +129,8 @@ varying float vEnd;
 varying float vAlpha;
 
 void main() {
-  float active = smoothstep(0.0, 0.95, uRain) * 0.96 + 0.04;
-  if (aSeed > active) {
+  float rainCut = smoothstep(0.0, 0.95, uRain) * 0.96 + 0.04;
+  if (aSeed > rainCut) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     vAlpha = 0.0;
     vEnd = aEnd;
