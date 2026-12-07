@@ -12,7 +12,7 @@ const URL = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/W
 export const SAT_CREDIT = 'Esri, Maxar, Earthstar Geographics';
 
 /** projection：赛道档案的投影参数（tools/gen-*.mjs 生成）；venue：场地红线 [x, n, …]，决定影像覆盖范围 */
-export function createSatellite(scene, { mobile = false, projection: P, venue: OSM_VENUE }) {
+export function createSatellite(scene, { mobile = false, projection: P, venue: OSM_VENUE, terrain }) {
   const kx = D2R * P.R * Math.cos(P.LAT0 * D2R), ky = D2R * P.R;
   /** 经纬度 → 场景 (x, n)，与 tools/proj.mjs 完全一致 */
   const toScene = (lon, lat) => {
@@ -75,12 +75,28 @@ export function createSatellite(scene, { mobile = false, projection: P, venue: O
         idx.push(a, c, b, b, c, d);
       }
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    geo.setIndex(idx);
+    const geo = terrain ? terrain.geometry.clone() : new THREE.BufferGeometry();
+    if (terrain) {
+      const positions = geo.attributes.position, terrainUV = [];
+      for (let i = 0; i < positions.count; i++) {
+        const [lon, lat] = toLonLat(positions.getX(i), -positions.getZ(i));
+        terrainUV.push((tileX(lon, z) - tx0) / nx, 1 - (tileY(lat, z) - ty0) / ny);
+      }
+      geo.translate(0, 0.024, 0);
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(terrainUV, 2));
+    } else {
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setIndex(idx);
+    }
     // 影像本身已含光影，不再参与场景光照；夜间整体压暗
     const mat = new THREE.MeshBasicMaterial({ map: tex, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    if (terrain) mat.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+        if (any(lessThan(vMapUv, vec2(0.0))) || any(greaterThan(vMapUv, vec2(1.0)))) discard;
+        #include <map_fragment>
+      `);
+    };
     mesh = new THREE.Mesh(geo, mat);
     mesh.renderOrder = -9.5;
     mesh.name = 'satellite';
