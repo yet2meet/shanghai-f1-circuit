@@ -283,7 +283,8 @@ export function buildSGStands(scene, track, { turns, buildings, water, deckUnder
         ceiling = Math.min(ceiling, deckUndersideAt(P.x + nor.x * offset, -(P.z + nor.z * offset)));
       }
     }
-    const H = Math.min(H0, Math.max(0.8, ceiling - base - 1.45));
+    const MAX_RISE = 0.56;
+    const H = Math.min(H0, rows * MAX_RISE + (parent ? 0 : 0.3), Math.max(0.8, ceiling - base - 1.45));
     const rise = (H - (parent ? 0 : 0.3)) / rows;
     const topY = (r) => base + (r + 1) * rise;
     const last = ks.length - 1;

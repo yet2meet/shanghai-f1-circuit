@@ -1442,7 +1442,8 @@ function buildHotelAndBuildings(sceneryGroup, map, track, trackIndex, pitIndex) 
 
   // Overlap guards against Pit Building, Stands, Helipad, and Bull sculpture
   const pitBox = map.pitBuilding?.p ? bounds(map.pitBuilding.p) : null;
-  const standBoxes = standLayout.map((s) => bounds(s.polygon));
+  const seatStandBoxes = standLayout.filter((s) => s.type !== 'grass').map((s) => bounds(s.polygon));
+  const grassStandPolys = standLayout.filter((s) => s.type === 'grass').map((s) => s.polygon);
   const hpBox = map.helipad?.p ? bounds(map.helipad.p) : null;
   const bull = map.landmarks?.bull;
 
@@ -1461,7 +1462,8 @@ function buildHotelAndBuildings(sceneryGroup, map, track, trackIndex, pitIndex) 
     const cz = -cn;
 
     if (overlapsBox(bb, pitBox, 4) || overlapsBox(bb, hotelBox, 4) || overlapsBox(bb, hpBox, 2)) continue;
-    if (standBoxes.some((sb) => overlapsBox(bb, sb, 1.5))) continue;
+    if (seatStandBoxes.some((sb) => overlapsBox(bb, sb, 1.5))) continue;
+    if (grassStandPolys.some((sp) => contains(sp, cx, cn))) continue;
     if (bull && Math.hypot(cx - bull[0], cn - bull[1]) < 12) continue;
     const th = trackIndex(cx, cz);
     if (th && th.d < track.hw + 7) continue;

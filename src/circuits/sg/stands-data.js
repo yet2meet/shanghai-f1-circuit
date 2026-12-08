@@ -44,7 +44,7 @@ export const SG_STANDS = [
     gate: '1、2 号门', gateEn: 'Gates 1, 2', access: 'Zone 1–4', accessEn: 'Zones 1–4',
     desc: `位于起终点直道，在维修区看台的上层，正对各队车库。通行票区 Zone 1–4。${NOTE}`,
     descEn: `Along the pit straight, in the upper rows of the Pit Grandstand, directly opposite the team garages. Access zones 1–4. ${NOTE_EN}`,
-    at: { pitFace: 0.5 }, side: 'right', size: [130, 7, 11], behind: 'PT',
+    at: { pitFace: 0.5 }, side: 'right', size: [130, 7.6, 4.4], behind: 'PT',
   }),
   mk('PX', 'PX', '维修出口看台', 'Pit Exit Grandstand', 1698, {
     turns: '起终点直道 · 维修通道出口旁 · 看 1 号弯', turnsEn: 'Pit straight · beside the pit lane exit · views of Turn 1',

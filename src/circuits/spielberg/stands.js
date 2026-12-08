@@ -335,7 +335,7 @@ function distToSegment(px, pn, ax, an, bx, bn) {
  * terrain-conforming manicured slope, timber viewing fence along trackside edge,
  * timber benches, stepped access path, and slope-tilted picnic blankets.
  */
-function buildGreenZoneGA(scene, item) {
+function buildGreenZoneGA(scene, item, seatItems = []) {
   const cat = CAT_BY_CODE[item.code];
   const zones = buildZonesMap(cat);
   const zone = Object.values(zones)[0];
@@ -346,14 +346,28 @@ function buildGreenZoneGA(scene, item) {
   let x1 = -Infinity;
   let n0 = Infinity;
   let n1 = -Infinity;
-  for (const [px, pn] of poly) {
+  let gMin = Infinity;
+  let gMax = -Infinity;
+  let a2 = 0;
+  let sx = 0;
+  let sn = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const [px, pn] = poly[i];
+    const [qx, qn] = poly[(i + 1) % poly.length];
     if (px < x0) x0 = px;
     if (px > x1) x1 = px;
     if (pn < n0) n0 = pn;
     if (pn > n1) n1 = pn;
+    const gy = groundAt(px, -pn);
+    if (gy < gMin) gMin = gy;
+    if (gy > gMax) gMax = gy;
+    const cross = px * qn - qx * pn;
+    a2 += cross;
+    sx += (px + qx) * cross;
+    sn += (pn + qn) * cross;
   }
-  const cx = (x0 + x1) / 2;
-  const cn = (n0 + n1) / 2;
+  const cx = item.labelAnchor ? item.labelAnchor[0] : (Math.abs(a2) > 1e-3 ? sx / (3 * a2) : (x0 + x1) / 2);
+  const cn = item.labelAnchor ? item.labelAnchor[1] : (Math.abs(a2) > 1e-3 ? sn / (3 * a2) : (n0 + n1) / 2);
   const cz = -cn;
   const cy = groundAt(cx, cz);
 
@@ -361,10 +375,50 @@ function buildGreenZoneGA(scene, item) {
   grp.name = 'AT-GA-hillside';
   scene.add(grp);
 
-  // Terrain-conforming manicured grass mesh clipped to polygon (smooth slopes, feathered edge)
-  const closedPoly = poly[0][0] === poly[poly.length - 1][0] && poly[0][1] === poly[poly.length - 1][1]
-    ? poly : [...poly, poly[0]];
-  const polyClip = [[closedPoly]];
+  // Carve out nearby structural stands (e.g. SB, NO) with 5 m clearance so lawn wraps cleanly around them
+  const closeRing = (pts) => (
+    pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]
+      ? pts : [...pts, pts[0]]
+  );
+  const closedPoly = closeRing(poly);
+  const cutouts = [];
+  const cutoutBoxes = [];
+  for (const si of seatItems) {
+    if (!si.polygon?.length) continue;
+    let sx0 = Infinity, sx1 = -Infinity, sn0 = Infinity, sn1 = -Infinity;
+    let scx = 0, scn = 0;
+    for (const [px, pn] of si.polygon) {
+      if (px < sx0) sx0 = px; if (px > sx1) sx1 = px;
+      if (pn < sn0) sn0 = pn; if (pn > sn1) sn1 = pn;
+      scx += px; scn += pn;
+    }
+    if (sx1 < x0 - 6 || sx0 > x1 + 6 || sn1 < n0 - 6 || sn0 > n1 + 6) continue;
+    scx /= si.polygon.length;
+    scn /= si.polygon.length;
+    const padPoly = si.polygon.map(([px, pn]) => {
+      const d = Math.hypot(px - scx, pn - scn) || 1;
+      return [px + ((px - scx) / d) * 5.0, pn + ((pn - scn) / d) * 5.0];
+    });
+    cutouts.push([closeRing(padPoly)]);
+    cutoutBoxes.push([sx0 - 6, sn0 - 6, sx1 + 6, sn1 + 6]);
+  }
+  let carved = [[closedPoly]];
+  if (cutouts.length) {
+    try {
+      const diff = clipping.difference([[closedPoly]], ...cutouts);
+      if (diff?.length) carved = diff;
+    } catch {
+      carved = [[closedPoly]];
+    }
+  }
+  const allRings = [];
+  for (const multi of carved) {
+    for (const r of multi) {
+      if (r?.length >= 4) allRings.push(r.slice(0, -1));
+    }
+  }
+
+  // Terrain-conforming manicured grass mesh clipped to carved polygon (smooth slopes, feathered edge)
   const step = 4;
   const pos = [];
   const uvs = [];
@@ -378,12 +432,14 @@ function buildGreenZoneGA(scene, item) {
     pos.push(px, groundAt(px, pz) + 0.14, pz);
     uvs.push(px * 0.08, pn * 0.08);
     let minEdge = Infinity;
-    for (let k = 0; k < poly.length; k++) {
-      const a = poly[k];
-      const b = poly[(k + 1) % poly.length];
-      minEdge = Math.min(minEdge, distToSegment(px, pn, a[0], a[1], b[0], b[1]));
+    for (const ring of allRings) {
+      for (let k = 0; k < ring.length; k++) {
+        const a = ring[k];
+        const b = ring[(k + 1) % ring.length];
+        minEdge = Math.min(minEdge, distToSegment(px, pn, a[0], a[1], b[0], b[1]));
+      }
     }
-    const alpha = THREE.MathUtils.smoothstep(minEdge, 0, 2.5) * 0.78;
+    const alpha = THREE.MathUtils.smoothstep(minEdge, 0, 5.5) * 0.68;
     cols.push(1, 1, 1, alpha);
     return vi;
   };
@@ -395,7 +451,8 @@ function buildGreenZoneGA(scene, item) {
       const an = n0 + in_ * step;
       const bn = Math.min(n1, an + step);
       if (bn - an < 0.05) continue;
-      if (contains(poly, ax, an) && contains(poly, bx, an) && contains(poly, bx, bn) && contains(poly, ax, bn)) {
+      const nearCutout = cutoutBoxes.some(([cx0, cn0, cx1, cn1]) => bx >= cx0 && ax <= cx1 && bn >= cn0 && an <= cn1);
+      if (!nearCutout && contains(poly, ax, an) && contains(poly, bx, an) && contains(poly, bx, bn) && contains(poly, ax, bn)) {
         const i00 = pushV(ax, an);
         const i10 = pushV(bx, an);
         const i11 = pushV(bx, bn);
@@ -405,7 +462,7 @@ function buildGreenZoneGA(scene, item) {
       }
       let clipped;
       try {
-        clipped = clipping.intersection(polyClip, [[[[ax, an], [bx, an], [bx, bn], [ax, bn], [ax, an]]]]);
+        clipped = clipping.intersection(carved, [[[[ax, an], [bx, an], [bx, bn], [ax, bn], [ax, an]]]]);
       } catch {
         continue;
       }
@@ -431,7 +488,7 @@ function buildGreenZoneGA(scene, item) {
   turfGeo.setIndex(idx);
   turfGeo.computeVertexNormals();
   const turfMat = groundDetail(
-    floodlit(std(0x4f844a, {
+    floodlit(std(0x537d46, {
       roughness: 0.94,
       side: THREE.DoubleSide,
       vertexColors: true,
@@ -449,28 +506,44 @@ function buildGreenZoneGA(scene, item) {
   turf.renderOrder = -1.5;
   grp.add(turf);
 
-  // Trackside front timber viewing fence along lower edge (first 2 vertices: [-355,444] -> [-205,426])
-  const [fx0, fn0] = poly[0];
-  const [fx1, fn1] = poly[1];
-  const fLen = Math.hypot(fx1 - fx0, fn1 - fn0);
-  const posts = Math.max(4, Math.floor(fLen / 6));
-  const fAng = Math.atan2(-(fn1 - fn0), fx1 - fx0);
+  // Trackside front timber viewing fences following curved southern road edges on both sides of SB
+  const fenceRanges = item.fenceRanges || [[0, Math.max(1, (item.frontCount || 2) - 1)]];
   const woodPostMat = floodlit(std(0x6b4b2e, { roughness: 0.88 }), 0.2);
   const decorBatch = meshBatch(grp, { receiveShadow: true, castShadow: true });
+  let totalFenceLen = 0;
 
-  for (let i = 0; i <= posts; i++) {
-    const t = i / posts;
-    const px = fx0 + (fx1 - fx0) * t;
-    const pn = fn0 + (fn1 - fn0) * t;
-    const pz = -pn;
-    const py = groundAt(px, pz);
-    const postGeo = new THREE.BoxGeometry(0.14, 1.15, 0.14).rotateY(fAng).translate(px, py + 0.52, pz);
-    decorBatch.add(woodPostMat, postGeo);
-    if (i < posts) {
-      const nt = (i + 1) / posts;
-      const nx = fx0 + (fx1 - fx0) * nt;
-      const nz = -(fn0 + (fn1 - fn0) * nt);
-      const ny = groundAt(nx, nz);
+  for (const [rStart, rEnd] of fenceRanges) {
+    const frontPts = poly.slice(rStart, rEnd + 1);
+    if (frontPts.length < 2) continue;
+    const cum = [0];
+    for (let i = 0; i < frontPts.length - 1; i++) {
+      cum.push(cum[i] + Math.hypot(frontPts[i + 1][0] - frontPts[i][0], frontPts[i + 1][1] - frontPts[i][1]));
+    }
+    const segTotal = cum[cum.length - 1] || 1;
+    totalFenceLen += segTotal;
+    const posts = Math.max(4, Math.floor(segTotal / 6));
+    const sampleFront = (sDist) => {
+      const s = THREE.MathUtils.clamp(sDist, 0, segTotal);
+      let idxSeg = 0;
+      while (idxSeg + 1 < cum.length - 1 && cum[idxSeg + 1] < s) idxSeg++;
+      const segLen = cum[idxSeg + 1] - cum[idxSeg] || 1;
+      const u = (s - cum[idxSeg]) / segLen;
+      const [ax, an] = frontPts[idxSeg];
+      const [bx, bn] = frontPts[idxSeg + 1];
+      return [ax + (bx - ax) * u, an + (bn - an) * u, Math.atan2(-(bn - an), bx - ax)];
+    };
+
+    const fenceNodes = [];
+    for (let i = 0; i <= posts; i++) {
+      const [px, pn, fAng] = sampleFront((i / posts) * segTotal);
+      const pz = -pn;
+      const py = groundAt(px, pz);
+      fenceNodes.push({ px, py, pz, fAng });
+      decorBatch.add(woodPostMat, new THREE.BoxGeometry(0.14, 1.15, 0.14).rotateY(fAng).translate(px, py + 0.52, pz));
+    }
+    for (let i = 0; i < fenceNodes.length - 1; i++) {
+      const { px, py, pz } = fenceNodes[i];
+      const { px: nx, py: ny, pz: nz } = fenceNodes[i + 1];
       const mx = (px + nx) * 0.5;
       const mz = (pz + nz) * 0.5;
       const my = (py + ny) * 0.5;
@@ -480,27 +553,41 @@ function buildGreenZoneGA(scene, item) {
       const seg = Math.hypot(dx, dz);
       const pitch = Math.atan2(dy, seg);
       const yaw = -Math.atan2(dz, dx);
-      const m = new THREE.Matrix4()
-        .makeTranslation(mx, my + 0.92, mz)
-        .multiply(new THREE.Matrix4().makeRotationY(yaw))
-        .multiply(new THREE.Matrix4().makeRotationZ(pitch));
-      decorBatch.add(woodPostMat, new THREE.BoxGeometry(seg + 0.05, 0.08, 0.09).applyMatrix4(m));
-      const m2 = new THREE.Matrix4()
-        .makeTranslation(mx, my + 0.52, mz)
-        .multiply(new THREE.Matrix4().makeRotationY(yaw))
-        .multiply(new THREE.Matrix4().makeRotationZ(pitch));
-      decorBatch.add(woodPostMat, new THREE.BoxGeometry(seg + 0.05, 0.07, 0.08).applyMatrix4(m2));
+      for (const [ry, rh, rd] of [[0.92, 0.08, 0.09], [0.52, 0.07, 0.08]]) {
+        const m = new THREE.Matrix4()
+          .makeTranslation(mx, my + ry, mz)
+          .multiply(new THREE.Matrix4().makeRotationY(yaw))
+          .multiply(new THREE.Matrix4().makeRotationZ(pitch));
+        decorBatch.add(woodPostMat, new THREE.BoxGeometry(seg + 0.05, rh, rd).applyMatrix4(m));
+      }
     }
   }
+  const fLen = totalFenceLen || 1;
 
   decorBatch.flush();
 
-  // Click hitbox covering sloped hillside polygon
-  const s = new THREE.Shape();
-  poly.forEach(([px, pn], i) => (i ? s.lineTo(px, pn) : s.moveTo(px, pn)));
-  const hitGeo = new THREE.ExtrudeGeometry(s, { depth: 24, bevelEnabled: false });
-  hitGeo.rotateX(-Math.PI / 2);
-  hitGeo.translate(0, cy - 10, 0);
+  // Click hitbox covering carved sloped hillside polygon (with SB hole excluded)
+  const hitGeos = [];
+  const hitDepth = Math.max(24, gMax - gMin + 14);
+  for (const multi of carved) {
+    const outer = multi[0]?.slice(0, -1);
+    if (!outer || outer.length < 3) continue;
+    const s = new THREE.Shape();
+    outer.forEach(([px, pn], i) => (i ? s.lineTo(px, pn) : s.moveTo(px, pn)));
+    for (const hRing of multi.slice(1)) {
+      const hPts = hRing.slice(0, -1);
+      if (hPts.length < 3) continue;
+      const hole = new THREE.Path();
+      hPts.forEach(([px, pn], i) => (i ? hole.lineTo(px, pn) : hole.moveTo(px, pn)));
+      s.holes.push(hole);
+    }
+    const g = new THREE.ExtrudeGeometry(s, { depth: hitDepth, bevelEnabled: false });
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, gMin - 5, 0);
+    hitGeos.push(g);
+  }
+  const hitGeo = hitGeos.length === 1 ? hitGeos[0] : mergeGeometries(hitGeos, false);
+  if (hitGeos.length > 1) hitGeos.forEach((g) => g.dispose());
   const hitbox = new THREE.Mesh(hitGeo, new THREE.MeshBasicMaterial({ visible: false }));
   hitbox.userData.standId = 'AT-GA';
   grp.add(hitbox);
@@ -685,7 +772,7 @@ export function buildSpielbergStands(scene, track, map) {
   // Green Zone GA hillside Stehplatz
   const gaItem = layout.find((item) => item.code === 'GA');
   if (gaItem) {
-    const ga = buildGreenZoneGA(scene, gaItem);
+    const ga = buildGreenZoneGA(scene, gaItem, seatItems);
     stands.push(ga.stand);
     hitboxes.push(ga.hitbox);
   }
