@@ -1,0 +1,599 @@
+{
+  "circuitId": "mc",
+  "event": {
+    "name": "2026 摩纳哥大奖赛",
+    "nameEn": "Formula 1 Grand Prix de Monaco 2026",
+    "venue": "摩纳哥蒙特卡洛街道赛道",
+    "venueEn": "Circuit de Monaco, Monte Carlo",
+    "dates": "2026-06-05 to 2026-06-07",
+    "competitionWindow": "2026-06-04 to 2026-06-07",
+    "timezone": "CEST (UTC+2)",
+    "sessions": {
+      "fp1": "2026-06-05T13:30:00+02:00",
+      "fp2": "2026-06-05T17:00:00+02:00",
+      "fp3": "2026-06-06T12:30:00+02:00",
+      "qualifying": "2026-06-06T16:00:00+02:00",
+      "race": "2026-06-07T15:00:00+02:00"
+    },
+    "circuit": {
+      "lengthKm": 3.337,
+      "laps": 78,
+      "raceDistanceKm": 260.286,
+      "direction": "clockwise",
+      "corners": 19,
+      "raceLapRecord": {
+        "time": "1:12.909",
+        "driver": "Lewis Hamilton",
+        "team": "Mercedes",
+        "year": 2021,
+        "lap": 69
+      }
+    },
+    "turns": [
+      { "turn": 1, "direction": "right", "name": "1 号弯（Sainte-Dévote 圣德沃特）", "nameEn": "Turn 1 (Sainte-Dévote)" },
+      { "turn": 2, "direction": "left", "name": "2 号弯（Beau Rivage 上坡左折）", "nameEn": "Turn 2 (Beau Rivage)" },
+      { "turn": 3, "direction": "left", "name": "3 号弯（Massenet 马塞内）", "nameEn": "Turn 3 (Massenet)" },
+      { "turn": 4, "direction": "right", "name": "4 号弯（Casino 赌场广场）", "nameEn": "Turn 4 (Casino Square)" },
+      { "turn": 5, "direction": "right", "name": "5 号弯（Mirabeau Haute 上米拉博）", "nameEn": "Turn 5 (Mirabeau Haute)" },
+      { "turn": 6, "direction": "left", "name": "6 号弯（Fairmont 发卡弯）", "nameEn": "Turn 6 (Fairmont Hairpin)" },
+      { "turn": 7, "direction": "right", "name": "7 号弯（Mirabeau Bas 下米拉博）", "nameEn": "Turn 7 (Mirabeau Bas)" },
+      { "turn": 8, "direction": "right", "name": "8 号弯（Portier 波蒂埃）", "nameEn": "Turn 8 (Portier)" },
+      { "turn": 9, "direction": "right", "name": "9 号弯（Louis II 海滨隧道）", "nameEn": "Turn 9 (Tunnel Louis II)" },
+      { "turn": 10, "direction": "left", "name": "10 号弯（Nouvelle 减速弯入口）", "nameEn": "Turn 10 (Nouvelle Chicane entry)" },
+      { "turn": 11, "direction": "right", "name": "11 号弯（Nouvelle 减速弯出口）", "nameEn": "Turn 11 (Nouvelle Chicane exit)" },
+      { "turn": 12, "direction": "left", "name": "12 号弯（Tabac 烟草弯）", "nameEn": "Turn 12 (Tabac)" },
+      { "turn": 13, "direction": "left", "name": "13 号弯（Louis Chiron / 泳池入口左）", "nameEn": "Turn 13 (Louis Chiron / Piscine entry left)" },
+      { "turn": 14, "direction": "right", "name": "14 号弯（泳池入口右弯）", "nameEn": "Turn 14 (Piscine entry right)" },
+      { "turn": 15, "direction": "right", "name": "15 号弯（泳池出口右弯）", "nameEn": "Turn 15 (Piscine exit right)" },
+      { "turn": 16, "direction": "left", "name": "16 号弯（泳池出口左弯）", "nameEn": "Turn 16 (Piscine exit left)" },
+      { "turn": 17, "direction": "right", "name": "17 号弯（La Rascasse 入口）", "nameEn": "Turn 17 (La Rascasse entry)" },
+      { "turn": 18, "direction": "right", "name": "18 号弯（La Rascasse 出口）", "nameEn": "Turn 18 (La Rascasse exit)" },
+      { "turn": 19, "direction": "right", "name": "19 号弯（Antony Noghès 末弯）", "nameEn": "Turn 19 (Antony Noghès)" }
+    ],
+    "pitGarageOrderEntryToExit": [
+      "McLaren",
+      "Mercedes",
+      "Red Bull",
+      "Ferrari",
+      "Williams",
+      "Racing Bulls",
+      "Aston Martin",
+      "Haas",
+      "Cadillac",
+      "Audi",
+      "Alpine"
+    ],
+    "gates": [
+      { "id": "S1", "name": "Sector 1 · Boulevard Albert 1er / Sainte-Dévote", "nameZh": "1 号扇区 · 阿尔贝一世大道 / 圣德沃特", "stands": ["X1", "X2", "A1", "Z1"] },
+      { "id": "S2", "name": "Sector 2 · Place du Casino & Portier", "nameZh": "2 号扇区 · 赌场广场 / 波蒂埃", "stands": ["B", "C"] },
+      { "id": "S3", "name": "Sector 3 · Quai Albert 1er & Piscine", "nameZh": "3 号扇区 · 阿尔贝一世码头 / 泳池弯", "stands": ["K", "L", "M"] },
+      { "id": "S4", "name": "Sector 4 · Port Hercule Piers", "nameZh": "4 号扇区 · 赫库勒港栈桥区", "stands": ["N", "O", "P"] },
+      { "id": "S5", "name": "Sector 5 · Quai Antoine 1er / Rascasse", "nameZh": "5 号扇区 · 安托万一世码头 / 拉斯卡斯", "stands": ["T", "V"] },
+      { "id": "S6", "name": "Sector 6 · Le Rocher Hillside", "nameZh": "6 号扇区 · 巨岩山坡观景区", "stands": ["ROCHER"] }
+    ]
+  },
+  "stands": [
+    {
+      "code": "X1",
+      "kind": "grandstand",
+      "name": "X1 主直道南看台",
+      "nameEn": "Grandstand X1 (Boulevard Albert 1er South)",
+      "turns": "阿尔贝一世大道发车直道西侧 · 面对发车格与维修区出口",
+      "turnsEn": "West side of Boulevard Albert 1er · facing starting grid & pit lane",
+      "side": "outside",
+      "roof": false,
+      "roofNote": "Open-air street grandstand; X1/X2 layout is subject to periodic ACM adjustment along Boulevard Albert 1er.",
+      "accessZone": "gold",
+      "gate": "Sector 1 · Boulevard Albert 1er South",
+      "gateZh": "1 号扇区 · 阿尔贝一世大道南口",
+      "price": 1330,
+      "currency": "EUR",
+      "priceBasis": "2026 3-Day Reference Grandstand EUR (illustrative/ACM dynamic allocation)",
+      "zones": [
+        {
+          "code": "X1-STD",
+          "name": "X1 主直道席位（示意参考）",
+          "nameEn": "Grandstand X1 Seating (Ref.)",
+          "covered": false,
+          "price": 1330,
+          "priceBasis": "2026 3-Day Reference EUR"
+        }
+      ],
+      "color": "gold",
+      "desc": "位于阿尔贝一世大道（Boulevard Albert 1er）发车直道西侧南段，正对发车格后排、维修区及车房出口方向。注：X1/X2 近年随 ACM 街道看台规划动态调整，模型排座与标价口径为示意参考（三日约 €1,330）。",
+      "descEn": "Set along the southern west sidewalk of Boulevard Albert 1er facing the rear starting grid and pit lane exit. Note: X1/X2 undergo periodic ACM street reconfiguration; seating and 3-day €1,330 reference tariff are illustrative.",
+      "sourceUrl": "https://www.formula1monaco.com/"
+    },
+    {
+      "code": "X2",
+      "kind": "grandstand",
+      "name": "X2 主直道北看台",
+      "nameEn": "Grandstand X2 (Boulevard Albert 1er North)",
+      "turns": "阿尔贝一世大道发车直道西侧北段 · 面对发车格前排与 T1 冲刺",
+      "turnsEn": "North-west Boulevard Albert 1er · facing front grid & Sainte-Dévote launch",
+      "side": "outside",
+      "roof": false,
+      "roofNote": "Open-air street grandstand; X1/X2 layout is subject to periodic ACM adjustment along Boulevard Albert 1er.",
+      "accessZone": "gold",
+      "gate": "Sector 1 · Boulevard Albert 1er North",
+      "gateZh": "1 号扇区 · 阿尔贝一世大道北口",
+      "price": 1330,
+      "currency": "EUR",
+      "priceBasis": "2026 3-Day Reference Grandstand EUR (illustrative/ACM dynamic allocation)",
+      "zones": [
+        {
+          "code": "X2-STD",
+          "name": "X2 主直道北段席位（示意参考）",
+          "nameEn": "Grandstand X2 Seating (Ref.)",
+          "covered": false,
+          "price": 1330,
+          "priceBasis": "2026 3-Day Reference EUR"
+        }
+      ],
+      "color": "gold",
+      "desc": "位于阿尔贝一世大道发车直道西侧北段，正对发车格前排、发车灯架与维修区出口并线区，兼看赛车全油门冲向 1 号弯 Sainte-Dévote。注：X1/X2 近年随 ACM 方案动态调整，排座与三日 €1,330 口径为示意参考。",
+      "descEn": "On the northern west side of Boulevard Albert 1er facing the front grid, starting gantry and pit exit blend toward Sainte-Dévote. Note: X1/X2 are subject to periodic ACM adjustments; seating and €1,330 3-day reference are illustrative.",
+      "sourceUrl": "https://www.formula1monaco.com/"
+    },
+    {
+      "code": "A1",
+      "kind": "grandstand",
+      "name": "A1 圣德沃特看台",
+      "nameEn": "Grandstand A1 (Sainte-Dévote)",
+      "turns": "1 号弯（Sainte-Dévote）弯心外侧 · 重刹发车首弯",
+      "turnsEn": "Outside Turn 1 (Sainte-Dévote) · heavy-braking opening corner",
+      "side": "outside",
+      "roof": false,
+      "roofNote": "Open-air tiered grandstand perched outside Turn 1 above Sainte-Dévote plaza.",
+      "accessZone": "premier",
+      "gate": "Sector 1 · Place Sainte-Dévote",
+      "gateZh": "1 号扇区 · 圣德沃特广场入口",
+      "price": 1420,
+      "currency": "EUR",
+      "priceBasis": "2026 Official 3-Day Grandstand EUR",
+      "zones": [
+        {
+          "code": "A1-STD",
+          "name": "A1 圣德沃特席位（露天）",
+          "nameEn": "Grandstand A1 Seating (Open-air)",
+          "covered": false,
+          "price": 1420,
+          "priceBasis": "2026 Official 3-Day EUR"
+        }
+      ],
+      "color": "premier",
+      "desc": "位于 1 号弯（Sainte-Dévote）外侧弯角，直击发车直道末端的重刹入弯、首圈争抢以及赛车爬坡驶向 Beau Rivage 与圣德沃特教堂旁。2026 官方三日票参考 €1,420，排座为模型示意。",
+      "descEn": "Positioned outside Turn 1 (Sainte-Dévote), capturing heavy braking off the main straight, Lap 1 drama and the climb toward Beau Rivage beside Sainte-Dévote Chapel. 2026 official 3-day tariff €1,420; seating is schematic.",
+      "sourceUrl": "https://www.formula1monaco.com/"
+    },
+    {
+      "code": "Z1",
+      "kind": "grandstand",
+      "name": "Z1 肯尼迪码头观赛台",
+      "nameEn": "Terrace Z1 (Quai John F. Kennedy)",
+      "turns": "T1 港湾侧 / 肯尼迪大道阶梯观赛区 · 俯瞰减速弯至烟草弯直道",
+      "turnsEn": "Quai John F. Kennedy / Avenue JFK terrace · Chicane to Tabac & harbor view",
+      "side": "inside",
+      "roof": false,
+      "roofNote": "Open-air trackside terraced standing/bleacher zone along Avenue / Quai John F. Kennedy.",
+      "accessZone": "teal",
+      "gate": "Sector 1 · Avenue John F. Kennedy",
+      "gateZh": "1 号扇区 · 肯尼迪大道入口",
+      "price": 300,
+      "priceRange": true,
+      "currency": "EUR",
+      "priceBasis": "2026 Reference 3-Day Terrace / Standing From EUR 300+",
+      "zones": [
+        {
+          "code": "Z1-STD",
+          "name": "Z1 阶梯观赛区（三日参考起价）",
+          "nameEn": "Z1 Terraced Viewing (3-Day From)",
+          "covered": false,
+          "price": 300,
+          "priceRange": true,
+          "priceBasis": "2026 Reference From EUR 300+"
+        }
+      ],
+      "color": "teal",
+      "desc": "沿 Avenue / Quai John F. Kennedy 港湾阶梯平台布置的经济型阶梯观赛区，俯瞰 10–11 号减速弯驶向 12 号烟草弯与赫库勒港游艇群。参考三日 €300 起口径，模型排阶为示意。",
+      "descEn": "Value trackside terraced bleacher/standing zone along Avenue & Quai John F. Kennedy overlooking cars from Nouvelle Chicane toward Tabac and Port Hercule yachts. Reference from €300 (3-day); steps are illustrative.",
+      "sourceUrl": "https://www.formula1monaco.com/"
+    },
+    {
+      "code": "B",
+      "kind": "grandstand",
+      "name": "B 赌场广场看台",
+      "nameEn": "Grandstand B (Place du Casino)",
+      "turns": "3–4 号弯 · 面向蒙特卡洛大赌场与赌场广场喷泉",
+      "turnsEn": "Turns 3–4 · facing Casino de Monte-Carlo & Casino Square fountain",
+      "side": "outside",
+      "roof": false,
+      "roofNote": "Open-air flagship grandstand along Place du Casino (Standard & Gold tiers).",
+      "accessZone": "premier",
+      "gate": "Sector 2 · Place du Casino / Boulingrins",
+      "gateZh": "2 号扇区 · 赌场广场入口",
+      "price": 1600,
+      "priceRange": true,
+      "currency": "EUR",
+      "priceBasis": "2026 Official 3-Day Grandstand EUR (Standard €1,600 / Gold €1,780)",
+      "zones": [
+        {
+          "code": "B-STD",
+          "name": "B Standard 标准区（前中排）",
+          "nameEn": "Grandstand B Standard (Lower/Mid)",
+          "covered": false,
+          "price": 1600,
+          "priceBasis": "2026 Official 3-Day EUR"
+        },
+        {
+          "code": "B-GOLD",
+          "name": "B Gold 金牌区（高排全景）",
+          "nameEn": "Grandstand B Gold (Upper Panoramic)",
+          "covered": false,
+          "price": 1780,
+          "priceBasis": "2026 Official 3-Day EUR"
+        }
+      ],
+      "color": "premier",
+      "desc": "摩纳哥最具标志性的皇冠级看台，坐落于赌场广场西缘花园旁，正对 T3 Massenet–T4 Casino 弯角、镜面喷泉以及蒙特卡洛大赌场绿色铜穹顶。2026 官方三日 Standard €1,600 / Gold €1,780，排座为模型示意。",
+      "descEn": "Monaco's flagship grandstand on the western edge of Place du Casino, facing Turns 3–4 (Massenet–Casino), the mirror fountain and Casino de Monte-Carlo's Beaux-Arts domes. 2026 official 3-day Standard €1,600 / Gold €1,780; seats are schematic.",
+      "sourceUrl": "https://www.formula1monaco.com/"
+    },
+    {
+      "code": "C",
+      "kind": "grandstand",
+      "name": "C 波蒂埃看台",
+      "nameEn": "Grandstand C (Portier)",
+      "turns": "8 号弯（Portier）外侧 · 驶入路易二世隧道北口前",
+      "turnsEn": "Outside Turn 8 (Portier) · approach into Tunnel Louis II",
+      "side": "outside",
+      "roof": false,
+      "roofNote": "Open-air coastal terrace grandstand outside Turn 8 Portier.",
+      "accessZone": "gold",
+      "gate": "Sector 2 · Rond-Point du Portier",
+      "gateZh": "2 号扇区 · 波蒂埃环岛入口",
+      "price": 1330,
+      "currency": "EUR",
+      "priceBasis": "2026 Reference 3-Day Grandstand EUR",
+      "zones": [
+        {
+          "code": "C-STD",
+          "name": "C 波蒂埃看台席位（露天）",
+          "nameEn": "Grandstand C Seating (Open-air)",
+          "covered": false,
+          "price": 1330,
+          "priceBasis": "2026 Reference 3-Day EUR"
+        }
+      ],
+      "color": "gold",
+      "desc": "位于 8 号弯（Portier）海滨外侧平台，直击赛车出弯紧贴护墙全油门切入路易二世海滨隧道（Tunnel Louis II）北洞口的精彩瞬间，背倚地中海蓝海。参考三日 €1,330，排座为示意。",
+      "descEn": "Perched on the coastal terrace outside Turn 8 (Portier), overlooking cars clipping the exit wall as they blast into Tunnel Louis II's north portal with Mediterranean sea views. Reference €1,330 (3-day); seats are schematic.",
+      "sourceUrl": "https://www.formula1monaco.com/"
+    },
+    {
+      "code": "K",
+      "kind": "grandstand",
+      "name": "K 港湾看台群",
+      "nameEn": "Grandstand K (Quai Albert 1er)",
+      "turns": "12–13 号弯 · 阿尔贝一世港湾大道（含 K1–K2 / K3–K6 / K Gold）",
+      "turnsEn": "Turns 12–13 · Quai Albert 1er harborfront (K1–K2 / K3–K6 / K Gold)",
+      "side": "inside",
+      "roof": false,
+      "roofNote": "Open-air harborfront grandstand family along Quai Albert 1er facing Port Hercule.",
+      "accessZone": "gold",
+      "gate": "Sector 3 · Quai Albert 1er",
+      "gateZh": "3 号扇区 · 阿尔贝一世码头入口",
+      "price": 1330,
+      "priceRange": true,
+      "currency": "EUR",
+      "priceBasis": "2026 Official 3-Day EUR (K1–K2 €1,420 / K3–K6 €1,330 / K Gold €1,600)",
+      "zones": [
+        {
+          "code": "K12",
+          "name": "K1–K2 区（北段近烟草弯 T12）",
+          "nameEn": "K1–K2 (North · near Tabac T12)",
+          "covered": false,
+          "price": 1420,
+          "priceBasis": "2026 Official 3-Day EUR"
+        },
+        {
+          "code": "K36",
+          "name": "K3–K6 区（港湾中南段前排）",
+          "nameEn": "K3–K6 (Harbor Straight Lower/Mid)",
+          "covered": false,
+          "price": 1330,
+          "priceBasis": "2026 Official 3-Day EUR"
+        },
+        {
+          "code": "KGOLD",
+          "name": "K Gold 金牌区（高排全景）",
+          "nameEn": "K Gold (Upper Panoramic)",
+          "covered": false,
+          "price": 1600,
+          "priceBasis": "2026 Official 3-Day EUR"
+        }
+      ],
+      "color": "gold",
+      "desc": "沿 Quai Albert 1er 港湾大道绵延布局的摩纳哥规模最大看台群，东向直面 Tabac 至泳池弯直道与赫库勒港超级游艇群。合并入口 MC-K 包含 K1–K2（€1,420）、K3–K6（€1,330）与高排 K Gold（€1,600），模型分段与排座为示意。",
+      "descEn": "Monaco's largest grandstand complex stretching along Quai Albert 1er, facing east across the Tabac-to-Swimming Pool run and Port Hercule superyachts. Grouped entry MC-K spans K1–K2 (€1,420), K3–K6 (€1,330) and upper K Gold (€1,600); seats are illustrative.",
+      "sourceUrl": "https://www.formula1monaco.com/"
+    },
+    {
+      "code": "L",
+      "kind": "grandstand",
+      "name": "L 泳池南内场看台",
+      "nameEn": "Grandstand L (Piscine South Infield)",
+      "turns": "15–16 号弯 · 泳池中心南侧内场 · 直击泳池 S 弯出弯",
+      "turnsEn": "Turns 15–16 · South side of Stade Nautique · Piscine S-bend exit",
+      "side": "inside",
+      "roof": false,
+      "roofNote": "Open-air compact infield grandstand tucked beside the southern end of Stade Nautique Rainier III.",
+      "accessZone": "gold",
+      "gate": "Sector 3 · Piscine / Route de la Piscine",
+      "gateZh": "3 号扇区 · 泳池南侧内场入口",
+      "price": 1330,
+      "priceRange": true,
+      "currency": "EUR",
+      "priceBasis": "2026 Official 3-Day EUR (Standard €1,330 / Gold €1,600)",
+      "zones": [
+        {
+          "code": "L-STD",
+          "name": "L Standard 标准区（前中排）",
+          "nameEn": "Grandstand L Standard (Lower/Mid)",
+          "covered": false,
+          "price": 1330,
+          "priceBasis": "2026 Official 3-Day EUR"
+        },
+        {
+          "code": "L-GOLD",
+          "name": "L Gold 金牌区（高排全景）",
+          "nameEn": "Grandstand L Gold (Upper)",
+          "covered": false,
+          "price": 1600,
+          "priceBasis": "2026 Official 3-Day EUR"
+        }
+      ],
+      "color": "gold",
+      "desc": "紧贴雷尼尔三世室外泳池（Stade Nautique Rainier III）南端内场布置，近距离捕捉赛车高速掠过 15–16 号泳池 S 弯出弯路肩及驶向 La Rascasse 的加速瞬间。2026 参考三日 Standard €1,330 / Gold €1,600，排座为示意。",
+      "descEn": "Tucked inside the circuit immediately south of Stade Nautique Rainier III pool, overlooking cars attacking the fast Piscine exit chicane (Turns 15–16) toward La Rascasse. 2026 3-day Standard €1,330 / Gold €1,600; seats are schematic.",
+      "sourceUrl": "https://www.formula1monaco.com/"
+    },
+    {
+      "code": "M",
+      "kind": "grandstand",
+      "name": "M 泳池西侧看台（E/M）",
+      "nameEn": "Grandstand M (E/M · Piscine West)",
+      "turns": "13–14 号弯 · 泳池西北侧 / Quai Albert 1er",
+      "turnsEn": "Turns 13–14 · Northwest of Piscine / Quai Albert 1er",
+      "side": "inside",
+      "roof": false,
+      "roofNote": "Open-air grandstand near the northern Piscine entry (commonly designated E/M in recent ACM editions).",
+      "accessZone": "blue",
+      "gate": "Sector 3 · Quai Albert 1er / Piscine North",
+      "gateZh": "3 号扇区 · 泳池西北侧入口",
+      "price": 1330,
+      "currency": "EUR",
+      "priceBasis": "2026 Official 3-Day Grandstand EUR",
+      "zones": [
+        {
+          "code": "M-STD",
+          "name": "M（E/M）席位（露天）",
+          "nameEn": "Grandstand M (E/M) Seating",
+          "covered": false,
+          "price": 1330,
+          "priceBasis": "2026 Official 3-Day EUR"
+        }
+      ],
+      "color": "blue",
+      "desc": "位于泳池综合体西北侧 Quai Albert 1er 区域（近年 ACM 赛图常并称 E/M 看台），直面 T13 Louis Chiron 高速左折切入泳池弯入口及海港游艇景观。2026 参考三日 €1,330，模型排座为示意。",
+      "descEn": "Positioned northwest of the Swimming Pool complex along Quai Albert 1er (commonly listed as E/M in recent ACM plans), overlooking the high-speed Turn 13–14 Piscine entry and harbor yachts. 2026 3-day €1,330; seats are schematic.",
+      "sourceUrl": "https://www.formula1monaco.com/"
+    },
+    {
+      "code": "N",
+      "kind": "grandstand",
+      "name": "N 港湾北栈桥看台",
+      "nameEn": "Grandstand N (Panne Nord)",
+      "turns": "13–14 号弯 · 赫库勒港北栈桥（Panne Nord）面向泳池弯",
+      "turnsEn": "Turns 13–14 · Port Hercule North Pier (Panne Nord) facing Piscine",
+      "side": "outside",
+      "roof": false,
+      "roofNote": "Open-air harbor pier grandstand mounted on Port Hercule Panne Nord deck (+2.35 m).",
+      "accessZone": "blue",
+      "gate": "Sector 4 · Port Hercule Panne Nord",
+      "gateZh": "4 号扇区 · 赫库勒港北栈桥",
+      "price": 1015,
+      "currency": "EUR",
+      "priceBasis": "2026 Official 3-Day Grandstand EUR",
+      "zones": [
+        {
+          "code": "N-STD",
+          "name": "N 北栈桥席位（露天）",
+          "nameEn": "Panne Nord Seating (Open-air)",
+          "covered": false,
+          "price": 1015,
+          "priceBasis": "2026 Official 3-Day EUR"
+        }
+      ],
+      "color": "blue",
+      "desc": "架设于赫库勒港北侧栈桥（Panne Nord，标高 +2.35 m）之上，隔港湾水面向西俯瞰 T13–T14 泳池弯入口与 K 看台全景，置身游艇泊位环绕之中。2026 官方三日 €1,015，排座为示意。",
+      "descEn": "Built atop Port Hercule's Panne Nord jetty (+2.35 m), looking west across the harbor basin at the Piscine entry (Turns 13–14) surrounded by superyacht berths. 2026 official 3-day €1,015; seats are schematic.",
+      "sourceUrl": "https://www.formula1monaco.com/"
+    },
+    {
+      "code": "O",
+      "kind": "grandstand",
+      "name": "O 港湾中栈桥看台",
+      "nameEn": "Grandstand O (Plongeur)",
+      "turns": "14–15 号弯 · 赫库勒港中栈桥（Plongeur）正对泳池",
+      "turnsEn": "Turns 14–15 · Port Hercule Central Pier (Plongeur) facing Piscine",
+      "side": "outside",
+      "roof": false,
+      "roofNote": "Two-tier harbor pier grandstand (O Basso lower deck €1,015 & O Alto elevated upper deck €1,330).",
+      "accessZone": "blue",
+      "gate": "Sector 4 · Port Hercule Plongeur Pier",
+      "gateZh": "4 号扇区 · 赫库勒港中栈桥",
+      "price": 1015,
+      "priceRange": true,
+      "currency": "EUR",
+      "priceBasis": "2026 Official 3-Day EUR (O Basso €1,015 / O Alto €1,330)",
+      "zones": [
+        {
+          "code": "O-BASSO",
+          "name": "O Basso 下层区",
+          "nameEn": "O Basso (Lower Pier Tier)",
+          "covered": false,
+          "price": 1015,
+          "priceBasis": "2026 Official 3-Day EUR"
+        },
+        {
+          "code": "O-ALTO",
+          "name": "O Alto 上层高架区",
+          "nameEn": "O Alto (Elevated Upper Tier)",
+          "covered": false,
+          "price": 1330,
+          "priceBasis": "2026 Official 3-Day EUR"
+        }
+      ],
+      "color": "blue",
+      "desc": "位于赫库勒港中心跳水栈桥平台（Plongeur），正西向面对奥林匹克露天泳池与泳池 S 弯赛道，分为贴水下层 O Basso（€1,015）与高架上层 O Alto（€1,330）两级台体，模型排座为示意。",
+      "descEn": "Set on Port Hercule's central Plongeur jetty directly facing the Olympic pool and Piscine S-bend, divided into lower O Basso (€1,015) and elevated upper O Alto (€1,330) tiers. Seats are schematic.",
+      "sourceUrl": "https://www.formula1monaco.com/"
+    },
+    {
+      "code": "P",
+      "kind": "grandstand",
+      "name": "P 港湾南栈桥看台",
+      "nameEn": "Grandstand P (Panne Sud)",
+      "turns": "15–16 号弯 · 赫库勒港南栈桥（Panne Sud）面向泳池出弯",
+      "turnsEn": "Turns 15–16 · Port Hercule South Pier (Panne Sud) facing Piscine exit",
+      "side": "outside",
+      "roof": false,
+      "roofNote": "Open-air harbor pier grandstand mounted on Port Hercule Panne Sud deck (+2.35 m).",
+      "accessZone": "blue",
+      "gate": "Sector 4 · Port Hercule Panne Sud",
+      "gateZh": "4 号扇区 · 赫库勒港南栈桥",
+      "price": 1015,
+      "currency": "EUR",
+      "priceBasis": "2026 Official 3-Day Grandstand EUR",
+      "zones": [
+        {
+          "code": "P-STD",
+          "name": "P 南栈桥席位（露天）",
+          "nameEn": "Panne Sud Seating (Open-air)",
+          "covered": false,
+          "price": 1015,
+          "priceBasis": "2026 Official 3-Day EUR"
+        }
+      ],
+      "color": "blue",
+      "desc": "沿赫库勒港南侧栈桥（Panne Sud，标高 +2.35 m）铺设，面向 15–16 号泳池弯出弯与大弯直道，兼赏港池南翼游艇泊位与亲王宫峭壁背景。2026 官方三日 €1,015，排座为示意。",
+      "descEn": "Along Port Hercule's Panne Sud jetty (+2.35 m) facing the Piscine exit chicane (Turns 15–16) with views across south harbor yachts and the Rocher cliffside. 2026 official 3-day €1,015; seats are schematic.",
+      "sourceUrl": "https://www.formula1monaco.com/"
+    },
+    {
+      "code": "T",
+      "kind": "grandstand",
+      "name": "T 维修区对面看台",
+      "nameEn": "Grandstand T (Pit Lane / Rascasse)",
+      "turns": "16–17 号弯 · 正对维修区车库与 La Rascasse 入口",
+      "turnsEn": "Turns 16–17 · opposite F1 pit garages & La Rascasse approach",
+      "side": "outside",
+      "roof": "partial",
+      "roofNote": "Two-tier grandstand: T Lower (€1,330) is uncovered; T Upper (€1,530) has an overhead partial canopy roof.",
+      "accessZone": "gold",
+      "gate": "Sector 5 · Quai Antoine 1er",
+      "gateZh": "5 号扇区 · 安托万一世码头入口",
+      "price": 1330,
+      "priceRange": true,
+      "currency": "EUR",
+      "priceBasis": "2026 Official 3-Day EUR (T Lower €1,330 / T Upper €1,530)",
+      "zones": [
+        {
+          "code": "T-LOWER",
+          "name": "T Lower 下层区（露天）",
+          "nameEn": "T Lower (Uncovered)",
+          "covered": false,
+          "price": 1330,
+          "priceBasis": "2026 Official 3-Day EUR"
+        },
+        {
+          "code": "T-UPPER",
+          "name": "T Upper 上层带顶棚区",
+          "nameEn": "T Upper (Covered Canopy)",
+          "covered": true,
+          "price": 1530,
+          "priceBasis": "2026 Official 3-Day EUR"
+        }
+      ],
+      "color": "gold",
+      "desc": "位于赫库勒港南端码头大道，西向正对 F1 维修区车库换胎作业及 17 号弯 La Rascasse 制动入口。分为露天前层 T Lower（€1,330）与带顶棚高架后层 T Upper（€1,530），排座为模型示意。",
+      "descEn": "Facing west directly across the track into the F1 pit lane garages and La Rascasse braking zone. Features uncovered T Lower (€1,330) and elevated canopy-roofed T Upper (€1,530); seats are schematic.",
+      "sourceUrl": "https://www.formula1monaco.com/"
+    },
+    {
+      "code": "V",
+      "kind": "grandstand",
+      "name": "V 末弯看台",
+      "nameEn": "Grandstand V (Antony Noghès)",
+      "turns": "19 号末弯（Antony Noghès）外侧 · 接回主直道",
+      "turnsEn": "Outside Turn 19 (Antony Noghès) · final corner onto main straight",
+      "side": "outside",
+      "roof": false,
+      "roofNote": "Open-air steep embankment grandstand outside the final Antony Noghès corner.",
+      "accessZone": "premier",
+      "gate": "Sector 5 · Antony Noghès / Quai Antoine 1er",
+      "gateZh": "5 号扇区 · 安托尼·诺格斯弯入口",
+      "price": 1420,
+      "currency": "EUR",
+      "priceBasis": "2026 Official 3-Day Grandstand EUR",
+      "zones": [
+        {
+          "code": "V-STD",
+          "name": "V 末弯看台席位（露天）",
+          "nameEn": "Grandstand V Seating (Open-air)",
+          "covered": false,
+          "price": 1420,
+          "priceBasis": "2026 Official 3-Day EUR"
+        }
+      ],
+      "color": "premier",
+      "desc": "紧靠摩纳哥末弯（19 号弯 Antony Noghès）南侧岩坡，近看赛车从 La Rascasse 重刹出弯冲过末弯并加速驶入维修区入口与发车直道。2026 官方三日 €1,420，排座为模型示意。",
+      "descEn": "Set outside the final Antony Noghès corner (Turn 19), overlooking cars exiting La Rascasse, brushing the final apex and launching past pit entry onto Boulevard Albert 1er. 2026 official 3-day €1,420; seats are schematic.",
+      "sourceUrl": "https://www.formula1monaco.com/"
+    },
+    {
+      "code": "ROCHER",
+      "kind": "general-admission",
+      "name": "Rocher 巨岩观景草坡",
+      "nameEn": "Le Rocher (General Admission)",
+      "turns": "亲王宫北坡巨岩梯级观景台 · 俯瞰 Rascasse 与赫库勒港湾全景",
+      "turnsEn": "Palais Princier north cliff terrace · panoramic view of Rascasse & Port Hercule",
+      "side": "outside",
+      "roof": false,
+      "roofNote": "Unreserved hillside General Admission cliff terraces and viewing pathways (+30..+50 m elevation).",
+      "accessZone": "grass",
+      "gate": "Sector 6 · Avenue de la Porte Neuve / Le Rocher",
+      "gateZh": "6 号扇区 · 巨岩山顶步道入口",
+      "price": 250,
+      "priceRange": true,
+      "currency": "EUR",
+      "priceBasis": "2026 General Admission Reference (~€250 3-Day / €130 Sunday)",
+      "zones": [
+        {
+          "code": "ROCHER-GA",
+          "name": "Rocher 巨岩自由观赛区（不对号入座）",
+          "nameEn": "Le Rocher Unreserved General Admission",
+          "covered": false,
+          "price": 250,
+          "priceRange": true,
+          "priceBasis": "2026 GA Reference (~€250 3-Day / €130 Sunday)"
+        }
+      ],
+      "color": "grass",
+      "desc": "摩纳哥唯一的高性价比自由观赛区（General Admission，不对号入座），位于摩纳哥亲王宫（Palais Princier）北侧 +30..+50 m 陡峭岩坡阶地之上，居高临下俯瞰 La Rascasse、Antony Noghès、维修区与整个赫库勒港湾。参考正赛周日 €130 / 三日约 €250 口径。",
+      "descEn": "Monaco's famed unreserved General Admission hillside along the +30..+50 m northern cliff terraces below Palais Princier, commanding panoramic views over La Rascasse, Antony Noghès, pit lane and Port Hercule. Reference ~€250 3-day / €130 Sunday.",
+      "sourceUrl": "https://www.formula1monaco.com/"
+    }
+  ]
+}

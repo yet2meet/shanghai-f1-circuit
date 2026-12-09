@@ -20,15 +20,15 @@ globalThis.document = { createElement(tag) {
 async function seatFixtures() {
   const [
     { buildGrandstands }, { silverstoneStandSpecs }, { TRACK_POINTS: silverstonePoints },
-    sh, shMap, sg, sgMap, au, it, at, jp, lv,
+    sh, shMap, sg, sgMap, au, it, at, jp, lv, mc,
   ] = await Promise.all([
     'grandstand-kit.js', 'circuits/silverstone/stands-data.js', 'circuits/silverstone/track-data.js',
     'stands.js', 'osm-data.js', 'circuits/sg/stands.js', 'circuits/sg/data.js',
     'circuits/melbourne/stands.js', 'circuits/monza/stands.js', 'circuits/spielberg/stands.js',
-    'circuits/suzuka/stands.js', 'circuits/vegas/stands.js',
+    'circuits/suzuka/stands.js', 'circuits/vegas/stands.js', 'circuits/monaco/stands.js',
   ].map(load));
-  const [melbourne, monza, spielberg, suzuka, vegas] = await Promise.all(
-    ['melbourne', 'monza', 'spielberg', 'suzuka', 'vegas'].map(async (name) =>
+  const [melbourne, monza, spielberg, suzuka, vegas, monaco] = await Promise.all(
+    ['melbourne', 'monza', 'spielberg', 'suzuka', 'vegas', 'monaco'].map(async (name) =>
       (await load('circuits/' + name + '/map-data.json')).default));
   const pitNorth = sgMap.PITB.p.map((point) => point[1]);
   return {
@@ -46,6 +46,7 @@ async function seatFixtures() {
     au: [melbourne.track, (scene, track) => au.buildMelbourneStands(scene, track, melbourne)],
     lv: [vegas.track, lv.buildVegasStands],
     at: [spielberg.track, (scene, track) => at.buildSpielbergStands(scene, track, spielberg)],
+    mc: [monaco.track, (scene, track) => mc.buildMonacoStands(scene, track, monaco)],
   };
 }
 
@@ -91,9 +92,9 @@ try {
     const scene = new THREE.Scene();
     const track = buildTrack(scene, {
       points, wallColor: '#888888',
-      hw: ['sh', 'gb'].includes(circuit.id) ? 7.5 : 6.5,
+      hw: ['sh', 'gb'].includes(circuit.id) ? 7.5 : circuit.id === 'mc' ? 5.5 : 6.5,
       pitSide: circuit.id === 'sg' ? 'left' : 'right',
-      runoff: !['sg', 'lv'].includes(circuit.id),
+      runoff: !['sg', 'lv', 'mc'].includes(circuit.id),
     });
     const { stands, hitboxes } = buildStands(scene, track);
     scene.updateMatrixWorld(true);

@@ -2,7 +2,7 @@
 
 **简体中文** · [English](README.en.md)
 
-在浏览器中探索上海国际赛车场、新加坡滨海湾街道赛道、英国银石赛道、日本铃鹿赛道、斯皮尔伯格红牛环赛道、意大利蒙扎国家赛车场、墨尔本阿尔伯特公园赛道和拉斯维加斯大道街道赛道。可以查看场馆地标、看台分区和已收录的参考票价，并体验座位视角。
+在浏览器中探索上海国际赛车场、新加坡滨海湾街道赛道、摩纳哥蒙特卡洛赛道、斯皮尔伯格红牛环赛道、英国银石赛道、日本铃鹿赛道、意大利蒙扎国家赛车场、墨尔本阿尔伯特公园赛道和拉斯维加斯大道街道赛道。可以查看场馆地标、看台分区和已收录的参考票价，并体验座位视角。
 
 | 赛道 | 模型内容 | 在线体验 |
 | --- | --- | --- |
@@ -14,10 +14,11 @@
 | **墨尔本阿尔伯特公园赛道** · 5.278 km · 14 弯 | 2026 澳大利亚大奖赛布局，包含阿尔伯特公园湖与湖心岛、Lakeside 体育场、17 座对号看台、11 队维修楼、跨线人行桥及园区道路。默认白天。 | [打开墨尔本](https://shanghai-f1-circuit.pages.dev/?c=au) |
 | **拉斯维加斯大道街道赛道** · 6.201 km · 17 弯 | 2026 拉斯维加斯大奖赛逆时针布局，包含 Grand Prix Plaza 四层维修楼与屋顶 F1 巨屏、Sphere 巨球、百乐宫音乐喷泉、巴黎埃菲尔铁塔、High Roller 摩天轮、单轨高架及 9 大观赛区。默认夜晚。 | [打开拉斯维加斯](https://shanghai-f1-circuit.pages.dev/?c=lv) |
 | **红牛环赛道** · 4.326 km · 10 弯 | 2026 奥地利大奖赛顺时针山地布局，基于 EU-DEM 真实地形呈现 T1→T3 约 65 m 爬坡、T1/T9/T10 红白奥地利国旗缓冲区、巨型红牛雕像、Voestalpine Wing 翼楼、11 队维修区、4 条下穿隧道及 12 处观赛区。默认白天。 | [打开红牛环](https://shanghai-f1-circuit.pages.dev/?c=at) |
+| **摩纳哥蒙特卡洛赛道** · 3.337 km · 19 弯 | 2026 摩纳哥大奖赛顺时针高落差街道布局，结合 EU-DEM 山地地形与海港基准还原 T1→Casino 约 43 m 爬坡、Fairmont 发卡弯、Tunnel Louis II 立体照明海滨隧道、Port Hercule 港湾游艇群、大赌场、泳池弯、圣德沃特教堂、11 队弧形维修区与 15 处观赛区。默认白天。 | [打开摩纳哥](https://shanghai-f1-circuit.pages.dev/?c=mc) |
 
 ## 浏览方式
 
-- 从左上角的赛道菜单切换城市。切换时通过地球视角过渡。首次打开无参数的首页时显示上海，之后会记住当前浏览器上次查看的赛道。`?c=sh`、`?c=sg`、`?c=gb`、`?c=jp`、`?c=at`、`?c=it`、`?c=au`、`?c=lv` 可直达对应赛道。
+- 从左上角的赛道菜单切换城市。切换时通过地球视角过渡。首次打开无参数的首页时显示上海，之后会记住当前浏览器上次查看的赛道。`?c=sh`、`?c=sg`、`?c=mc`、`?c=gb`、`?c=jp`、`?c=at`、`?c=it`、`?c=au`、`?c=lv` 可直达对应赛道。
 - 从小地图、弯号或地标定位。打开看台列表可查看分区和已收录的参考票价，选中座位后可切换到对应视角。座位编号由模型生成。
 - 支持中英文界面、手机竖屏、昼夜切换和卫星底图。分享功能可以生成带二维码的当前视角海报，也可以复制赛道链接。
 
@@ -31,7 +32,7 @@
 ## 银石场景
 
 - **看台**覆盖 2025 赛事场地图上的 28 个命名分区，共 18 个看台入口。点击 Landostand 等看台后可查看字母分区及座位。银石实行动态调价，未逐座写死单价（2025/2026 三日看台总体约 £430–£909+，Landostand 2025 固定 £474 / 2026 约 £539 起）。
-- **维修区**包含 Silverstone Wing、41 个车库开间、快车道、换胎工位以及 10 支车队指挥台。
+- **维修区**包含 Silverstone Wing、41 个车库开间、快车道、换胎工位以及 11 支车队指挥台。
 - **场内设施**包含 Stowe 内场、保时捷体验中心、Hilton 酒店及通行桥。
 
 ## 铃鹿场景
@@ -54,7 +55,7 @@
 
 - **赛道与湖泊地标**。采用 2022+ 现役 14 弯顺时针布局（含 T9–T10 湖畔高速直道），按 OpenStreetMap 还原阿尔伯特公园湖（含 Gunn Island 等 3 座湖心岛及 7 座栈桥）、Lakeside 体育场、MSAC 与高尔夫球场。
 - **看台、入口与跨线桥**。还原 2026 年 17 座现役对号看台（含新设 Piastri 看台，剔除已取消的 Moss 看台）、维修楼上层 Paddock Club 及 Park Pass 自由观赛区，配套 Gate 1/2/3/5/8/9/10 观众门与 3 座跨赛道人行天桥。
-- **维修区**。按 FIA 2026 澳大利亚大奖赛维修道图布置 11 支车队（Pit Exit 至 Pit Entry 为 McLaren 至 Cadillac），含车房内景、指挥台及围场俱乐部玻璃立面。
+- **维修区**。按 FIA 澳大利亚大奖赛维修道图方向与 2026 年终车队积分榜（2027 赛季顺序）布置 11 支车队（Pit Exit 至 Pit Entry 为 Mercedes 至 Cadillac），含车房内景、指挥台及围场俱乐部玻璃立面。
 
 台体边界、顶棚、跨线桥细部、车房陈设和座席为示意，4 日套票参考价采用 2026 澳大利亚大奖赛公开价目（澳元；高级顶棚分档与 Paddock Club 未单独公开）。[墨尔本数据来源与建模说明](tools/melbourne-sources.md)
 
@@ -70,9 +71,17 @@
 
 - **真实山地地形与地标**。结合 Copernicus EU-DEM v1.1（25 m）与 OpenStreetMap 还原从主直道经 T1→T3 爬坡至 +65 m 高点的起伏赛道与施蒂利亚山谷林景，并沿地形贴合 3D 卫星影像；还原巨型钢铁红牛雕像（Der Bulle vom Spielberg）、Voestalpine Wing & Welcome Center、Landhotel Schönberghof、Driving Center 内场赛道与 4 条下穿隧道。
 - **缓冲区、看台与票区**。还原 T1（Niki Lauda）与 T9/T10 标志性红白奥地利国旗涂装缓冲区及 15 处砂石缓冲区；涵盖 Start-Ziel、Steiermark、Red Bull A–N、T3、Schönberg、Green Zone 自由草坡、Nord、Mitte、T8、T9、T10 及 Paddock Club 共 12 处观赛区（Yellow / Blue / Green 分区及 Gates A–F）。
-- **维修区**。按 FIA 2026 奥地利大奖赛维修道图（V1）布置 11 支车队车房（Pit Exit 至 Pit Entry 为 Cadillac 至 McLaren + FIA/FOM）、车房内景、指挥台及跨直道 FIA 发车灯架。
+- **维修区**。按 FIA 奥地利大奖赛维修道图（V1）格局与 2026 年终车队积分榜（2027 赛季顺序）布置 11 支车队车房（Pit Exit 至 Pit Entry 为 Cadillac 至 Mercedes + FIA/FOM）、车房内景、指挥台及跨直道 FIA 发车灯架。
 
 台体轮廓、坡度基座、建筑立面、车房内景与排座为示意，三日周末参考票价采用 2026 奥地利大奖赛公开口径（欧元；Paddock Club 单价未公开）。[斯皮尔伯格数据来源与建模说明](tools/spielberg-sources.md)
+
+## 摩纳哥蒙特卡洛场景
+
+- **山地高程、港湾与立体海滨隧道**。结合 Copernicus EU-DEM v1.1（25 m）与 OpenStreetMap 对海港水面与高层畸变段进行基准校正，还原从发车直道经 T1 Sainte-Dévote 爬升至 Casino 广场（+45.2 m）的大落差街道、Port Hercule 水域及 84 艘多尺度游艇，并在 Tunnel Louis II 实现洞内连续暖光灯带、混凝土衬砌与上方地表覆土一体共存（支持卫星底图 1:1 贴合山地与洞口通透）。
+- **核心地标与依山城景**。精细呈现蒙特卡洛大赌场、Hôtel de Paris、Café de Paris、广场喷泉与花园、Fairmont 发卡弯 7 层酒店群、Stade Nautique Rainier III 泳池、圣德沃特教堂、亲王宫、Yacht Club 与地中海彩色坡地建筑批处理及夜间暖光窗灯。
+- **看台与 2026 维修区**。沿 Boulevard Albert 1er 弧形维修楼布置 2026 年 11 支车队车房、内景、指挥台与 FIA 发车灯架；收录 X1/X2、A1、Z1、B、C、K（K1–K2/K3–K6/K Gold）、L、M (E/M)、N/O/P 栈桥看台、T（Lower/Upper）、V 与 Le Rocher 巨岩草坡共 15 处观赛区及 2026 EUR 参考票价。
+
+看台、建筑细部与排座编号均为模型示意（X1/X2 随 ACM 规划动态调整）。[摩纳哥数据来源与建模说明](tools/monaco-sources.md)
 
 ## 本地运行
 
@@ -101,7 +110,7 @@ npm run preview
 | 赛道、维修通道、看台和场馆 | 赛道中心线及维修通道来自 OpenStreetMap。A、B、H、K、E 看台的主要尺寸来自 OSM 建筑轮廓。主看台翼形结构、H/K 顶棚、维修楼及围场建筑参考 OSM 三维部件。 |
 | 看台、座位和票价 | 票区和票价参考久事体育的 2026 年中国大奖赛官方资料。模型座距 0.55 m、排距 0.85 m，按示意分区和过道排布。排号和座号为模型编号。 |
 | 草地看台与缓冲区 | F/J 草地及场馆周边地物参考 OSM。C 草地的位置参考观赛资料，边界按卫星图近似描绘。砂石缓冲区宽度按弯道曲率估算。 |
-| 维修楼与内场 | 维修楼轮廓来自 OSM，内部车库、楼层和阳台为示意，车库顺序参考 2025 年车队积分榜。内场卡丁车场、卫生间和配套设施的位置来自 OSM，宽度、立面和内部细节按场景建模。 |
+| 维修楼与内场 | 维修楼轮廓来自 OSM，内部车库、楼层和阳台为示意，车库顺序按 2026 年车队积分榜年终最终排名（2027 赛季顺序，Pit Entry 至 Pit Exit 为 Mercedes 至 Cadillac）排列。内场卡丁车场、卫生间和配套设施的位置来自 OSM，宽度、立面和内部细节按场景建模。 |
 
 ### 新加坡滨海湾街道赛道
 
@@ -144,11 +153,13 @@ node tools/gen-sg.mjs
 
 红牛环使用 `tools/osm-raw-spielberg/` 中的 OSM 与 EU-DEM v1.1 高程快照。运行 `python -X utf8 tools/gen-spielberg.py` 可重建 `src/circuits/spielberg/map-data.json`、`terrain-data.json` 与 `projection.json`。
 
+摩纳哥使用 `tools/osm-raw-monaco/` 中的 OSM 与 EU-DEM v1.1 高程快照。运行 `python -X utf8 tools/gen-monaco.py` 可重建 `src/circuits/monaco/map-data.json`、`terrain-data.json`、`far-terrain-data.json` 与 `projection.json`。
+
 ## 来源与许可
 
-- 地图数据 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，按 ODbL 使用。新加坡、银石、墨尔本与拉斯维加斯中心线参考 bacinger/f1-circuits。[MIT 许可](public/third-party/f1-circuits-LICENSE.md)
+- 地图数据 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，按 ODbL 使用。新加坡、摩纳哥、银石、墨尔本与拉斯维加斯中心线参考 bacinger/f1-circuits。[MIT 许可](public/third-party/f1-circuits-LICENSE.md)
 - 铃鹿使用平面场地，保留 8 字交叉桥的局部引坡。重建时使用日本国土地理院的高程数据区分交叉桥的上下两段。 [国土地理院瓦片目录](https://maps.gsi.go.jp/development/ichiran.html) · [内容使用条款](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)
-- 红牛环地形高程源自 Copernicus EU-DEM v1.1（25 m，经 OpenTopoData 获取）。
+- 红牛环与摩纳哥蒙特卡洛赛道地形高程均源自 Copernicus EU-DEM v1.1（25 m，经 OpenTopoData 获取）。
 - 3D 渲染使用 [Three.js](https://threejs.org/)，开发和构建使用 Vite。启动页的地球轮廓来自 [world-atlas](https://github.com/topojson/world-atlas)（Natural Earth，公有领域），卫星底图来自 Esri World Imagery。
 - [地面纹理来源](public/tex/SOURCES.md) · [品牌素材来源](public/brand/SOURCES.md) · [品牌素材配置](public/brand/README.md)
 

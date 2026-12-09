@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**
 
-Explore Shanghai International Circuit, Marina Bay Street Circuit, Silverstone, Suzuka, Red Bull Ring (Spielberg), Autodromo Nazionale Monza, Melbourne Albert Park, and Las Vegas Strip Circuit in your browser. Find grandstands and available reference prices, look out from a modeled seat, and navigate using nearby landmarks.
+Explore Shanghai International Circuit, Marina Bay Street Circuit, Circuit de Monaco, Silverstone, Suzuka, Red Bull Ring (Spielberg), Autodromo Nazionale Monza, Melbourne Albert Park, and Las Vegas Strip Circuit in your browser. Find grandstands and available reference prices, look out from a modeled seat, and navigate using nearby landmarks.
 
 | Circuit | What's modeled | Live viewer |
 | --- | --- | --- |
@@ -14,10 +14,11 @@ Explore Shanghai International Circuit, Marina Bay Street Circuit, Silverstone, 
 | **Albert Park Grand Prix Circuit** · 5.278 km · 14 turns | 2026 Australian Grand Prix layout with Albert Park Lake and islands, Lakeside Stadium, 17 reserved grandstands, 11-team pit building, track footbridges, and park roads. Opens in daylight. | [Explore Melbourne](https://shanghai-f1-circuit.pages.dev/?c=au) |
 | **Las Vegas Strip Circuit** · 6.201 km · 17 turns | 2026 Las Vegas Grand Prix counter-clockwise layout with 4-story Grand Prix Plaza and rooftop F1 LED, Sphere, Fountains of Bellagio, Paris Eiffel Tower, High Roller wheel, Monorail viaduct, and 9 viewing zones. Opens at night. | [Explore Las Vegas](https://shanghai-f1-circuit.pages.dev/?c=lv) |
 | **Red Bull Ring** · 4.326 km · 10 turns | 2026 Austrian Grand Prix clockwise alpine layout with EU-DEM terrain modeling the ~65 m climb from T1 to T3, Austrian-flag runoffs at T1/T9/T10, Der Bulle vom Spielberg, Voestalpine Wing, 11-team pit complex, 4 underpasses, and 12 viewing zones. Opens in daylight. | [Explore Red Bull Ring](https://shanghai-f1-circuit.pages.dev/?c=at) |
+| **Circuit de Monaco** · 3.337 km · 19 turns | 2026 Monaco Grand Prix clockwise high-relief street layout combining EU-DEM terrain and harbor datum to capture the ~43 m climb to Casino Square, Fairmont Hairpin, illuminated Tunnel Louis II underpass, Port Hercule superyachts, Casino, Piscine, 11-team curved pit lane, and 15 viewing zones. Opens in daylight. | [Explore Monaco](https://shanghai-f1-circuit.pages.dev/?c=mc) |
 
 ## Using the viewer
 
-- Switch cities from the circuit menu in the upper-left corner. The view transitions through the globe. The bare homepage opens Shanghai on a first visit and remembers your last circuit in the same browser. Links with `?c=sh`, `?c=sg`, `?c=gb`, `?c=jp`, `?c=at`, `?c=it`, `?c=au`, or `?c=lv` select a circuit directly.
+- Switch cities from the circuit menu in the upper-left corner. The view transitions through the globe. The bare homepage opens Shanghai on a first visit and remembers your last circuit in the same browser. Links with `?c=sh`, `?c=sg`, `?c=mc`, `?c=gb`, `?c=jp`, `?c=at`, `?c=it`, `?c=au`, or `?c=lv` select a circuit directly.
 - Find your bearings with the minimap, turn markers, and landmarks. Open the grandstand list to browse sections and available reference prices, then select a seat to see the circuit from there. The model generates seat numbers.
 - Switch between English and Chinese or between day and night, and toggle the satellite basemap. The layout supports portrait phones. You can create a poster of the current view with a QR code or copy the circuit link.
 
@@ -31,7 +32,7 @@ Explore Shanghai International Circuit, Marina Bay Street Circuit, Silverstone, 
 ## Silverstone scene
 
 - **Grandstands** cover 28 named sections from the 2025 event map, organized into 18 groups. Open Landostand or another group to browse its sections and modeled seats. Silverstone uses dynamic pricing with no single fixed price list (2025/2026 3-day stands ranged roughly £430–£909+, with Landostand at £474 in 2025 and from £539 in 2026).
-- **Pit facilities** include the Silverstone Wing, 41 garage bays, the fast lane, pit stop bays, and consoles for ten teams.
+- **Pit facilities** include the Silverstone Wing, 41 garage bays, the fast lane, pit stop bays, and consoles for eleven teams.
 - **Venue landmarks** include the Stowe infield, Porsche Experience Centre, the Hilton, and the venue's bridges.
 
 ## Suzuka scene
@@ -54,7 +55,7 @@ Bridge clearances, unmeasured stand boundaries, walkway connections, garage deta
 
 - **Circuit and lakeside landmarks.** Uses the 2022+ 14-corner clockwise layout with the fast lakeside straight to Turns 9–10. Models Albert Park Lake (with Gunn Island, two smaller islands, and seven piers), Lakeside Stadium, MSAC, and the golf course from OpenStreetMap.
 - **Grandstands, gates, and footbridges.** Includes all 17 active 2026 reserved grandstands (including the new Piastri stand and excluding Moss removed for 2026), Paddock Club, and Park Pass GA, along with Gates 1, 2, 3, 5, 8, 9, and 10 and three track footbridges.
-- **Pit complex.** Arranges all 11 teams per the FIA 2026 Australian GP pit lane drawing (Pit Exit to Pit Entry: McLaren through Cadillac) with garage interiors, pit-wall consoles, and the Paddock Club upper deck.
+- **Pit complex.** Arranges all 11 teams per the FIA Australian GP pit lane drawing layout and the 2026 constructors' standings (2027 season order, Pit Exit to Pit Entry: Mercedes through Cadillac) with garage interiors, pit-wall consoles, and the Paddock Club upper deck.
 
 Stand boundaries, canopies, footbridge details, garage interiors, and individual seats are illustrative; 4-day reference rates reflect published 2026 Australian GP prices (AUD; standalone Premium tier and Paddock Club tariffs were not published). [Melbourne sources and modeling notes](tools/melbourne-sources.md)
 
@@ -70,9 +71,17 @@ Stand geometry, seats, night illumination, tower windows, and landmark details a
 
 - **Alpine terrain & landmarks.** Combines Copernicus EU-DEM v1.1 (25 m) and OpenStreetMap to model the ~65 m uphill climb from the start straight through Turns 1–3, Styrian valley woodland, and terrain-draped 3D satellite imagery, alongside Der Bulle vom Spielberg sculpture, Voestalpine Wing & Welcome Center, Landhotel Schönberghof, the infield Driving Center, and four underpass tunnels.
 - **Runoffs, grandstands & zones.** Features the iconic red-white-red Austrian-flag runoffs at Turn 1 (Niki Lauda) and Turns 9–10 plus 15 gravel traps, covering Start-Ziel, Steiermark, Red Bull A–N, T3, Schönberg, Green Zone GA, Nord, Mitte, T8, T9, T10, and Paddock Club across Yellow, Blue, and Green zones and Gates A–F.
-- **Pit complex.** Follows the FIA 2026 Austrian GP pit lane plan (V1) with 11 team garages (Pit Exit to Pit Entry: Cadillac through McLaren + FIA/FOM), furnished garage interiors, pit-wall consoles, and the FIA starting light gantry.
+- **Pit complex.** Follows the FIA Austrian GP pit lane plan (V1) with 11 team garages ordered by the 2026 constructors' standings (2027 season order, Pit Exit to Pit Entry: Cadillac through Mercedes + FIA/FOM), furnished garage interiors, pit-wall consoles, and the FIA starting light gantry.
 
 Stand footprints, concrete plinths, building facades, garage details, and individual seats are illustrative; 3-day weekend reference rates reflect published 2026 Austrian GP tiers (EUR; standalone Paddock Club tariff unpublished). [Spielberg sources and modeling notes](tools/spielberg-sources.md)
+
+## Monaco scene
+
+- **Mountain terrain, harbor & Tunnel Louis II.** Combines Copernicus EU-DEM v1.1 (25 m) and OpenStreetMap with waterfront datum corrections to model the climb from Boulevard Albert 1er via Sainte-Dévote to Casino Square (+45.2 m), Port Hercule waters with 84 moored yachts, and Tunnel Louis II's arched concrete bore with continuous warm LED strips beneath intact hillside overburden (aligned 1:1 with the 3D satellite basemap).
+- **Landmarks & hillside townscape.** Features Casino de Monte-Carlo with mirror fountain and gardens, Hôtel de Paris, Café de Paris, multi-story Fairmont Hairpin complex, Stade Nautique Rainier III Olympic pool, Chapelle Sainte-Dévote, Palais Princier, Yacht Club de Monaco, and batched Mediterranean terracotta facades with warm night window glow.
+- **Grandstands & curved pit lane.** Places all 11 2026 F1 team garages, interiors, pit-wall consoles, and FIA gantry along Boulevard Albert 1er's curved pit building, alongside 15 spectator zones (X1/X2, A1, Z1, B, C, K, L, M, pier stands N/O/P, two-tier T, V, and Le Rocher GA) with 2026 EUR reference tariffs.
+
+Stand geometry, architectural detailing, and seat numbers are illustrative (X1/X2 reflect dynamic ACM street allocation). [Monaco sources and modeling notes](tools/monaco-sources.md)
 
 ## Run locally
 
@@ -101,7 +110,7 @@ The production build goes into `dist/`. Cloudflare Pages hosts the live viewer. 
 | Circuit, pit lane, and venue | The centerline and pit lane come from OpenStreetMap. The main dimensions of Grandstands A, B, H, K, and E follow OSM building footprints. The main grandstand wings, H/K canopies, pit building, and paddock buildings reference OSM 3D building parts. |
 | Grandstands, seats, and prices | Ticket zones and prices reference Juss Sports' official 2026 Chinese Grand Prix materials. The model uses 0.55 m seat spacing, 0.85 m row spacing, and schematic sections and aisles. Row and seat numbers are generated by the model. |
 | Grass stands and runoff | Grass stands F/J and surrounding venue features reference OSM. Grass stand C was located using spectator information and its approximate boundary was traced from satellite imagery. Gravel runoff widths are estimated from corner curvature. |
-| Pit building and infield | The pit building footprint comes from OSM. Its garages, floors, and balconies are illustrative, with garage order based on the 2025 constructors' standings. OSM supplies the locations of the infield kart track, restrooms, and supporting facilities. Widths, façades, and interiors are modeled for the scene. |
+| Pit building and infield | The pit building footprint comes from OSM. Its garages, floors, and balconies are illustrative, with garage order based on the 2026 final constructors' standings (2027 season order, Pit Entry to Pit Exit: Mercedes through Cadillac). OSM supplies the locations of the infield kart track, restrooms, and supporting facilities. Widths, façades, and interiors are modeled for the scene. |
 
 ### Marina Bay Street Circuit
 
@@ -144,11 +153,13 @@ Las Vegas uses the OSM and centerline snapshot in `tools/osm-raw-vegas/`. Regene
 
 Red Bull Ring uses the OSM and EU-DEM v1.1 snapshot in `tools/osm-raw-spielberg/`. Regenerate `src/circuits/spielberg/map-data.json`, `terrain-data.json`, and `projection.json` with `python -X utf8 tools/gen-spielberg.py`.
 
+Monaco uses the OSM and EU-DEM v1.1 snapshot in `tools/osm-raw-monaco/`. Regenerate `src/circuits/monaco/map-data.json`, `terrain-data.json`, `far-terrain-data.json`, and `projection.json` with `python -X utf8 tools/gen-monaco.py`.
+
 ## Sources and licensing
 
-- Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Singapore, Silverstone, Melbourne, and Las Vegas centerlines reference bacinger/f1-circuits. [MIT license](public/third-party/f1-circuits-LICENSE.md)
+- Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Singapore, Monaco, Silverstone, Melbourne, and Las Vegas centerlines reference bacinger/f1-circuits. [MIT license](public/third-party/f1-circuits-LICENSE.md)
 - Suzuka uses a flat site with local approaches to the figure-eight overpass. The build data uses Geospatial Information Authority of Japan tiles to identify the upper and lower track segments. [GSI tile catalog](https://maps.gsi.go.jp/development/ichiran.html) · [Content terms](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)
-- Red Bull Ring terrain elevation uses Copernicus EU-DEM v1.1 (25 m) via OpenTopoData.
+- Red Bull Ring and Circuit de Monaco terrain elevation use Copernicus EU-DEM v1.1 (25 m) via OpenTopoData.
 - [Three.js](https://threejs.org/) renders the 3D scene, and Vite provides the development server and build. The opening globe uses [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth, public domain). The satellite basemap uses Esri World Imagery.
 - [Ground texture credits](public/tex/SOURCES.md) · [Brand asset credits](public/brand/SOURCES.md) · [Brand asset configuration](public/brand/README.md)
 

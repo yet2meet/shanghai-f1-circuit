@@ -9,7 +9,7 @@
 
 const KEY = 'sic-circuit';
 
-// 按当年 F1 赛历顺序排列：墨尔本 -> 上海 -> 铃鹿 -> 斯皮尔伯格 -> 银石 -> 蒙扎 -> 新加坡 -> 拉斯维加斯
+// 按当年 F1 赛历顺序排列：墨尔本 -> 上海 -> 铃鹿 -> 蒙特卡洛 -> 斯皮尔伯格 -> 银石 -> 蒙扎 -> 新加坡 -> 拉斯维加斯
 export const CIRCUITS = [
   {
     id: 'au',
@@ -68,6 +68,26 @@ export const CIRCUITS = [
       footnote: [
         '票价：铃鹿官网 2027 日本大奖赛成人三日预售价（含税日元）。排座与出入口为示意。<br/>地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者',
         'Prices: Suzuka website 2027 Japanese GP 3-day advance prices (JPY, tax incl.). Seats and entrances are illustrative.<br/>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+      ],
+    },
+  },
+  {
+    id: 'mc',
+    name: '蒙特卡洛赛道', nameEn: 'Circuit de Monaco',
+    short: '蒙特卡洛', shortEn: 'Monaco',
+    city: '蒙特卡洛', cityEn: 'Monte Carlo', gp: '摩纳哥大奖赛', gpEn: 'Monaco Grand Prix',
+    km: '3.337', turns: 19, hasStands: true, hasSeats: true,
+    load: () => import('./monaco.js'),
+    dict: {
+      title: ['蒙特卡洛赛道 · Circuit de Monaco', 'Circuit de Monaco · Formula 1 Grand Prix de Monaco'],
+      brandName: ['蒙特卡洛赛道', 'Circuit de Monaco'],
+      brandShort: ['蒙特卡洛', 'Monaco'],
+      brandSub: ['Circuit de Monaco · 3.337 km · 19 弯', '蒙特卡洛赛道 · 3.337 km · 19 turns'],
+      splashSub: ['FORMULA 1 · 摩纳哥大奖赛', 'FORMULA 1 · GRAND PRIX DE MONACO'],
+      listSub: ['2026 三日票 · 欧元', '2026 3-day pass · EUR'],
+      footnote: [
+        '票价：2026 摩纳哥大奖赛三日与自由观赛参考口径（欧元，X1/X2 及排座为示意）。地形源自 EU-DEM v1.1 与海港基准校正。<br/>地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者',
+        'Prices: 2026 Monaco GP 3-day & GA reference rates (EUR; X1/X2 and seats are illustrative). Terrain uses EU-DEM v1.1 corrected to harbor datum.<br/>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
       ],
     },
   },
