@@ -51,17 +51,17 @@
       { "turn": 19, "direction": "right", "name": "19 号弯（Antony Noghès 末弯）", "nameEn": "Turn 19 (Antony Noghès)" }
     ],
     "pitGarageOrderEntryToExit": [
-      "McLaren",
       "Mercedes",
-      "Red Bull",
       "Ferrari",
-      "Williams",
+      "Red Bull Racing",
+      "McLaren",
       "Racing Bulls",
-      "Aston Martin",
+      "Alpine",
       "Haas",
-      "Cadillac",
       "Audi",
-      "Alpine"
+      "Williams",
+      "Aston Martin",
+      "Cadillac"
     ],
     "gates": [
       { "id": "S1", "name": "Sector 1 · Boulevard Albert 1er / Sainte-Dévote", "nameZh": "1 号扇区 · 阿尔贝一世大道 / 圣德沃特", "stands": ["X1", "X2", "A1", "Z1"] },

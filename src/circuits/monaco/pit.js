@@ -3,9 +3,9 @@
 //     沿港口东侧北行至 Boulevard Albert 1er 汇入段并延伸至 Sainte-Dévote 内侧出口。
 //   - 弧形双层模块化维修楼 (map.pitBuilding.p, OSM way 1029383901，长约 207.6 m，深 ~9.4 m)：
 //     位于 Boulevard Albert 1er 主发车直道与维修道之间，贴合道路弧线弯曲。
-//   - 按 2026 FIA 摩纳哥大奖赛维修区顺序由南端 Pit Entry 向北端 Pit Exit 排列：
-//       FIA×2 + FOM → McLaren → Mercedes → Red Bull → Ferrari → Williams → Racing Bulls →
-//       Aston Martin → Haas → Cadillac → Audi → Alpine → MARSHALS（共 26 格，开间约 7.98 m）。
+//   - 按 2027 赛季车队车库顺序（2026 年终积分榜，src/teams.js TEAMS）由南端 Pit Entry 向北端 Pit Exit 排列：
+//       FIA×2 + FOM → Mercedes → Ferrari → Red Bull → McLaren → Racing Bulls → Alpine →
+//       Haas → Audi → Williams → Aston Martin → Cadillac → MARSHALS（共 26 格，开间约 7.98 m）。
 //   - 复用 garageInterior（< 320 m 显隐）与 buildPitConsoles 指挥台（东侧维修墙内侧）。
 //   - 跨越 Boulevard Albert 1er 发车线搭建 FIA 发车信号灯架。
 import * as THREE from 'three';
@@ -26,21 +26,6 @@ const BOOTH_OFF = -3.75;   // 维修墙指挥台中心偏移（朝西面向车�
 const WALL_OFF = -4.95;    // 维修墙混凝土护墙偏移（东侧净空内）
 const blend = THREE.MathUtils.smoothstep;
 
-// 2026 FIA 摩纳哥站维修区顺序（南端 Pit Entry -> 北端 Pit Exit）
-const MONACO_2026_ORDER = [
-  'mclaren',
-  'mercedes',
-  'redbull',
-  'ferrari',
-  'williams',
-  'racingbulls',
-  'astonmartin',
-  'haas',
-  'cadillac',
-  'audi',
-  'alpine',
-];
-
 const TEAM_LABELS = {
   redbull: 'RED BULL',
   astonmartin: 'ASTON MARTIN',
@@ -48,9 +33,7 @@ const TEAM_LABELS = {
 };
 
 function resolveMonacoBays() {
-  const byId = new Map(TEAMS.map(t => [t.id, t]));
-  const ordered = MONACO_2026_ORDER.map(id => byId.get(id)).filter(Boolean);
-  return ['FIA', 'FIA', 'FOM', ...ordered.flatMap(t => [t, t]), 'MARSHALS'];
+  return ['FIA', 'FIA', 'FOM', ...TEAMS.flatMap(t => [t, t]), 'MARSHALS'];
 }
 
 /** 沿 map.pit 按 ~1.7 m 加密采样并附带地形高度 */
@@ -295,7 +278,7 @@ function curvedSign(text, width, height, bg = '#172425', segs = 12) {
  *   - 维修道快车道/工作区沥青、分道线、Sortie des stands 并线标线；
  *   - 东侧混凝土维修墙、防护网、Pit Entry 80 限速牌、Pit Exit 绿灯信号柱；
  *   - 沿 OSM 真实弧形轮廓弯曲的双层模块化 F1 维修楼、Paddock Club 玻璃露台、
- *     2026 FIA 11 支车队车房门楣与 garageInterior 车房内景（<320m 显隐）；
+ *     11 支车队车房门楣（按 src/teams.js 最新赛季顺序）与 garageInterior 车房内景（<320m 显隐）；
  *   - 沿维修墙内侧的 buildPitConsoles 车队指挥台；
  *   - Boulevard Albert 1er FIA 发车信号灯架。
  */

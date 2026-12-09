@@ -79,7 +79,7 @@
 
 - **山地高程、港湾与立体海滨隧道**。结合 Copernicus EU-DEM v1.1（25 m）与 OpenStreetMap 对海港水面与高层畸变段进行基准校正，还原从发车直道经 T1 Sainte-Dévote 爬升至 Casino 广场（+45.2 m）的大落差街道、Port Hercule 水域及 84 艘多尺度游艇，并在 Tunnel Louis II 实现洞内连续暖光灯带、混凝土衬砌与上方地表覆土一体共存（支持卫星底图 1:1 贴合山地与洞口通透）。
 - **核心地标与依山城景**。精细呈现蒙特卡洛大赌场、Hôtel de Paris、Café de Paris、广场喷泉与花园、Fairmont 发卡弯 7 层酒店群、Stade Nautique Rainier III 泳池、圣德沃特教堂、亲王宫、Yacht Club 与地中海彩色坡地建筑批处理及夜间暖光窗灯。
-- **看台与 2026 维修区**。沿 Boulevard Albert 1er 弧形维修楼布置 2026 年 11 支车队车房、内景、指挥台与 FIA 发车灯架；收录 X1/X2、A1、Z1、B、C、K（K1–K2/K3–K6/K Gold）、L、M (E/M)、N/O/P 栈桥看台、T（Lower/Upper）、V 与 Le Rocher 巨岩草坡共 15 处观赛区及 2026 EUR 参考票价。
+- **看台与弧形维修区**。沿 Boulevard Albert 1er 弧形维修楼按 2026 年终车队积分榜（2027 赛季顺序，Pit Entry 至 Pit Exit 为 Mercedes 至 Cadillac）布置 11 支车队车房、内景、指挥台与 FIA 发车灯架；收录 X1/X2、A1、Z1、B、C、K（K1–K2/K3–K6/K Gold）、L、M (E/M)、N/O/P 栈桥看台、T（Lower/Upper）、V 与 Le Rocher 巨岩草坡共 15 处观赛区及 2026 EUR 参考票价。
 
 看台、建筑细部与排座编号均为模型示意（X1/X2 随 ACM 规划动态调整）。[摩纳哥数据来源与建模说明](tools/monaco-sources.md)
 

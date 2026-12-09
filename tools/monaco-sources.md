@@ -45,7 +45,7 @@
 | **V** | T19 Antony Noghès 末弯外侧 | €1,420 | 俯瞰 Rascasse 出弯与冲线回发车直道 |
 | **ROCHER** | 亲王宫北麓巨岩坡道（General Admission） | ~€250（周日 €130） | 自由观赛草坡岩阶（+30..+50 m），不对号入座 |
 
-> 维修区排序按 `stands-catalog.json` 中 `pitGarageOrderEntryToExit`（2026/11 支车队编组：McLaren → Mercedes → Red Bull → Ferrari → Williams → Racing Bulls → Aston Martin → Haas → Cadillac → Audi → Alpine）沿弧形维修楼布置。
+> 维修区排序按 `src/teams.js` 最新 2027 赛季序列（即 2026 年终车队积分榜顺序，`stands-catalog.json` 中 `pitGarageOrderEntryToExit`：Mercedes → Ferrari → Red Bull Racing → McLaren → Racing Bulls → Alpine → Haas → Audi → Williams → Aston Martin → Cadillac）沿弧形维修楼自 Pit Entry 向 Pit Exit 布置。
 
 ## 4. 离线数据重建与校验命令
 
