@@ -5,7 +5,7 @@
 //   二层：围场俱乐部，整面玻璃 + 两块大屏
 //   屋顶：深灰檐口带 + 屋顶平台玻璃栏板 + 屋面设备
 //   维修通道：各车停车位标线、头顶灯架、轮胎堆
-// 车库按 2026 赛季车库顺序排列（data.js 中的 TEAMS），冠军车队靠近维修通道入口（16 号弯一端）。
+// 车库按 2026 赛季车队积分榜年终排名分配（2027 赛季顺序，teams.js 中的 TEAMS），冠军车队（Mercedes）靠近维修通道入口（16 号弯一端）。
 // 车队名称牌用文字绘制；如在 public/brand/manifest.json 中提供了授权的车队标志，会自动替换上去。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';

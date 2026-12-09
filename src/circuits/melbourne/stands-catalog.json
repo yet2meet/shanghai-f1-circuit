@@ -62,30 +62,30 @@
       { "turn": 14, "direction": "right", "name": "14 号弯（Prost · 维修区入口旁末弯）", "nameEn": "Turn 14 (Prost · final corner by pit entry)" }
     ],
     "pitGarageOrderPitExitToEntry": [
-      "McLaren",
       "Mercedes",
-      "Red Bull",
       "Ferrari",
-      "Williams",
+      "Red Bull",
+      "McLaren",
       "Racing Bulls",
-      "Aston Martin",
+      "Alpine",
       "Haas",
       "Audi",
-      "Alpine",
+      "Williams",
+      "Aston Martin",
       "Cadillac"
     ],
     "pitGarageOrderRaceDirection": [
       "Cadillac",
-      "Alpine",
+      "Aston Martin",
+      "Williams",
       "Audi",
       "Haas",
-      "Aston Martin",
+      "Alpine",
       "Racing Bulls",
-      "Williams",
-      "Ferrari",
+      "McLaren",
       "Red Bull",
-      "Mercedes",
-      "McLaren"
+      "Ferrari",
+      "Mercedes"
     ],
     "gates": [
       { "id": "1", "name": "Gate 1 · Canterbury Road", "nameZh": "1 号门 · Canterbury Road", "stands": ["PIA", "FAN", "JON", "BRA", "SEN", "PAD"] },
@@ -113,8 +113,8 @@
       "kind": "grandstand",
       "name": "皮亚斯特里看台",
       "nameEn": "Piastri Grandstand",
-      "turns": "主直道北段 · 起终点线旁 · 正对 McLaren 车房",
-      "turnsEn": "North main straight · start/finish line · opposite McLaren garage",
+      "turns": "主直道北段 · 起终点线旁 · 正对维修区出口端首位车房（2027 赛季 Mercedes）",
+      "turnsEn": "North main straight · start/finish line · opposite pit-exit lead garage (2027: Mercedes)",
       "side": "outside",
       "roof": "partial",
       "roofNote": "2026 new stand carved from north end of Fangio. Standard rows A–N uncovered; Premium upper rows AA–NN mostly covered (first ~5 rows barely under roof).",
@@ -128,8 +128,8 @@
         { "code": "PIA-PREM", "name": "Premium (Rows AA–NN)", "covered": true, "price": null, "priceBasis": "not published" }
       ],
       "color": "red",
-      "desc": "2026 新增主场看台，正对 McLaren 车房与起终点线，直击发车与进站。A–N 排露天，AA–NN 排有顶棚。",
-      "descEn": "New for 2026 opposite the McLaren garage and start/finish line, facing the grid and pit stops. Rows A–N open-air; AA–NN roofed.",
+      "desc": "2026 新增主场看台，正对维修区出口端首位车房（2027 赛季 Mercedes）与起终点线，直击发车与进站。A–N 排露天，AA–NN 排有顶棚。",
+      "descEn": "New for 2026 opposite the pit-exit lead garage (2027: Mercedes) and start/finish line, facing the grid and pit stops. Rows A–N open-air; AA–NN roofed.",
       "sourceUrl": "https://oversteer48.com/piastri-grandstand-australian-grand-prix/"
     },
     {

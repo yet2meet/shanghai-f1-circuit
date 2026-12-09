@@ -173,8 +173,8 @@ export default {
     notes: () => [
       t('采用红牛环 10 弯顺时针现役布局（4.326 km），结合 Copernicus EU-DEM v1.1（25 m）与 OpenStreetMap 还原从发车直道经 T1→T3 约 65 米的山地爬坡高差，以及 T1/T9/T10 红白奥地利国旗缓冲区与 4 条下穿隧道。局部路肩、护墙与砂石区边界为示意。',
         'Uses the 10-corner clockwise Red Bull Ring layout (4.326 km), combining Copernicus EU-DEM v1.1 (25 m) and OpenStreetMap to model the ~65 m climb from the main straight through Turns 1–3, Austrian-flag runoffs at T1/T9/T10, and four underpass tunnels. Kerbs, barriers and trap edges are illustrative.'),
-      t('按 FIA 2026 维修道图布置 11 支车队车房、Paddock Club 露台、Voestalpine Wing 迎宾翼楼、内场巨型红牛雕像（Der Bulle vom Spielberg）及 Landhotel Schönberghof。车房陈设与建筑立面为示意。',
-        'Arranges all 11 2026 teams along the FIA pit lane, with the Paddock Club deck, Voestalpine Wing & Welcome Center, Der Bulle vom Spielberg sculpture and Landhotel Schönberghof. Interiors and facades are illustrative.'),
+      t('按 FIA 奥地利大奖赛维修道格局布置 11 支车队车房（按 2026 年终积分榜 / 2027 赛季顺序，Pit Entry 东端至 Pit Exit 西端为 Mercedes 至 Cadillac）、Paddock Club 露台、Voestalpine Wing 迎宾翼楼、内场巨型红牛雕像（Der Bulle vom Spielberg）及 Landhotel Schönberghof。车房陈设与建筑立面为示意。',
+        'Arranges all 11 teams along the FIA pit lane layout by the 2026 constructors\' standings (2027 season order, Pit Entry east to Pit Exit west: Mercedes through Cadillac), with the Paddock Club deck, Voestalpine Wing & Welcome Center, Der Bulle vom Spielberg sculpture and Landhotel Schönberghof. Interiors and facades are illustrative.'),
       t('收录 2026 奥地利大奖赛 12 处官方观赛区（Start-Ziel、Steiermark、Red Bull A–N、T3、Schönberg、Green Zone GA、Nord、Mitte、T8、T9、T10 与 Paddock Club）及三日周末 EUR 参考价，配套 Gates A–F 观众入口。模型排座为示意。',
         'Includes all 12 official 2026 viewing areas (Start-Ziel, Steiermark, Red Bull A–N, T3, Schönberg, Green Zone GA, Nord, Mitte, T8, T9, T10 and Paddock Club) with 3-day EUR reference prices and Gates A–F. Seats are schematic.'),
     ],

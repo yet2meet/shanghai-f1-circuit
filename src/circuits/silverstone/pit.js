@@ -1,4 +1,4 @@
-// Silverstone Wing：轮廓取 OSM way 227332429，41 间车库格局参考银石翼楼维修通道，按 2026 赛季 11 支车队排列。
+// Silverstone Wing：轮廓取 OSM way 227332429，41 间车库格局参考银石翼楼维修通道，按 2027 赛季 11 支车队排列。
 // 屋顶高度与立面细节为示意，30 m 是建筑翼尖的高度而非整栋屋高。
 import * as THREE from 'three';
 import { buildPitBuilding } from '../../pitbuilding.js';
@@ -7,10 +7,10 @@ import { std } from '../../util.js';
 import osm from './osm-data.json';
 import { buildPitWorkspace } from './pit-workspace.js';
 
-// 2026 赛季 11 支车队按 2025 车队榜顺序分配于银石翼楼 41 间车库（由维修区入口到出口）：
-// 01 FOM, 02–05 FIA, 06–17 McLaren/Mercedes/Red Bull/Ferrari, 18 FIA,
-// 19–33 Williams/Racing Bulls/Aston Martin/Haas/Audi, 34 Pirelli,
-// 35–40 Alpine/Cadillac, 41 FOM。
+// 2027 赛季 11 支车队按 2026 年终车队积分榜顺序分配于银石翼楼 41 间车库（由维修区入口到出口）：
+// 01 FOM, 02–05 FIA, 06–17 Mercedes/Ferrari/Red Bull/McLaren, 18 FIA,
+// 19–33 Racing Bulls/Alpine/Haas/Audi/Williams, 34 Pirelli,
+// 35–40 Aston Martin/Cadillac, 41 FOM。
 const slots = ['FOM', 'FIA', 'FIA', 'FIA', 'FIA'];
 for (const team of TEAMS.slice(0, 4)) slots.push(team, team, team);
 slots.push('FIA');

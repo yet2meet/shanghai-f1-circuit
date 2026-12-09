@@ -1,9 +1,9 @@
-// Red Bull Ring 维修区（2026 奥地利大奖赛 FIA 官方维修区 V1 - 25/06/2026）：
+// Red Bull Ring 维修区（格局参考 2026 奥地利大奖赛 FIA 官方维修区 V1，车队顺序按 2026 年终积分榜更新为 2027 赛季顺序）：
 //   - 维修道 Boxenstraße (way 289111668) 位于主直道北侧内场，东端 Pit Entry (T9–T10 之间) → 西端 Pit Exit (T1 出口内侧)。
 //   - 维修楼 Box (way 118364939) 长约 305 m，共 40 开间，由东(Pit Entry)向西(Pit Exit)排列：
-//       FIA×3 + FOM + MARSHALS + WALKWAY → McLaren(1-3) → Mercedes(4-6) → Red Bull(7-9) →
-//       Ferrari(10-12) → [Control Line] → Williams(12A/14/15) → Racing Bulls(16-18) →
-//       WALKWAY → Aston Martin(19-21) → Haas(22-24) → Audi(25-27) → Alpine(28-30) → Cadillac(30-32)。
+//       FIA×3 + FOM + MARSHALS + WALKWAY → Mercedes(1-3) → Ferrari(4-6) → Red Bull(7-9) →
+//       McLaren(10-12) → [Control Line] → Racing Bulls(12A/14/15) → Alpine(16-18) →
+//       WALKWAY → Haas(19-21) → Audi(22-24) → Williams(25-27) → Aston Martin(28-30) → Cadillac(30-32)。
 //   - 复用 buildPitConsoles（src/circuits/pit-consoles.js）与 garageInterior（src/garage-interior.js）。
 //   - 含二层 Paddock Club 玻璃立面与露台、东侧赛会控制塔与领奖台、屋顶媒体区、起点发车灯架与 Paddock 内场服务铺面。
 import * as THREE from 'three';
@@ -25,24 +25,14 @@ const WALL_OFF = 5.55;
 const BOOTH_OFF = 4.25;
 const blend = THREE.MathUtils.smoothstep;
 
-// 2026 奥地利大奖赛 FIA 维修区 40 开间顺序（由 Pit Entry 东端 x=0 → Pit Exit 西端 x=length）
-const BY_ID = Object.fromEntries(TEAMS.map(t => [t.id, t]));
+// 奥地利大奖赛 FIA 维修区 40 开间格局，车队按 2026 年终积分榜（2027 赛季顺序）由 Pit Entry 东端 x=0 → Pit Exit 西端 x=length 排列
 const BAYS = [
   'FIA', 'FIA', 'FIA', 'FOM', 'MARSHALS', 'WALKWAY',
-  ...Array(3).fill(BY_ID.mclaren),
-  ...Array(3).fill(BY_ID.mercedes),
-  ...Array(3).fill(BY_ID.redbull),
-  ...Array(3).fill(BY_ID.ferrari),
-  ...Array(3).fill(BY_ID.williams),
-  ...Array(3).fill(BY_ID.racingbulls),
+  ...TEAMS.slice(0, 6).flatMap(t => [t, t, t]),
   'WALKWAY',
-  ...Array(3).fill(BY_ID.astonmartin),
-  ...Array(3).fill(BY_ID.haas),
-  ...Array(3).fill(BY_ID.audi),
-  ...Array(3).fill(BY_ID.alpine),
-  ...Array(3).fill(BY_ID.cadillac),
+  ...TEAMS.slice(6).flatMap(t => [t, t, t]),
 ];
-const CONTROL_AFTER_BAY = 17; // Ferrari Bay 12 (idx 17) 与 Williams Bay 12A (idx 18) 之间
+const CONTROL_AFTER_BAY = 17; // 实体 Control Line 位于 Bay 12 (idx 17，2027 赛季 McLaren) 与 Bay 12A (idx 18，2027 赛季 Racing Bulls) 之间
 
 /** 沿 map.pit 按 ~1.7 m 加密采样并附带地形高度 */
 export function pitPath(map, getGround = terrainGroundAt) {
@@ -482,7 +472,7 @@ export function buildPit(scene, track, map, pathArg, groundArg, opts = {}) {
   body.box(rails, length, 7.65, -0.15, 0.09, 3.66, 0.13);
   body.box(rails, length, 7.65, depth + 0.15, 0.09, 3.66, 0.13);
 
-  // Control Line（位于 Ferrari 12 与 Williams 12A 之间）
+  // Control Line（位于 Bay 12 / McLaren 与 Bay 12A / Racing Bulls 之间）
   {
     const xCtrl = (CONTROL_AFTER_BAY + 1) * bayWidth;
     const ctrlFront = garages.localToWorld(new THREE.Vector3(xCtrl, 0, 0));

@@ -8,13 +8,15 @@ import { groundDetail } from '../../textures.js';
 import { V, canvasTex, makePath, ribbon, rng, std, wall } from '../../util.js';
 import { addRoadFill } from './night-lighting.js';
 
-// FIA 2026 Singapore GP Pit Lane V2, p. 2：编号与分配按入口到出口排列。
-const pitTeams = [
-  ['mclaren', 9, 'McLaren / Mercedes'], ['mercedes', 12],
-  ['redbull', 15, 'Red Bull / Ferrari'], ['ferrari', 18],
-  ['williams', 22, 'Williams / Racing Bulls'], ['racingbulls', 24],
-  ['astonmartin', 28], ['haas', 31], ['audi', 34], ['alpine', 37], ['cadillac', 40],
-].map(([id, stopBay, shared]) => ({ team: TEAMS.find((team) => team.id === id), stopBay, shared }));
+// 车库格局与换胎位参考 FIA 2026 新加坡站维修通道图 V2 (p. 2)，车队按 2026 车队年终积分榜（2027 赛季顺序）由入口到出口排列。
+const STOP_BAYS = [9, 12, 15, 18, 22, 24, 28, 31, 34, 37, 40];
+const SHARED_AFTER = new Set([0, 2, 4]);
+const shortName = (team) => team.name.replace(/ Racing$/, '');
+const pitTeams = TEAMS.map((team, i) => ({
+  team,
+  stopBay: STOP_BAYS[i],
+  shared: SHARED_AFTER.has(i) ? `${shortName(team)} / ${shortName(TEAMS[i + 1])}` : undefined,
+}));
 export const SG_GARAGE_SLOTS = ['FOM', 'FIA', 'FIA', 'FIA', 'FIA'];
 for (const { team, shared } of pitTeams) {
   SG_GARAGE_SLOTS.push(team, team, team);

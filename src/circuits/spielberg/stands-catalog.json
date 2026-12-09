@@ -57,30 +57,30 @@
       { "turn": 10, "direction": "right", "name": "10 号弯（Red Bull Mobile 末弯）", "nameEn": "Turn 10 (Red Bull Mobile)" }
     ],
     "pitGarageOrderRaceDirection": [
-      "McLaren",
       "Mercedes",
-      "Red Bull",
       "Ferrari",
-      "Williams",
+      "Red Bull",
+      "McLaren",
       "Racing Bulls",
-      "Aston Martin",
+      "Alpine",
       "Haas",
       "Audi",
-      "Alpine",
+      "Williams",
+      "Aston Martin",
       "Cadillac"
     ],
     "pitGarageOrderPitExitToEntry": [
       "Cadillac",
-      "Alpine",
+      "Aston Martin",
+      "Williams",
       "Audi",
       "Haas",
-      "Aston Martin",
+      "Alpine",
       "Racing Bulls",
-      "Williams",
-      "Ferrari",
+      "McLaren",
       "Red Bull",
-      "Mercedes",
-      "McLaren"
+      "Ferrari",
+      "Mercedes"
     ],
     "gates": [
       { "id": "A", "name": "Gate A · Main Entrance (Start-Ziel / Paddock)", "nameZh": "A 号门 · 主入口（Start-Ziel / 围场）", "stands": ["SZ", "PAD"] },

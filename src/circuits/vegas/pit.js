@@ -15,8 +15,8 @@ const WALL_OFF = -5.20;   // pit wall concrete barrier
 const BOOTH_OFF = -4.05;  // team pit wall consoles
 const blend = THREE.MathUtils.smoothstep;
 
-// 2026 Las Vegas GP Pit Building (Grand Prix Plaza):
-// 4 FIA bays (Pit Exit / NE) + 11 teams x 4 bays (McLaren -> Cadillac) + 4 FOM bays (Pit Entry / SW) = 52 bays.
+// Las Vegas GP Pit Building (Grand Prix Plaza, 2027 season order per 2026 constructors' standings):
+// 4 FIA bays (Pit Exit / NE) + 11 teams x 4 bays (Mercedes -> Cadillac) + 4 FOM bays (Pit Entry / SW) = 52 bays.
 const BAY_COUNT = 52;
 const TEAM_OFFSET = 4;
 const BAYS_PER_TEAM = 4;
@@ -212,7 +212,7 @@ export function buildPit(scene, track, map, path = buildPitPath(map.pit, 1.8)) {
     garages.add(clubSign);
   }
 
-  // Divide ground floor into 52 bays: 4 FIA + 11 teams x 4 bays (McLaren -> Cadillac) + 4 FOM.
+  // Divide ground floor into 52 bays: 4 FIA + 11 teams x 4 bays (Mercedes -> Cadillac) + 4 FOM.
   const bayWidth = length / BAY_COUNT;
   const bays = Array.from({ length: BAY_COUNT }, (_, i) => {
     const slot = Math.floor((i - TEAM_OFFSET) / BAYS_PER_TEAM);

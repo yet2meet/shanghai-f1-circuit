@@ -15,9 +15,9 @@ const WALL_OFF = 5.42;
 const BOOTH_OFF = 4.25;
 const blend = THREE.MathUtils.smoothstep;
 
-// FIA 2026 Australian GP Pit Building:
+// FIA Australian GP Pit Building (2027 season order per 2026 constructors' standings):
 // 4 FIA bays (Pit Entry / south) + 11 teams x 4 bays + 4 FOM bays (Pit Exit / north) = 52 bays.
-// Local X runs south (Entry, x=0) -> north (Exit, x=length), so Pit Exit -> Pit Entry is McLaren -> Cadillac.
+// Local X runs south (Entry, x=0) -> north (Exit, x=length), so Pit Exit -> Pit Entry is Mercedes -> Cadillac.
 const BAY_COUNT = 52;
 const TEAM_OFFSET = 4;
 const BAYS_PER_TEAM = 4;
@@ -136,7 +136,7 @@ export function buildPit(scene, track, map, path = buildPitPath(map.pit)) {
     garages.add(clubSign);
   }
 
-  // Divide Pit Building into 52 bays: 4 FIA + 11 teams x 4 bays (Cadillac -> McLaren south-to-north) + 4 FOM.
+  // Divide Pit Building into 52 bays: 4 FIA + 11 teams x 4 bays (Cadillac -> Mercedes south-to-north) + 4 FOM.
   const bayWidth = length / BAY_COUNT;
   const bays = Array.from({ length: BAY_COUNT }, (_, i) => {
     const slot = Math.floor((i - TEAM_OFFSET) / BAYS_PER_TEAM);

@@ -142,8 +142,8 @@ export default {
         'Uses the 2022+ 14-corner clockwise layout (5.278 km) featuring the fast lakeside straight to Turns 9–10. The site uses a flat datum; widths, kerbs, barriers and runoffs are illustrative.'),
       t('包含 2026 年 17 座现役对号看台（含新设 Piastri 看台，已剔除 2026 停用的 Moss 看台）、Paddock Club 上层平台与 Park Pass 自由观赛区。看台台体、顶棚边界、出入口和模型排座均为示意。',
         'Includes all 17 active 2026 reserved grandstands (including the new Piastri stand, excluding Moss removed for 2026), Paddock Club and Park Pass GA. Stand geometry, canopies, gates and seat counts are illustrative.'),
-      t('维修区沿用 FIA 2026 澳大利亚大奖赛维修道图排列 11 支车队车房（北端 Pit Exit → 南端 Pit Entry：McLaren 至 Cadillac）。园区开放 Gate 1、2、3、5、8、9、10 七处观众入口及跨赛道人行桥。',
-        'The pit building arranges all 11 2026 teams per the FIA diagram (Pit Exit to Pit Entry: McLaren through Cadillac). Seven active spectator gates (1, 2, 3, 5, 8, 9, 10) and track footbridges are modeled.'),
+      t('维修区沿用 FIA 澳大利亚大奖赛维修道图方向并按 2026 年终积分榜（2027 赛季顺序）排列 11 支车队车房（北端 Pit Exit → 南端 Pit Entry：Mercedes 至 Cadillac）。园区开放 Gate 1、2、3、5、8、9、10 七处观众入口及跨赛道人行桥。',
+        'The pit building follows the FIA Australian GP diagram layout and arranges all 11 teams by the 2026 constructors\' standings (2027 season order, Pit Exit to Pit Entry: Mercedes through Cadillac). Seven active spectator gates (1, 2, 3, 5, 8, 9, 10) and track footbridges are modeled.'),
     ],
     sources: () => `${t('赛道中心线：', 'Track centreline: ')}<a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener">bacinger/f1-circuits</a>${t('（MIT）；赛事与票务参考：', ' (MIT); Event & ticketing references: ')}<a href="${fiaSource}" target="_blank" rel="noopener">FIA 2026</a>${t('、', ', ')}<a href="${gpTickets}" target="_blank" rel="noopener">${t('官方票务', 'Official tickets')}</a>${t('、', ', ')}<a href="${gpMap}" target="_blank" rel="noopener">${t('官方园区图', 'Official event map')}</a>`,
     guide: {
