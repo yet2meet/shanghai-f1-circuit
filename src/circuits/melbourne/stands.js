@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { TIER, tint } from '../../palette.js';
-import { groundDetail } from '../../textures.js';
-import { std } from '../../util.js';
-import { safeMerge } from '../../geo-kit.js';
-import { buildGrandstands } from '../../grandstand-kit.js';
+import { TIER, tint } from '../../engine/palette.js';
+import { groundDetail } from '../../engine/textures.js';
+import { std } from '../../engine/util.js';
+import { safeMerge } from '../../kits/geo-kit.js';
+import { buildGrandstands } from '../../kits/grandstand-kit.js';
 import {
   applyArcCurve,
   applyStandLayoutMeta,
@@ -11,7 +11,7 @@ import {
   buildHospitalityStand,
   polygonFrame,
   STAND_TIER_COLORS,
-} from '../../stand-catalog-kit.js';
+} from '../../kits/stand-catalog-kit.js';
 import catalog from './stands-catalog.json';
 import layout from './stand-layout.json';
 

@@ -1,7 +1,7 @@
 // Esplanade Drive 的桥与南引道：OSM ways 35037538、528539591、173779730。
 import * as THREE from 'three';
-import { groundDetail } from '../../textures.js';
-import { canvasTex, makePath, ribbon, std, V } from '../../util.js';
+import { groundDetail } from '../../engine/textures.js';
+import { canvasTex, makePath, ribbon, std, V } from '../../engine/util.js';
 
 const FROM = [-1707.1, -411.7];
 const TO = [-1620.8, -135];

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { asGround } from '../../osm.js';
-import { groundDetail } from '../../textures.js';
-import { canvasTex, floodlit, makePath, nightEmissives, ribbon, rng, std, V } from '../../util.js';
-import { meshBatch, sign } from '../../mesh-kit.js';
-import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../circuit-kit.js';
+import { asGround } from '../../engine/osm.js';
+import { groundDetail } from '../../engine/textures.js';
+import { canvasTex, floodlit, makePath, nightEmissives, ribbon, rng, std, V } from '../../engine/util.js';
+import { meshBatch, sign } from '../../kits/mesh-kit.js';
+import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../kits/circuit-kit.js';
 import {
   distPointToPolyEdge,
   ensureCCW,
@@ -14,7 +14,7 @@ import {
   signedArea,
   splitCapsSides,
   wallUV,
-} from '../../geo-kit.js';
+} from '../../kits/geo-kit.js';
 import {
   addInstancedLayer,
   createPointSpacingGrid,
@@ -26,7 +26,7 @@ import {
   safeDiff,
   safeUnion,
   validRing,
-} from '../../scenery-kit.js';
+} from '../../kits/scenery-kit.js';
 import { buildCrossings, crossingWays } from './crossing.js';
 import standLayout from './stand-layout.json';
 

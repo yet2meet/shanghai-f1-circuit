@@ -1,21 +1,21 @@
 // 银石 2025 英国站场景。路线与建筑轮廓采用地图数据。
 import * as THREE from 'three';
-import { t } from '../i18n.js';
-import { V, makePath, ribbon, std } from '../util.js';
-import { safeMerge } from '../geo-kit.js';
-import { intersectTrackEdgeOffsets } from '../pit-kit.js';
-import { asGround, buildOSM } from '../osm.js';
-import { buildTrack } from '../track.js';
-import { contains, plainAsphalt } from '../circuit-kit.js';
-import { defineCircuit, pitDetailUpdater, placeStartControl } from '../circuit-factory.js';
-import { buildGrandstands } from '../grandstand-kit.js';
+import { t } from '../engine/i18n.js';
+import { V, makePath, ribbon, std } from '../engine/util.js';
+import { safeMerge } from '../kits/geo-kit.js';
+import { intersectTrackEdgeOffsets } from '../kits/pit-kit.js';
+import { asGround, buildOSM } from '../engine/osm.js';
+import { buildTrack } from '../engine/track.js';
+import { contains, plainAsphalt } from '../kits/circuit-kit.js';
+import { defineCircuit, pitDetailUpdater, placeStartControl } from '../kits/circuit-factory.js';
+import { buildGrandstands } from '../kits/grandstand-kit.js';
 import { silverstoneStandSpecs } from './silverstone/stands-data.js';
 import { buildSilverstonePit } from './silverstone/pit.js';
 import { silverstoneRoads } from './silverstone/roads.js';
 import { buildSilverstoneBuildings, FEATURE_BUILDINGS } from './silverstone/buildings.js';
 import { buildSilverstoneSigns, SIGN_FOOTPRINTS } from './silverstone/signs.js';
 import { TRACK_POINTS, TURNS, TRUE_NORTH } from './silverstone/track-data.js';
-import { loadCircuitJson } from '../circuit-data.js';
+import { loadCircuitJson } from '../engine/circuit-data.js';
 import projection from './silverstone/projection.json';
 
 const osm = await loadCircuitJson('gb', 'osm-data.json');

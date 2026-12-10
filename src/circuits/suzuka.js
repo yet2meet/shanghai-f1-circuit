@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { t } from '../i18n.js';
-import { V, std } from '../util.js';
-import { buildTrack } from '../track.js';
-import { buildPitPath, indexPath, plainAsphalt, polygonIndex } from '../circuit-kit.js';
-import { defineCircuit, placeStartControl } from '../circuit-factory.js';
+import { t } from '../engine/i18n.js';
+import { V, std } from '../engine/util.js';
+import { buildTrack } from '../engine/track.js';
+import { buildPitPath, indexPath, plainAsphalt, polygonIndex } from '../kits/circuit-kit.js';
+import { defineCircuit, placeStartControl } from '../kits/circuit-factory.js';
 import { crossover, buildCrossover, setCrossoverHeights } from './suzuka/crossover.js';
 import { buildStands, standPlans } from './suzuka/stands.js';
 import { garageFrame, buildPit } from './suzuka/pit.js';
@@ -13,8 +13,8 @@ import { buildSpectatorEntrance } from './suzuka/entrance.js';
 import { connectedRoads } from './suzuka/road-network.js';
 import { areas, blossomAreas, buildings, forestAt, GROUND_COLOR, parkingLink, roads, showRoad, VERGE_COLOR } from './suzuka/scenery.js';
 import { buildLandCover, buildRoads, buildShoulders, pondShorelines } from './suzuka/terrain.js';
-import { meshBatch, sign } from '../mesh-kit.js';
-import { loadCircuitJson } from '../circuit-data.js';
+import { meshBatch, sign } from '../kits/mesh-kit.js';
+import { loadCircuitJson } from '../engine/circuit-data.js';
 import projection from './suzuka/projection.json';
 
 const map = await loadCircuitJson('jp');

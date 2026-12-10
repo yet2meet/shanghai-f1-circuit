@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import { t } from '../i18n.js';
-import { buildPitPath, fitRunoffToStands, indexPath, plainAsphalt } from '../circuit-kit.js';
-import { buildTrack } from '../track.js';
-import { V } from '../util.js';
-import { buildGrandstands } from '../grandstand-kit.js';
-import { defineCircuit, pitEdgeSkip, placeStartControl } from '../circuit-factory.js';
+import { t } from '../engine/i18n.js';
+import { buildPitPath, fitRunoffToStands, indexPath, plainAsphalt } from '../kits/circuit-kit.js';
+import { buildTrack } from '../engine/track.js';
+import { V } from '../engine/util.js';
+import { buildGrandstands } from '../kits/grandstand-kit.js';
+import { defineCircuit, pitEdgeSkip, placeStartControl } from '../kits/circuit-factory.js';
 import { buildBanking } from './monza/banking.js';
 import { buildPit } from './monza/pit.js';
 import { buildScenery, groundWithPortals } from './monza/scenery.js';
 import { standPlans } from './monza/stands.js';
-import { loadCircuitJson } from '../circuit-data.js';
+import { loadCircuitJson } from '../engine/circuit-data.js';
 import projection from './monza/projection.json';
 
 const map = await loadCircuitJson('it');

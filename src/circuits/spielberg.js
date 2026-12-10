@@ -1,15 +1,15 @@
 // 斯皮尔伯格红牛环赛道（2026 奥地利大奖赛）档案。
 // 资料与精度说明见 tools/spielberg-sources.md。
-import { t } from '../i18n.js';
-import { fitRunoffToStands, indexPath, plainAsphalt } from '../circuit-kit.js';
-import { buildTrack } from '../track.js';
-import { defineCircuit, pitEdgeSkip, placeStartControl } from '../circuit-factory.js';
+import { t } from '../engine/i18n.js';
+import { fitRunoffToStands, indexPath, plainAsphalt } from '../kits/circuit-kit.js';
+import { buildTrack } from '../engine/track.js';
+import { defineCircuit, pitEdgeSkip, placeStartControl } from '../kits/circuit-factory.js';
 import { buildTerrain, buildFarTerrain, groundAt } from './spielberg/terrain.js';
 import { buildPit, pitPath } from './spielberg/pit.js';
 import { buildSpielbergLandmarks } from './spielberg/landmarks.js';
 import { buildScenery } from './spielberg/scenery.js';
 import { buildSpielbergStands, standPlans } from './spielberg/stands.js';
-import { loadCircuitJson } from '../circuit-data.js';
+import { loadCircuitJson } from '../engine/circuit-data.js';
 import projection from './spielberg/projection.json';
 
 const map = await loadCircuitJson('at');

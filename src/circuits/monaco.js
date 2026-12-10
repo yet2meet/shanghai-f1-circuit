@@ -1,16 +1,16 @@
 // 摩纳哥蒙特卡洛赛道档案（Circuit de Monaco · 2026 Formula 1 Grand Prix de Monaco）。
 // 资料口径、高程基准与看台定价说明见 tools/monaco-sources.md。
-import { t } from '../i18n.js';
-import { indexPath, plainAsphalt } from '../circuit-kit.js';
-import { buildTrack } from '../track.js';
-import { defineCircuit, placeStartControl } from '../circuit-factory.js';
+import { t } from '../engine/i18n.js';
+import { indexPath, plainAsphalt } from '../kits/circuit-kit.js';
+import { buildTrack } from '../engine/track.js';
+import { defineCircuit, placeStartControl } from '../kits/circuit-factory.js';
 import { buildTerrain, buildFarTerrain, groundAt } from './monaco/terrain.js';
 import { buildTunnelAndRoads } from './monaco/tunnel-roads.js';
 import { buildPit, pitPath } from './monaco/pit.js';
 import { buildMonacoLandmarks } from './monaco/landmarks.js';
 import { buildScenery } from './monaco/scenery.js';
 import { buildMonacoStands } from './monaco/stands.js';
-import { loadCircuitJson } from '../circuit-data.js';
+import { loadCircuitJson } from '../engine/circuit-data.js';
 import projection from './monaco/projection.json';
 
 const map = await loadCircuitJson('mc');

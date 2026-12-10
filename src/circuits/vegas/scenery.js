@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { createProceduralFacade, drawFacadeGrid } from '../../facade-shader.js';
-import { asGround } from '../../osm.js';
-import { groundDetail } from '../../textures.js';
-import { lampMat, night, rng, std, V } from '../../util.js';
-import { contains, indexPath } from '../../circuit-kit.js';
+import { createProceduralFacade, drawFacadeGrid } from '../../engine/facade-shader.js';
+import { asGround } from '../../engine/osm.js';
+import { groundDetail } from '../../engine/textures.js';
+import { lampMat, night, rng, std, V } from '../../engine/util.js';
+import { contains, indexPath } from '../../kits/circuit-kit.js';
 import {
   bounds,
   offsetUV,
@@ -12,14 +12,14 @@ import {
   shapeFromPoly,
   splitCapsSides,
   wallUV,
-} from '../../geo-kit.js';
+} from '../../kits/geo-kit.js';
 import {
   addInstancedLayer,
   addPerimeterBand,
   buildGlowSprites,
   buildPalmCrownGeo,
   makeRadialGlowTexture,
-} from '../../scenery-kit.js';
+} from '../../kits/scenery-kit.js';
 
 export const LANDMARKS = [
   {

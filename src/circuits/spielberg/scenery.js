@@ -3,15 +3,15 @@
 // Driving Center dynamic tracks, waters, helipad, Landhotel Schönberghof, 475 slope-grounded buildings,
 // Gates A–F portals, and shadow-free InstancedMesh Styrian conifer/mixed woodland.
 import * as THREE from 'three';
-import { asGround } from '../../osm.js';
-import { drawFacadeGrid } from '../../facade-shader.js';
-import { groundDetail } from '../../textures.js';
-import { canvasTex, floodlit, lampMat, ribbon, rng, std, V } from '../../util.js';
-import { meshBatch, sign } from '../../mesh-kit.js';
-import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../circuit-kit.js';
-import { computeOBB, distToSegSq2D, polyAreaAbs, safeMerge, toPairs } from '../../geo-kit.js';
-import { buildSegmentedRibbon, getOsmGroup, terrainPolyGeo } from '../../roads-kit.js';
-import { buildBuildingVolume } from '../../building-kit.js';
+import { asGround } from '../../engine/osm.js';
+import { drawFacadeGrid } from '../../engine/facade-shader.js';
+import { groundDetail } from '../../engine/textures.js';
+import { canvasTex, floodlit, lampMat, ribbon, rng, std, V } from '../../engine/util.js';
+import { meshBatch, sign } from '../../kits/mesh-kit.js';
+import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../kits/circuit-kit.js';
+import { computeOBB, distToSegSq2D, polyAreaAbs, safeMerge, toPairs } from '../../kits/geo-kit.js';
+import { buildSegmentedRibbon, getOsmGroup, terrainPolyGeo } from '../../kits/roads-kit.js';
+import { buildBuildingVolume } from '../../kits/building-kit.js';
 import {
   addFlatRoofCap,
   addFootprintHippedRoof,
@@ -20,7 +20,7 @@ import {
   createLitCanvasMaterial,
   createSegmentGrid,
   makeTileRoofMat,
-} from '../../scenery-kit.js';
+} from '../../kits/scenery-kit.js';
 import { groundAt } from './terrain.js';
 import standLayout from './stand-layout.json';
 

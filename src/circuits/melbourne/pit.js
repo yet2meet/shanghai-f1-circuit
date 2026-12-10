@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { TEAMS } from '../../teams.js';
-import { std, V } from '../../util.js';
-import { garageInterior } from '../../garage-interior.js';
-import { meshBatch, sign } from '../../mesh-kit.js';
-import { buildPitPath } from '../../circuit-kit.js';
+import { TEAMS } from '../../engine/teams.js';
+import { std, V } from '../../engine/util.js';
+import { garageInterior } from '../../kits/garage-interior.js';
+import { meshBatch, sign } from '../../kits/mesh-kit.js';
+import { buildPitPath } from '../../kits/circuit-kit.js';
 import {
   buildPitBays,
   buildTeamStopsAndConsoles,
@@ -11,7 +11,7 @@ import {
   createPitLaneContext,
   emitPitBayGrid,
   emitPitWallBeams,
-} from '../../pit-kit.js';
+} from '../../kits/pit-kit.js';
 
 const SURFACE = 0.163;
 const FAST_LEFT = 3.30;

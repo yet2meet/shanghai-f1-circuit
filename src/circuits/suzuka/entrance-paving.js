@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import clipping from 'polygon-clipping';
-import { asGround } from '../../osm.js';
-import { groundDetail } from '../../textures.js';
-import { ribbon, std, V } from '../../util.js';
+import { asGround } from '../../engine/osm.js';
+import { groundDetail } from '../../engine/textures.js';
+import { ribbon, std, V } from '../../engine/util.js';
 import { bounds } from './terrain.js';
 
 // Keep shared edges on the same millimetre grid during polygon clipping.

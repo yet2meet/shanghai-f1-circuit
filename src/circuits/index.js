@@ -7,7 +7,7 @@
 //   3. 都没有（第一次来）→ 上海。
 // 切换赛道后更新当前状态和上次访问记录，供分享和下次启动使用。
 
-import { prefetchCircuitAssets } from '../circuit-data.js';
+import { prefetchCircuitAssets } from '../engine/circuit-data.js';
 
 const KEY = 'sic-circuit';
 

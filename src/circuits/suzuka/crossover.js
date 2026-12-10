@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { makePath, ribbon, std, V, wall } from '../../util.js';
-import { meshBatch } from '../../mesh-kit.js';
+import { makePath, ribbon, std, V, wall } from '../../engine/util.js';
+import { meshBatch } from '../../kits/mesh-kit.js';
 
 const DECK_Y = 5.55;
 

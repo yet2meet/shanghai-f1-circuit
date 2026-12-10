@@ -5,9 +5,9 @@
 //      中部凸起翼形段 [141.8,-340.8]..[256.1,-309.8]，全长约 92 m、宽约 20 m），模拟两片式上扬
 //      F1 空气动力学尾翼、两侧斜倾端板、下层 Welcome Center 玻璃展厅与广场、二层媒体中心发光幕墙。
 import * as THREE from 'three';
-import { safeMerge } from '../../geo-kit.js';
-import { canvasTex, floodlit, lampMat, std, V } from '../../util.js';
-import { meshBatch, sign } from '../../mesh-kit.js';
+import { safeMerge } from '../../kits/geo-kit.js';
+import { canvasTex, floodlit, lampMat, std, V } from '../../engine/util.js';
+import { meshBatch, sign } from '../../kits/mesh-kit.js';
 import { groundAt as terrainGroundAt } from './terrain.js';
 
 const UP = new THREE.Vector3(0, 1, 0);

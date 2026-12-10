@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { TIER, tint } from '../../palette.js';
-import { std, V } from '../../util.js';
-import { buildGrandstands } from '../../grandstand-kit.js';
-import { curvedStandPlan } from '../../grandstand-curve.js';
-import { meshBatch } from '../../mesh-kit.js';
+import { TIER, tint } from '../../engine/palette.js';
+import { std, V } from '../../engine/util.js';
+import { buildGrandstands } from '../../kits/grandstand-kit.js';
+import { curvedStandPlan } from '../../kits/grandstand-curve.js';
+import { meshBatch } from '../../kits/mesh-kit.js';
 
 const range = (a, b) => Array.from({ length: Math.abs(b - a) + 1 }, (_, i) => a + i * Math.sign(b - a));
 // Front and rear boundaries picked from the unmodified OSM outlines, in

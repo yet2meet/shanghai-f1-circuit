@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import clipping from 'polygon-clipping';
-import { asGround } from '../../osm.js';
-import { groundDetail } from '../../textures.js';
-import { canvasTex, floodlit, lampMat, night, ribbon, std, V } from '../../util.js';
-import { meshBatch, sign } from '../../mesh-kit.js';
-import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../circuit-kit.js';
-import { closeRing, polyAreaAbs as ringAreaAbs, safeMerge } from '../../geo-kit.js';
-import { buildSegmentedRibbon, getOsmGroup, terrainPolyGeo } from '../../roads-kit.js';
-import { WEATHER } from '../../weather.js';
+import { asGround } from '../../engine/osm.js';
+import { groundDetail } from '../../engine/textures.js';
+import { canvasTex, floodlit, lampMat, night, ribbon, std, V } from '../../engine/util.js';
+import { meshBatch, sign } from '../../kits/mesh-kit.js';
+import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../kits/circuit-kit.js';
+import { closeRing, polyAreaAbs as ringAreaAbs, safeMerge } from '../../kits/geo-kit.js';
+import { buildSegmentedRibbon, getOsmGroup, terrainPolyGeo } from '../../kits/roads-kit.js';
+import { WEATHER } from '../../engine/weather.js';
 import { groundAt } from './terrain.js';
 
 function triangulateMultiPolyXZ(multiList, y = 0, uvScale = 0.04) {

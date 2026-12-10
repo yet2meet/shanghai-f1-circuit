@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { std, V } from '../../util.js';
-import { meshBatch } from '../../mesh-kit.js';
+import { std, V } from '../../engine/util.js';
+import { meshBatch } from '../../kits/mesh-kit.js';
 
 // Covered footbridge and the mapped metal stairs on either end.
 export const crossingWays = new Set([194458113, 1357168026, 1357168027]);

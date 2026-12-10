@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { blanketGeo, blanketTex, crewGeo } from '../../garagekit.js';
-import { asGround } from '../../osm.js';
-import { screenGeo } from '../../pitscreens.js';
-import { TEAMS } from '../../teams.js';
-import { groundDetail } from '../../textures.js';
-import { V, canvasTex, makePath, ribbon, rng, std, wall } from '../../util.js';
+import { blanketGeo, blanketTex, crewGeo } from '../../kits/garagekit.js';
+import { asGround } from '../../engine/osm.js';
+import { screenGeo } from '../../kits/pitscreens.js';
+import { TEAMS } from '../../engine/teams.js';
+import { groundDetail } from '../../engine/textures.js';
+import { V, canvasTex, makePath, ribbon, rng, std, wall } from '../../engine/util.js';
 import { addRoadFill } from './night-lighting.js';
 
 // 车库格局与换胎位参考 FIA 2026 新加坡站维修通道图 V2 (p. 2)，车队按 2026 车队年终积分榜（2027 赛季顺序）由入口到出口排列。

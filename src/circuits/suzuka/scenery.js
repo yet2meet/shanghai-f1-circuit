@@ -1,6 +1,6 @@
-import { V } from '../../util.js';
+import { V } from '../../engine/util.js';
 import { contains, indexPath } from './terrain.js';
-import { loadCircuitJson } from '../../circuit-data.js';
+import { loadCircuitJson } from '../../engine/circuit-data.js';
 
 const map = await loadCircuitJson('jp');
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { canvasTex, std, V } from '../../util.js';
+import { canvasTex, std, V } from '../../engine/util.js';
 
 // 平面采用各建筑自己的 OSM 轮廓。Porsche 官方照片可辨认圆形玻璃厅和屋檐，
 // Stowe 的场地图确认其与车库通道的关系。未有剖面处采用示意层高与开间。

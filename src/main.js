@@ -5,28 +5,28 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-import { V, night, nightEmissives } from './util.js';
-import { applyWeather, fitShadow, setWeatherFog } from './environment.js';
-import { initGuide } from './guide.js';
-import { initAbout } from './about.js';
-import { mountMinimap } from './minimap.js';
-import { badgeCls, badgeHtml, mainColor, minPrice, mountStandPanel } from './stand-panel.js';
-import { mountWeatherPanel, weatherToast } from './weather-panel.js';
-import { initDrawers, closeDrawers } from './drawers.js';
-import { initShare } from './share.js';
-import { createSatellite, SAT_CREDIT } from './satellite.js';
-import { loadPhotoTextures } from './textures.js';
-import { buildCamLimits } from './camlimits.js';
-import { createEngineAudio } from './audio.js';
-import { buildTrackScreens } from './screens.js';
-import { buildTrackside } from './trackside.js';
-import { MARKED_SEAT_LIFT, MARKED_SEAT_SCALE, SELECTED_COLOR, pickSeat, seatColor, seatFacing, seatMatrix, seatWorld } from './seatkit.js';
+import { V, night, nightEmissives } from './engine/util.js';
+import { applyWeather, fitShadow, setWeatherFog } from './engine/environment.js';
+import { initGuide } from './ui/guide.js';
+import { initAbout } from './ui/about.js';
+import { mountMinimap } from './ui/minimap.js';
+import { badgeCls, badgeHtml, mainColor, minPrice, mountStandPanel } from './ui/stand-panel.js';
+import { mountWeatherPanel, weatherToast } from './ui/weather-panel.js';
+import { initDrawers, closeDrawers } from './ui/drawers.js';
+import { initShare } from './ui/share.js';
+import { createSatellite, SAT_CREDIT } from './engine/satellite.js';
+import { loadPhotoTextures } from './engine/textures.js';
+import { buildCamLimits } from './engine/camlimits.js';
+import { createEngineAudio } from './engine/audio.js';
+import { buildTrackScreens } from './engine/screens.js';
+import { buildTrackside } from './engine/trackside.js';
+import { MARKED_SEAT_LIFT, MARKED_SEAT_SCALE, SELECTED_COLOR, pickSeat, seatColor, seatFacing, seatMatrix, seatWorld } from './engine/seatkit.js';
 import {
   WEATHER, WEATHER_PRESETS,
   applyWeatherInstant, createWeatherState, createRainCurtain,
-} from './weather.js';
-import { t as tr, L, onLang, isEn } from './i18n.js';
-import { prefetchCircuitAssets } from './circuit-data.js';
+} from './engine/weather.js';
+import { t as tr, L, onLang, isEn } from './engine/i18n.js';
+import { prefetchCircuitAssets } from './engine/circuit-data.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#scene');

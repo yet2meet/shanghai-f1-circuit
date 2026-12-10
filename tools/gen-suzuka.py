@@ -170,7 +170,6 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     PUBLIC.mkdir(parents=True, exist_ok=True)
     write('projection.json', {'LAT0': LAT, 'R': R, 'lon0': LON, 'M': [-500, 25], 'r': [1, 0], 'd': [0, 1]})
-    write('terrain-data.json', {'x': xmin, 'n': nmin, 'step': step, 'w': w, 'h': h, 'grid': grid})
     (PUBLIC / 'map-data.json').write_text(
         json.dumps({
             'track': center, 'turns': [[i, *turns[i]] for i in range(1, 19)], 'pit': pit,

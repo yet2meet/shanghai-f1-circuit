@@ -3,12 +3,12 @@
 // retaining foundations, elevated support columns, and distant carpet LODs.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { contains } from '../../circuit-kit.js';
-import { distToSegSq2D } from '../../geo-kit.js';
-import { createStandCatalogHelper } from '../../stand-catalog-kit.js';
-import { groundDetail } from '../../textures.js';
-import { TIER, tint } from '../../palette.js';
-import { floodlit, std, V } from '../../util.js';
+import { contains } from '../../kits/circuit-kit.js';
+import { distToSegSq2D } from '../../kits/geo-kit.js';
+import { createStandCatalogHelper } from '../../kits/stand-catalog-kit.js';
+import { groundDetail } from '../../engine/textures.js';
+import { TIER, tint } from '../../engine/palette.js';
+import { floodlit, std, V } from '../../engine/util.js';
 import { groundAt } from './terrain.js';
 import catalog from './stands-catalog.json';
 import layout from './stand-layout.json';

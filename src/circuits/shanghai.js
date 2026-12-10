@@ -1,18 +1,18 @@
 // 上海国际赛车场档案：这条赛道的场景搭建、数据与文案。
 // 搭建步骤与原 main.js 中的写法一致，只是搬到了这里，主程序对各条赛道一视同仁。
-import { t } from '../i18n.js';
-import { STANDS, TURNS, TRUE_NORTH } from '../data.js';
-import { OSM_STANDS } from '../osm-data.js';
-import { TRACK_POINTS } from '../track-data.js';
-import { OSM_TRACK, OSM_PIT, OSM_VENUE, OSM_BUILDINGS, OSM_AREAS, OSM_LINES } from '../osm-data.js';
+import { t } from '../engine/i18n.js';
+import { STANDS, TURNS, TRUE_NORTH } from './shanghai/data.js';
+import { OSM_STANDS } from './shanghai/osm-data.js';
+import { TRACK_POINTS } from './shanghai/track-data.js';
+import { OSM_TRACK, OSM_PIT, OSM_VENUE, OSM_BUILDINGS, OSM_AREAS, OSM_LINES } from './shanghai/osm-data.js';
 import projection from '../../tools/projection.json';
-import { buildTrack } from '../track.js';
-import { buildStands } from '../stands.js';
-import { buildVenue } from '../venue.js';
-import { buildOSM } from '../osm.js';
-import { buildKarting } from '../karting.js';
-import { buildPitBuilding } from '../pitbuilding.js';
-import { defineCircuit, pitDetailUpdater } from '../circuit-factory.js';
+import { buildTrack } from '../engine/track.js';
+import { buildStands } from './shanghai/stands.js';
+import { buildVenue } from './shanghai/venue.js';
+import { buildOSM } from '../engine/osm.js';
+import { buildKarting } from './shanghai/karting.js';
+import { buildPitBuilding } from '../kits/pitbuilding.js';
+import { defineCircuit, pitDetailUpdater } from '../kits/circuit-factory.js';
 
 // 护墙标识带：赛车场名称 + 2026 赛事官方全称（喜力为冠名赞助商）。
 // 各弯道的具体赞助商布置没有可靠公开资料，因此不按弯道摆放品牌，只用已确认的赛事名称。

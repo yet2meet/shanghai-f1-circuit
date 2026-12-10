@@ -1,4 +1,4 @@
-import { applyArcCurve, STAND_TIER_COLORS } from '../../stand-catalog-kit.js';
+import { applyArcCurve, STAND_TIER_COLORS } from '../../kits/stand-catalog-kit.js';
 import layout from './stand-layout.json';
 
 export const GATES = {

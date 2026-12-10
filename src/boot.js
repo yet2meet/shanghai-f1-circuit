@@ -1,8 +1,8 @@
 // 先画出轻量地球，渲染器和初始赛道的模块并行载入。
-import { applyStatic, initLang, t } from './i18n.js';
+import { applyStatic, initLang, t } from './engine/i18n.js';
 import { CIRCUITS, CURRENT, circuit, rememberCircuit, switchCircuit } from './circuits/index.js';
-import { startSplash, startTransition } from './splash.js';
-import { initSwitcher } from './switcher.js';
+import { startSplash, startTransition } from './ui/splash.js';
+import { initSwitcher } from './ui/switcher.js';
 
 const initialCircuit = circuit;
 const loading = Promise.all([import('./main.js'), initialCircuit.load().then((mod) => mod.default)]);

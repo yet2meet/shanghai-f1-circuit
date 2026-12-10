@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { safeMerge } from '../../geo-kit.js';
-import { canvasTex, lampMat, night, std } from '../../util.js';
+import { safeMerge } from '../../kits/geo-kit.js';
+import { canvasTex, lampMat, night, std } from '../../engine/util.js';
 
 /** 夜赛的补光沿现有路面展开，沿用沥青的颜色、磨损与胎痕。 */
 export function addRoadFill(material, length, uvMetres, strength) {

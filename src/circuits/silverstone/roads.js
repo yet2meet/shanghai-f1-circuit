@@ -1,5 +1,5 @@
 // 以 OSM 共享节点接回引道。桥面高度与引道坡度为示意。
-import { loadCircuitJson } from '../../circuit-data.js';
+import { loadCircuitJson } from '../../engine/circuit-data.js';
 
 const osm = await loadCircuitJson('gb', 'osm-data.json');
 const widths = { primary: 10, secondary: 9, tertiary: 8, unclassified: 7, residential: 6, living_street: 5, service: 4.5, pedestrian: 4, cycleway: 3, footway: 2, path: 1.6, track: 3.3, steps: 1.9 };

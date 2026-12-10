@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { TIER } from '../../palette.js';
-import { lampMat, std } from '../../util.js';
-import { buildGrandstands } from '../../grandstand-kit.js';
-import { buildHospitalityStand, STAND_TIER_COLORS } from '../../stand-catalog-kit.js';
+import { TIER } from '../../engine/palette.js';
+import { lampMat, std } from '../../engine/util.js';
+import { buildGrandstands } from '../../kits/grandstand-kit.js';
+import { buildHospitalityStand, STAND_TIER_COLORS } from '../../kits/stand-catalog-kit.js';
 import catalog from './stands-catalog.json';
 import layout from './stand-layout.json';
 

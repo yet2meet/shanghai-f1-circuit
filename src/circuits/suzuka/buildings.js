@@ -1,4 +1,4 @@
-import { buildFootprints as buildVenueFootprints } from '../../building-kit.js';
+import { buildFootprints as buildVenueFootprints } from '../../kits/building-kit.js';
 
 const features = {
   184415318: { type: 'tower', name: 'WEST CONTROL' },

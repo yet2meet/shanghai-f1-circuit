@@ -1,9 +1,9 @@
 // 滨海湾的地标与赛道配套。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { V, std, floodlit, lampMat, night, rng } from '../../util.js';
+import { V, std, floodlit, lampMat, night, rng } from '../../engine/util.js';
 import { merlionStatue, merlionWater } from './merlion.js';
-import { asGround } from '../../osm.js';
+import { asGround } from '../../engine/osm.js';
 
 // 新加坡摩天轮（Singapore Flyer）：轮径 150 m、总高 165 m、28 个空调轿厢——
 // 出处：新加坡摩天轮官网 singaporeflyer.com.sg/fact.html、Wikipedia、新加坡国家图书馆 Infopedia（三者一致；OSM 节点同为 165 m）。

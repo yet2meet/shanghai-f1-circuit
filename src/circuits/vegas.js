@@ -1,17 +1,17 @@
 // 拉斯维加斯大道街道赛道（2026 拉斯维加斯大奖赛）档案。
 // 资料与精度说明见 tools/vegas-sources.md。
 import * as THREE from 'three';
-import { t } from '../i18n.js';
-import { buildPitPath, indexPath } from '../circuit-kit.js';
-import { buildTrack } from '../track.js';
-import { night } from '../util.js';
-import { defineCircuit, pitEdgeSkip, placeStartControl, venueFromBounds } from '../circuit-factory.js';
+import { t } from '../engine/i18n.js';
+import { buildPitPath, indexPath } from '../kits/circuit-kit.js';
+import { buildTrack } from '../engine/track.js';
+import { night } from '../engine/util.js';
+import { defineCircuit, pitEdgeSkip, placeStartControl, venueFromBounds } from '../kits/circuit-factory.js';
 import { addRoadFill } from './sg/night-lighting.js';
 import { buildLandmarks } from './vegas/landmarks.js';
 import { buildPit } from './vegas/pit.js';
 import { buildScenery } from './vegas/scenery.js';
 import { buildVegasStands } from './vegas/stands.js';
-import { loadCircuitJson } from '../circuit-data.js';
+import { loadCircuitJson } from '../engine/circuit-data.js';
 import projection from './vegas/projection.json';
 
 const map = await loadCircuitJson('lv');

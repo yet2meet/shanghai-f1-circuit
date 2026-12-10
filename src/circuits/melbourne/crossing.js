@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { std, V } from '../../util.js';
-import { meshBatch, sign } from '../../mesh-kit.js';
+import { std, V } from '../../engine/util.js';
+import { meshBatch, sign } from '../../kits/mesh-kit.js';
 
 // Mapped MSAC footbridges in OSM; skipped by flat ground road rendering.
 export const crossingWays = new Set([58946759, 1027562875]);

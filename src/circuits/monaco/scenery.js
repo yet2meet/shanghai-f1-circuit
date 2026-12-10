@@ -4,7 +4,7 @@
 // InstancedMesh Mediterranean cypresses / umbrella pines / olive trees / date palms (castShadow=false),
 // and warm coastal streetlamps & hillside twilight/night/storm ambiance glow.
 import * as THREE from 'three';
-import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../circuit-kit.js';
+import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../kits/circuit-kit.js';
 import {
   cleanPoly,
   computeOBB,
@@ -17,9 +17,9 @@ import {
   sampleGroundRange,
   samplePolyPoints,
   toPairs,
-} from '../../geo-kit.js';
-import { buildBuildingVolume } from '../../building-kit.js';
-import { meshBatch } from '../../mesh-kit.js';
+} from '../../kits/geo-kit.js';
+import { buildBuildingVolume } from '../../kits/building-kit.js';
+import { meshBatch } from '../../kits/mesh-kit.js';
 import {
   addFlatRoofCap,
   addFootprintHippedRoof,
@@ -35,8 +35,8 @@ import {
   inSightlineZone,
   makeFlatRoofMat,
   makeTileRoofMat,
-} from '../../scenery-kit.js';
-import { floodlit, lampMat, rng, std, V } from '../../util.js';
+} from '../../kits/scenery-kit.js';
+import { floodlit, lampMat, rng, std, V } from '../../engine/util.js';
 import { groundAt as defaultGroundAt } from './terrain.js';
 import defaultStandLayout from './stand-layout.json';
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { canvasTex, lampMat, rng, std, V } from '../../util.js';
-import { meshBatch, sign } from '../../mesh-kit.js';
+import { canvasTex, lampMat, rng, std, V } from '../../engine/util.js';
+import { meshBatch, sign } from '../../kits/mesh-kit.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const tau = 2 * Math.PI;

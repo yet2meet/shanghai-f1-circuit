@@ -1,8 +1,8 @@
 // 2025 赛事图可对应到的 OSM 看台轮廓；平面尺寸及朝向按轮廓投影估计。
 // 排数、座位、出入口及高度仍为示意；同名轮廓不等同于官方票区划分。
 import { Color } from 'three';
-import { TIER, tint } from '../../palette.js';
-import { loadCircuitJson } from '../../circuit-data.js';
+import { TIER, tint } from '../../engine/palette.js';
+import { loadCircuitJson } from '../../engine/circuit-data.js';
 
 const osm = await loadCircuitJson('gb', 'osm-data.json');
 

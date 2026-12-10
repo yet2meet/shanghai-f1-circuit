@@ -1,10 +1,10 @@
 // Silverstone Wing：轮廓取 OSM way 227332429，41 间车库格局参考银石翼楼维修通道，按 2027 赛季 11 支车队排列。
 // 屋顶高度与立面细节为示意，30 m 是建筑翼尖的高度而非整栋屋高。
 import * as THREE from 'three';
-import { buildPitBuilding } from '../../pitbuilding.js';
-import { TEAMS } from '../../teams.js';
-import { std } from '../../util.js';
-import { loadCircuitJson } from '../../circuit-data.js';
+import { buildPitBuilding } from '../../kits/pitbuilding.js';
+import { TEAMS } from '../../engine/teams.js';
+import { std } from '../../engine/util.js';
+import { loadCircuitJson } from '../../engine/circuit-data.js';
 import { buildPitWorkspace } from './pit-workspace.js';
 
 const osm = await loadCircuitJson('gb', 'osm-data.json');

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { makePath, std, V } from '../../util.js';
+import { makePath, std, V } from '../../engine/util.js';
 import { buildEntrancePaving } from './entrance-paving.js';
-import { meshBatch, sign } from '../../mesh-kit.js';
+import { meshBatch, sign } from '../../kits/mesh-kit.js';
 import { indexPath, polygonIndex, sampleLine } from './terrain.js';
-import { loadCircuitJson } from '../../circuit-data.js';
+import { loadCircuitJson } from '../../engine/circuit-data.js';
 
 const map = await loadCircuitJson('jp');
 

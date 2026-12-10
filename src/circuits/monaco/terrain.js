@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createDemTerrain } from '../../terrain-kit.js';
-import { loadCircuitJson, loadTerrainBin } from '../../circuit-data.js';
+import { createDemTerrain } from '../../kits/terrain-kit.js';
+import { loadCircuitJson, loadTerrainBin } from '../../engine/circuit-data.js';
 
 const [terrainData, farData, mapData] = await Promise.all([
   loadTerrainBin('mc', 'terrain.bin'),

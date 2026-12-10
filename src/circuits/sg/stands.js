@@ -6,8 +6,8 @@
 // 造型：沿赛道曲线整体扫掠——每一排座席是一条与赛道平行的弧，后墙、端面连续，弯道处的看台是圆滑的弧形而不是拼接的直条。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { std, floodlit } from '../../util.js';
-import { ROW_D, PITCH, seatGeometry, seatMatrix, seatColor } from '../../seatkit.js';
+import { std, floodlit } from '../../engine/util.js';
+import { ROW_D, PITCH, seatGeometry, seatMatrix, seatColor } from '../../engine/seatkit.js';
 import { SG_STANDS } from './stands-data.js';
 
 const FRONT = 11;   // 看台前沿离赛道中心线的距离：路面半宽 6.5 + 护墙与防护网约 2 + 通道

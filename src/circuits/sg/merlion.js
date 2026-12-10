@@ -3,7 +3,7 @@
 // 造型参考新加坡旅游局的侧视照片和新加坡国家美术馆的背面照片。
 import * as THREE from 'three';
 import { edgeTable, triTable } from 'three/addons/objects/MarchingCubes.js';
-import { canvasTex, floodlit, night, rng } from '../../util.js';
+import { canvasTex, floodlit, night, rng } from '../../engine/util.js';
 
 // ───────────── 距离场工具 ─────────────
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);

@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import clipping from 'polygon-clipping';
-import { asGround } from '../../osm.js';
-import { groundDetail } from '../../textures.js';
-import { makePath, ribbon, rng, std, V, wall } from '../../util.js';
-import { buildFootprints } from '../../building-kit.js';
-import { ensureCCW, ensureCW, safeMerge } from '../../geo-kit.js';
+import { asGround } from '../../engine/osm.js';
+import { groundDetail } from '../../engine/textures.js';
+import { makePath, ribbon, rng, std, V, wall } from '../../engine/util.js';
+import { buildFootprints } from '../../kits/building-kit.js';
+import { ensureCCW, ensureCW, safeMerge } from '../../kits/geo-kit.js';
 import {
   addInstancedLayer,
   flatPolys,
@@ -12,9 +12,9 @@ import {
   safeDiff,
   safeUnion,
   shapesFromPolys,
-} from '../../scenery-kit.js';
-import { meshBatch, sign } from '../../mesh-kit.js';
-import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../circuit-kit.js';
+} from '../../kits/scenery-kit.js';
+import { meshBatch, sign } from '../../kits/mesh-kit.js';
+import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../kits/circuit-kit.js';
 import { GATES } from './stands.js';
 import { buildFootbridge, crossingWays } from './crossing.js';
 

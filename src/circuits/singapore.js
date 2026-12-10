@@ -7,23 +7,23 @@
 // 看台：位置取自官网各看台页面与官方 Circuit Park Map（见 sg/stands-data.js），范围与座位数官网未公布，3D 为沿赛道扫掠的示意体量；
 // 没有可核实资料、因此没有做的：看台的具体范围与座位数、起终点线的精确位置、赛道灯杆位置、赛道上的赞助商广告布置。
 import * as THREE from 'three';
-import { t } from '../i18n.js';
+import { t } from '../engine/i18n.js';
 import { TRACK_POINTS, TRUE_NORTH, TURNS, PIT, VENUE, CENTER, FLYER, PITB, MERLION, LANDMARKS, GROVE, OSM_BUILDINGS, OSM_AREAS, OSM_LINES } from './sg/data.js';
-import { buildStartGrid } from '../circuit-kit.js';
+import { buildStartGrid } from '../kits/circuit-kit.js';
 import { buildFlyer, buildMerlion, buildSkyParkDetail, buildSupertrees } from './sg/landmarks.js';
 import { buildEsplanadeRoof, esplanadeFacade } from './sg/esplanade.js';
 import { buildEsplanadeBridge, esplanadeBridgeTreeClearance } from './sg/esplanade-bridge.js';
 import { buildSGPitLane, sgPitEntryEdges, sgPitExitKerbs, SG_GARAGE_SLOTS } from './sg/pitlane.js';
 import { addBayGlints, addRoadFill, buildSingaporeNightDecor } from './sg/night-lighting.js';
-import { buildPitBuilding } from '../pitbuilding.js';
+import { buildPitBuilding } from '../kits/pitbuilding.js';
 import { buildSGStands } from './sg/stands.js';
 import { SG_STANDS, SG_STANDS_NOTE } from './sg/stands-data.js';
 import projection from './sg/projection.json';
-import { buildTrack } from '../track.js';
-import { buildEnvironment } from '../environment.js';
-import { buildOSM } from '../osm.js';
-import { night } from '../util.js';
-import { defineCircuit, pitDetailUpdater } from '../circuit-factory.js';
+import { buildTrack } from '../engine/track.js';
+import { buildEnvironment } from '../engine/environment.js';
+import { buildOSM } from '../engine/osm.js';
+import { night } from '../engine/util.js';
+import { defineCircuit, pitDetailUpdater } from '../kits/circuit-factory.js';
 
 // 护墙标识带：赛道名称 + 2026 赛事官方全称（formula1.com 与 singaporegp.sg 页面标题所用名称，新加坡航空为冠名赞助商）。
 // 各弯道的具体赞助商布置没有可靠公开资料，因此不按位置摆放品牌，只用已确认的赛事名称（纯文字）。

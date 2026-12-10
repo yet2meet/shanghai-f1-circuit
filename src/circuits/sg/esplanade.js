@@ -1,7 +1,7 @@
 // 滨海艺术中心的两片自由曲面屋顶：三角玻璃和香槟色铝制遮阳折板。
 // 屋面外沿来自 OSM；屋脊曲率、折板尺寸与排布按 DP Architects 及 MERO 的资料近似。
 import * as THREE from 'three';
-import { canvasTex, night, nightEmissives, rng, std } from '../../util.js';
+import { canvasTex, night, nightEmissives, rng, std } from '../../engine/util.js';
 
 const mix = THREE.MathUtils.lerp;
 const midpoint = (a, b) => a.clone().lerp(b, 0.5);

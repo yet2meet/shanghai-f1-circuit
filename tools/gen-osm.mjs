@@ -1,5 +1,5 @@
 // 把 OpenStreetMap 原始数据（tools/osm-raw/*.json，由 tools/fetch-osm.sh 下载）
-// 换算成场景坐标，生成 src/osm-data.js。
+// 换算成场景坐标，生成 src/circuits/shanghai/osm-data.js。
 // 数据 © OpenStreetMap contributors，ODbL 许可 —— 页面中需保留署名。
 // 用法：node tools/gen-osm.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -295,5 +295,5 @@ export const OSM_BUILDINGS = RAW.B.map((b) => ({ ...b, p: D(b.p), q: b.q.map(D) 
 export const OSM_AREAS = RAW.A.map((a) => ({ ...a, p: D(a.p), q: a.q.map(D) }));
 export const OSM_LINES = RAW.L.map((l) => ({ ...l, p: D(l.p) }));
 `;
-writeFileSync(new URL('../src/osm-data.js', import.meta.url), js);
-console.log('wrote src/osm-data.js', (js.length / 1024).toFixed(0), 'KB');
+writeFileSync(new URL('../src/circuits/shanghai/osm-data.js', import.meta.url), js);
+console.log('wrote src/circuits/shanghai/osm-data.js', (js.length / 1024).toFixed(0), 'KB');

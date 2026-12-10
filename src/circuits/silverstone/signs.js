@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { canvasTex, std, V } from '../../util.js';
+import { canvasTex, std, V } from '../../engine/util.js';
 
 // 两个旧 OSM building 轮廓的标称位置。临时标牌的尺寸及画面为示意。
 const signs = [

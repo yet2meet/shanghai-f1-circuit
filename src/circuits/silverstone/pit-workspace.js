@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { crewGeo, blanketGeo, blanketTex, hoseGeo, jackGeo } from '../../garagekit.js';
-import { screenGeo } from '../../pitscreens.js';
-import { asGround } from '../../osm.js';
-import { groundDetail } from '../../textures.js';
-import { makePath, ribbon, std, V } from '../../util.js';
+import { crewGeo, blanketGeo, blanketTex, hoseGeo, jackGeo } from '../../kits/garagekit.js';
+import { screenGeo } from '../../kits/pitscreens.js';
+import { asGround } from '../../engine/osm.js';
+import { groundDetail } from '../../engine/textures.js';
+import { makePath, ribbon, std, V } from '../../engine/util.js';
 
 // Wing 的局部坐标：沿车库排列为 x，朝主赛道为 -z。以主赛道的实际路缘
 // 网格为外边界，以车库立面为内边界，避免直道上的工作区与快车道侵入赛道。

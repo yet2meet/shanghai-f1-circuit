@@ -1,4 +1,4 @@
-import { makePath } from '../../util.js';
+import { makePath } from '../../engine/util.js';
 import { indexPath, sampleLine } from './terrain.js';
 
 function visibleRuns(roads, trackAt, track, showRoad) {

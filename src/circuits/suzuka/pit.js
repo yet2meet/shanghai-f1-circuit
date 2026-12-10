@@ -1,17 +1,17 @@
 import * as THREE from 'three';
-import { asGround } from '../../osm.js';
-import { TEAMS } from '../../teams.js';
-import { makePath, ribbon, std, V } from '../../util.js';
+import { asGround } from '../../engine/osm.js';
+import { TEAMS } from '../../engine/teams.js';
+import { makePath, ribbon, std, V } from '../../engine/util.js';
 import { indexPath, sampleLine } from './terrain.js';
-import { meshBatch, sign } from '../../mesh-kit.js';
-import { garageInterior } from '../../garage-interior.js';
+import { meshBatch, sign } from '../../kits/mesh-kit.js';
+import { garageInterior } from '../../kits/garage-interior.js';
 import {
   buildPitBays,
   buildTeamStopsAndConsoles,
   computePitApron,
   emitPitBayGrid,
   emitPitWallBeams,
-} from '../../pit-kit.js';
+} from '../../kits/pit-kit.js';
 
 const mix = THREE.MathUtils.lerp;
 const smoothstep = THREE.MathUtils.smoothstep;

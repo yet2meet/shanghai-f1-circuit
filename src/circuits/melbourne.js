@@ -1,13 +1,13 @@
 // 墨尔本阿尔伯特公园赛道（2026 澳大利亚大奖赛）档案。
 // 资料与精度说明见 tools/melbourne-sources.md。
-import { t } from '../i18n.js';
-import { buildPitPath, indexPath, plainAsphalt } from '../circuit-kit.js';
-import { buildTrack } from '../track.js';
-import { defineCircuit, pitEdgeSkip, placeStartControl } from '../circuit-factory.js';
+import { t } from '../engine/i18n.js';
+import { buildPitPath, indexPath, plainAsphalt } from '../kits/circuit-kit.js';
+import { buildTrack } from '../engine/track.js';
+import { defineCircuit, pitEdgeSkip, placeStartControl } from '../kits/circuit-factory.js';
 import { buildPit } from './melbourne/pit.js';
 import { buildScenery } from './melbourne/scenery.js';
 import { buildMelbourneStands } from './melbourne/stands.js';
-import { loadCircuitJson } from '../circuit-data.js';
+import { loadCircuitJson } from '../engine/circuit-data.js';
 import projection from './melbourne/projection.json';
 
 const map = await loadCircuitJson('au');

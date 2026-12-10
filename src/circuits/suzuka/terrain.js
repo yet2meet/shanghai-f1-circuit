@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { asGround } from '../../osm.js';
-import { groundDetail } from '../../textures.js';
-import { canvasTex, makePath, ribbon, std, V } from '../../util.js';
-export { indexPath, contains, bounds, polygonIndex, sampleLine } from '../../circuit-kit.js';
+import { asGround } from '../../engine/osm.js';
+import { groundDetail } from '../../engine/textures.js';
+import { canvasTex, makePath, ribbon, std, V } from '../../engine/util.js';
+export { indexPath, contains, bounds, polygonIndex, sampleLine } from '../../kits/circuit-kit.js';
 const mix = THREE.MathUtils.lerp;
 
 export function buildRoads(scene, runs) {

@@ -9,10 +9,10 @@
 //   - 复用 garageInterior（< 320 m 显隐）与 buildPitConsoles 指挥台（东侧维修墙内侧）。
 //   - 跨越 Boulevard Albert 1er 发车线搭建 FIA 发车信号灯架。
 import * as THREE from 'three';
-import { TEAMS } from '../../teams.js';
-import { canvasTex, lampMat, std, V } from '../../util.js';
-import { garageInterior } from '../../garage-interior.js';
-import { meshBatch, sign } from '../../mesh-kit.js';
+import { TEAMS } from '../../engine/teams.js';
+import { canvasTex, lampMat, std, V } from '../../engine/util.js';
+import { garageInterior } from '../../kits/garage-interior.js';
+import { meshBatch, sign } from '../../kits/mesh-kit.js';
 import {
   buildPitBays,
   buildPitSpeedSigns,
@@ -23,7 +23,7 @@ import {
   emitPitBayGrid,
   emitPitWallBeams,
   pitPathWithGround,
-} from '../../pit-kit.js';
+} from '../../kits/pit-kit.js';
 import { groundAt as terrainGroundAt } from './terrain.js';
 
 const SURFACE_OFF = 0.163;

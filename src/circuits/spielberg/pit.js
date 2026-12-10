@@ -7,12 +7,12 @@
 //   - 复用 buildPitConsoles（src/circuits/pit-consoles.js）与 garageInterior（src/garage-interior.js）。
 //   - 含二层 Paddock Club 玻璃立面与露台、东侧赛会控制塔与领奖台、屋顶媒体区、起点发车灯架与 Paddock 内场服务铺面。
 import * as THREE from 'three';
-import { asGround } from '../../osm.js';
-import { groundDetail } from '../../textures.js';
-import { TEAMS } from '../../teams.js';
-import { lampMat, std, V } from '../../util.js';
-import { garageInterior } from '../../garage-interior.js';
-import { meshBatch, sign } from '../../mesh-kit.js';
+import { asGround } from '../../engine/osm.js';
+import { groundDetail } from '../../engine/textures.js';
+import { TEAMS } from '../../engine/teams.js';
+import { lampMat, std, V } from '../../engine/util.js';
+import { garageInterior } from '../../kits/garage-interior.js';
+import { meshBatch, sign } from '../../kits/mesh-kit.js';
 import {
   buildPitBays,
   buildPitSpeedSigns,
@@ -25,7 +25,7 @@ import {
   emitPitBayGrid,
   emitPitWallBeams,
   pitPathWithGround,
-} from '../../pit-kit.js';
+} from '../../kits/pit-kit.js';
 import { groundAt as terrainGroundAt } from './terrain.js';
 
 const SURFACE_OFF = 0.163;

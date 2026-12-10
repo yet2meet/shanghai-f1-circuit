@@ -29,12 +29,12 @@ async function seatFixtures() {
     { buildGrandstands }, { silverstoneStandSpecs }, { TRACK_POINTS: silverstonePoints },
     sh, shMap, sg, sgMap, au, it, at, jp, lv, mc,
   ] = await Promise.all([
-    'grandstand-kit.js', 'circuits/silverstone/stands-data.js', 'circuits/silverstone/track-data.js',
-    'stands.js', 'osm-data.js', 'circuits/sg/stands.js', 'circuits/sg/data.js',
+    'kits/grandstand-kit.js', 'circuits/silverstone/stands-data.js', 'circuits/silverstone/track-data.js',
+    'circuits/shanghai/stands.js', 'circuits/shanghai/osm-data.js', 'circuits/sg/stands.js', 'circuits/sg/data.js',
     'circuits/melbourne/stands.js', 'circuits/monza/stands.js', 'circuits/spielberg/stands.js',
     'circuits/suzuka/stands.js', 'circuits/vegas/stands.js', 'circuits/monaco/stands.js',
   ].map(load));
-  const { loadCircuitJson } = await load('circuit-data.js');
+  const { loadCircuitJson } = await load('engine/circuit-data.js');
   const [melbourne, monza, spielberg, suzuka, vegas, monaco] = await Promise.all(
     ['au', 'it', 'at', 'jp', 'lv', 'mc'].map((id) => loadCircuitJson(id)),
   );
@@ -93,7 +93,7 @@ function checkStand(stand, seatKit) {
 
 try {
   const [{ CIRCUITS }, { buildTrack }, seatKit, fixtures] = await Promise.all([
-    load('circuits/index.js'), load('track.js'), load('seatkit.js'), seatFixtures(),
+    load('circuits/index.js'), load('engine/track.js'), load('engine/seatkit.js'), seatFixtures(),
   ]);
   for (const circuit of CIRCUITS.filter(({ hasSeats }) => hasSeats)) {
     const [points, buildStands] = fixtures[circuit.id];

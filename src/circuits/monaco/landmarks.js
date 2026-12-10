@@ -6,9 +6,9 @@
 //   5. 圣德沃特教堂（Chapelle Sainte-Dévote 石墙钟楼）
 //   6. 摩纳哥亲王宫（Palais Princier）、摩纳哥游艇俱乐部（Yacht Club de Monaco）、La Rascasse 海滨酒吧与 Grimaldi Forum
 import * as THREE from 'three';
-import { safeMerge } from '../../geo-kit.js';
-import { canvasTex, floodlit, lampMat, rng, std, V } from '../../util.js';
-import { meshBatch, sign } from '../../mesh-kit.js';
+import { safeMerge } from '../../kits/geo-kit.js';
+import { canvasTex, floodlit, lampMat, rng, std, V } from '../../engine/util.js';
+import { meshBatch, sign } from '../../kits/mesh-kit.js';
 import { groundAt as terrainGroundAt } from './terrain.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
