@@ -1,19 +1,15 @@
 // 墨尔本阿尔伯特公园赛道（2026 澳大利亚大奖赛）档案。
 // 资料与精度说明见 tools/melbourne-sources.md。
-import * as THREE from 'three';
 import { t } from '../i18n.js';
-import { buildCars } from '../cars.js';
-import { buildControlLine, buildPitPath, buildStartGrid, indexPath, plainAsphalt, startLineSvg } from '../circuit-kit.js';
-import { buildEnvironment } from '../environment.js';
+import { buildPitPath, indexPath, plainAsphalt } from '../circuit-kit.js';
 import { buildTrack } from '../track.js';
-import { std } from '../util.js';
+import { defineCircuit, pitEdgeSkip, placeStartControl } from '../circuit-factory.js';
 import { buildPit } from './melbourne/pit.js';
 import { buildScenery } from './melbourne/scenery.js';
 import { buildMelbourneStands } from './melbourne/stands.js';
 import map from './melbourne/map-data.json';
 import projection from './melbourne/projection.json';
 
-const TRUE_NORTH = [0, 1];
 const venue = [-820, -880, 1180, -880, 1180, 1585, -820, 1585];
 const TURNS = [
   [1, -176, 235],
@@ -37,17 +33,15 @@ const fiaSource = 'https://www.fia.com/system/files/decision-document/2026_austr
 const gpTickets = 'https://www.grandprix.com.au/en/tickets';
 const gpMap = 'https://www.grandprix.com.au/en/event/map';
 
-export default {
+export default defineCircuit({
   id: 'au',
   TURNS,
-  TRUE_NORTH,
   projection,
   venue,
   currency: 'A$',
   passDays: 4,
   osmData: { OSM_BUILDINGS: map.buildings },
   center: [200, 400],
-  defaultNight: false,
   home: {
     span: [1100, 960],
     ref: 2450,
@@ -56,10 +50,9 @@ export default {
       pos: portrait ? [0, 3200, 260] : [140, 2900, 560],
     }),
   },
-  minimap: { orient: 'north-up', turnOffset: 40, coneScale: 0.85 },
-  landmarks: [],
+  minimap: { turnOffset: 40, coneScale: 0.85 },
 
-  async build(scene, { renderer, step, tr }) {
+  async setup(scene, { step, tr }) {
     await step(0.24, tr('铺设阿尔伯特公园赛道', 'Laying Albert Park circuit'));
     const path = buildPitPath(map.pit);
     const pitAt = indexPath(path.pts, false, 20);
@@ -74,18 +67,16 @@ export default {
       vergeColor: '#8ba36e',
       wallColor: '#aeb4b8',
       groundHeight: groundAt,
-      skipEdgeLine(i, side, layout) {
-        if (side !== -1) return false;
-        const p = layout.pts[i].clone().addScaledVector(layout.nor[i], -layout.widthAt(i) + 0.4);
-        return (pitAt(p.x, p.z)?.d ?? Infinity) < 3.4;
-      },
+      skipEdgeLine: pitEdgeSkip(pitAt, 3.4),
       finishAsphalt: plainAsphalt('#383c3d'),
     });
 
     const start = track.nearest(44, -6);
-    buildStartGrid(scene, track, TURNS, 0, { startTurn: 14, startIndex: start, slots: 22 });
-    buildControlLine(scene, track, start, 'melbourne-control-line');
-    const minimapStartLine = startLineSvg(track, start);
+    const { minimapStartLine } = placeStartControl(scene, track, TURNS, {
+      startTurn: 14,
+      startIndex: start,
+      controlName: 'melbourne-control-line',
+    });
 
     await step(0.42, tr('搭建维修区与车房', 'Building pit lane & garages'));
     const pit = buildPit(scene, track, map, path);
@@ -97,30 +88,22 @@ export default {
     await step(0.76, tr('布置看台与座席', 'Placing grandstands & seats'));
     const { stands, hitboxes } = buildMelbourneStands(scene, track, map);
 
-    // 2026-03-08 15:00 AEDT（日落 19:12 / 夜晚月相 0.77）
-    const env = buildEnvironment(scene, track, stands, renderer, {
-      center: this.center,
-      trueNorth: TRUE_NORTH,
-      sun: { az: 322.9, el: 51.3 },
-      duskSun: { az: 269.2, el: 6.9 },
-      moon: { az: 125.7, el: 28.0, phase: 0.77 },
-      poles: false,
-    });
-    env.ground.material.dispose();
-    env.ground.material = std('#d4dbd0', { depthWrite: false }, 0.08);
-    env.sun.shadow.normalBias = 0.25;
-    const cars = buildCars(scene, track);
-
     return {
       track,
       stands,
       hitboxes,
-      env,
-      cars,
       minimapStartLine,
       landmarks,
       groundAt,
       camBuildings: [...scenery.camBuildings, ...pit.camBuildings],
+      // 2026-03-08 15:00 AEDT（日落 19:12 / 夜晚月相 0.77）
+      envOpts: {
+        sun: { az: 322.9, el: 51.3 },
+        duskSun: { az: 269.2, el: 6.9 },
+        moon: { az: 125.7, el: 28.0, phase: 0.77 },
+      },
+      groundColor: '#d4dbd0',
+      shadowBias: 0.25,
       update(dt, camera) {
         pit.update(camera);
       },
@@ -151,4 +134,4 @@ export default {
         'Opens in race-start daylight (15:00 AEDT); night mode is illustrative.'),
     },
   },
-};
+});

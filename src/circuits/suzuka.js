@@ -2,9 +2,8 @@ import * as THREE from 'three';
 import { t } from '../i18n.js';
 import { V, std } from '../util.js';
 import { buildTrack } from '../track.js';
-import { buildCars } from '../cars.js';
-import { buildPitPath, buildStartGrid, indexPath, plainAsphalt, polygonIndex, startLineSvg } from '../circuit-kit.js';
-import { buildEnvironment } from '../environment.js';
+import { buildPitPath, indexPath, plainAsphalt, polygonIndex } from '../circuit-kit.js';
+import { defineCircuit, placeStartControl } from '../circuit-factory.js';
 import { crossover, buildCrossover, setCrossoverHeights } from './suzuka/crossover.js';
 import { buildStands, standPlans } from './suzuka/stands.js';
 import { garageFrame, buildPit } from './suzuka/pit.js';
@@ -20,7 +19,6 @@ import projection from './suzuka/projection.json';
 
 const TURNS = map.turns.map(([i, x, n]) => [i, x, n, 0]);
 const groundAt = () => 0;
-const TRUE_NORTH = [0, 1];
 const venue = [-1080, -685, 1180, -685, 1180, 710, -1080, 710];
 const sourceAt = indexPath(map.track.map(([x, n, y]) => V(x, n, y)), true);
 const garage = map.buildings.find(b => b.id === 184422099);
@@ -51,15 +49,14 @@ function addStarter(scene, track, index) {
   scene.add(root);
 }
 
-export default {
-  id: 'jp', TURNS, TRUE_NORTH, projection, venue, currency: 'JP¥',
-  center: [52, -40], defaultNight: false,
+export default defineCircuit({
+  id: 'jp', TURNS, projection, venue, currency: 'JP¥',
+  center: [52, -40],
   home: { span: [1120, 640], ref: 2013, offsets: portrait => ({
     target: [0, 0, portrait ? -62 : 0], pos: portrait ? [580, 2370, 60] : [110, 2200, 940],
   }) },
-  minimap: { orient: 'north-up', turnOffset: 28 },
-  landmarks: [],
-  async build(scene, { renderer, step, tr }) {
+  minimap: { turnOffset: 28 },
+  async setup(scene, { step, tr }) {
     await step(0.26, tr('铺设铃鹿赛道', 'Laying the Suzuka circuit'));
     let path, trackAt, pitAt, frame;
     const track = buildTrack(scene, {
@@ -104,8 +101,7 @@ export default {
     scene.add(controlLine);
     const startDistance = (track.dist[control] + 300) % track.total;
     const start = track.dist.findIndex(d => d >= startDistance);
-    buildStartGrid(scene, track, TURNS, 0, { startTurn: 18, slots: 22, startIndex: start });
-    const minimapStartLine = startLineSvg(track, start, 1.2);
+    const { minimapStartLine } = placeStartControl(scene, track, TURNS, { startTurn: 18, startIndex: start, minimapWidth: 1.2 });
     addStarter(scene, track, start);
     await step(0.46, tr('搭建维修区与围场', 'Building pit lane & paddock'));
     const entrance = buildSpectatorEntrance(scene, blossomAreas[0].row);
@@ -172,15 +168,15 @@ export default {
       { name: '8 字交叉桥', nameEn: 'Figure-eight crossover', at: [bridgeTarget.x, -bridgeTarget.z, crossoverModel.top + 6.5],
         targetY: bridgeTarget.y + 1.8, view: [5, 1.2, 37] },
     ];
-    // 2026-03-29 14:00 JST（日落 17:42 / 月相 0.87）
-    const env = buildEnvironment(scene, track, stands, renderer, { center: this.center, trueNorth: TRUE_NORTH,
-      sun: { az: 228.6, el: 47.8 }, duskSun: { az: 270.3, el: 5.6 }, moon: { az: 146.6, el: 66.0, phase: 0.87 }, poles: false });
-    env.ground.material.dispose();
-    env.ground.material = std(GROUND_COLOR, { depthWrite: false }, 0.08);
-    env.sun.shadow.normalBias = 0.24;
-    const cars = buildCars(scene, track);
-    return { track, stands, hitboxes, env, cars, minimapStartLine, landmarks, groundAt,
-      camBuildings: [...walls, pit.camBuilding, crossoverModel.camBuilding], update(dt, camera) { wheel.update(dt); pit.update(camera); } };
+    return {
+      track, stands, hitboxes, minimapStartLine, landmarks, groundAt,
+      camBuildings: [...walls, pit.camBuilding, crossoverModel.camBuilding],
+      // 2026-03-29 14:00 JST（日落 17:42 / 月相 0.87）
+      envOpts: { sun: { az: 228.6, el: 47.8 }, duskSun: { az: 270.3, el: 5.6 }, moon: { az: 146.6, el: 66.0, phase: 0.87 } },
+      groundColor: GROUND_COLOR,
+      shadowBias: 0.24,
+      update(dt, camera) { wheel.update(dt); pit.update(camera); },
+    };
   },
   info: {
     facts: () => [[t('赛道长度', 'Track length'), '5.807 km'], [t('弯道', 'Corners'), t('18 个', '18')],
@@ -197,4 +193,4 @@ export default {
       night: () => t('默认正赛发车日光，切夜赛可看樱花与摩天轮灯光。', 'Opens in race-start daylight; switch to night for the illuminated sakura and Wheel.'),
     },
   },
-};
+});

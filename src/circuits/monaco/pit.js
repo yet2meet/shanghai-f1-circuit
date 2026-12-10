@@ -9,13 +9,21 @@
 //   - 复用 garageInterior（< 320 m 显隐）与 buildPitConsoles 指挥台（东侧维修墙内侧）。
 //   - 跨越 Boulevard Albert 1er 发车线搭建 FIA 发车信号灯架。
 import * as THREE from 'three';
-import { asGround } from '../../osm.js';
 import { TEAMS } from '../../teams.js';
-import { canvasTex, floodlit, lampMat, makePath, ribbon, std, V } from '../../util.js';
-import { buildPitConsoles } from '../pit-consoles.js';
+import { canvasTex, lampMat, std, V } from '../../util.js';
 import { garageInterior } from '../../garage-interior.js';
 import { meshBatch, sign } from '../../mesh-kit.js';
-import { indexPath } from '../../circuit-kit.js';
+import {
+  buildPitBays,
+  buildPitSpeedSigns,
+  buildStartGantry as buildPitStartGantry,
+  buildTeamStopsAndConsoles,
+  createPitLaneContext,
+  emitLongBox,
+  emitPitBayGrid,
+  emitPitWallBeams,
+  pitPathWithGround,
+} from '../../pit-kit.js';
 import { groundAt as terrainGroundAt } from './terrain.js';
 
 const SURFACE_OFF = 0.163;
@@ -24,37 +32,15 @@ const FAST_LEFT = 0.65;    // 快车道与车库工作区白色分隔线（+nor 
 const ENTRY_LEFT = 2.65;   // 单车道进出口西缘偏移
 const BOOTH_OFF = -3.75;   // 维修墙指挥台中心偏移（朝西面向车库）
 const WALL_OFF = -4.95;    // 维修墙混凝土护墙偏移（东侧净空内）
-const blend = THREE.MathUtils.smoothstep;
 
-const TEAM_LABELS = {
-  redbull: 'RED BULL',
-  astonmartin: 'ASTON MARTIN',
-  racingbulls: 'RACING BULLS',
+const MONACO_BAY_SPEC = {
+  mode: 'sections',
+  sections: ['FIA', 'FIA', 'FOM', { baysPerTeam: 2 }, 'MARSHALS'],
 };
-
-function resolveMonacoBays() {
-  return ['FIA', 'FIA', 'FOM', ...TEAMS.flatMap(t => [t, t]), 'MARSHALS'];
-}
 
 /** 沿 map.pit 按 ~1.7 m 加密采样并附带地形高度 */
 export function pitPath(map, getGround = terrainGroundAt) {
-  const src = map.pit;
-  const pts = [];
-  for (let i = 0; i < src.length - 1; i++) {
-    const [ax, an, ay = 0] = src[i];
-    const [bx, bn, by = 0] = src[i + 1];
-    const count = Math.max(1, Math.ceil(Math.hypot(bx - ax, bn - an) / 1.7));
-    for (let j = 0; j < count; j++) {
-      const t = j / count;
-      const x = THREE.MathUtils.lerp(ax, bx, t);
-      const n = THREE.MathUtils.lerp(an, bn, t);
-      const y = getGround ? getGround(x, -n) : THREE.MathUtils.lerp(ay, by, t);
-      pts.push(V(x, n, y));
-    }
-  }
-  const [lx, ln, ly = 0] = src.at(-1);
-  pts.push(V(lx, ln, getGround ? getGround(lx, -ln) : ly));
-  return makePath(pts, false);
+  return pitPathWithGround(map, getGround, 1.7);
 }
 
 /**
@@ -124,90 +110,12 @@ function resolveCurvedPitFrame(pitBuilding) {
 
 /** 跨越 Boulevard Albert 1er 发车线的 FIA 发车信号灯架 */
 export function buildStartGantry(scene, track, index, getGround = terrainGroundAt) {
-  const N = track.N;
-  const p = track.pts[index];
-  const n = track.nor[index];
-  const prev = track.pts[(index - 1 + N) % N];
-  const next = track.pts[(index + 1) % N];
-  const slope = next.clone().sub(prev).normalize();
-  const upVec = new THREE.Vector3().crossVectors(slope, n).normalize();
-  if (upVec.y < 0) upVec.negate();
-
-  const root = new THREE.Group();
-  root.name = 'monaco-start-gantry';
-  root.position.copy(p);
-  root.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(n, upVec, slope));
-
-  const hw = track.widthAt(index);
-  const westOff = hw + 2.1;    // 赛道西侧人行道/看台边
-  const eastOff = -(hw + 2.1); // 赛道东侧（与维修楼西墙保持净空）
-  const span = westOff - eastOff;
-  const midX = (westOff + eastOff) * 0.5;
-  const beamY = 6.75;
-
-  const steel = std('#d2d7de', { metalness: 0.56, roughness: 0.34 }, 0.35);
-  const dark = std('#1d2228', { roughness: 0.45, metalness: 0.40 }, 0.25);
-  const redHousing = std('#c41620', { roughness: 0.42 }, 0.45);
-  const redLed = lampMat('#420a0a', '#ff1d12', 2.4, { roughness: 0.2 });
-  const floodStrip = lampMat('#e8f0f8', '#fff0d4', 1.4, { roughness: 0.25 });
-
-  const batch = meshBatch(root);
-  for (const xCol of [eastOff, westOff]) {
-    const wp = root.localToWorld(new THREE.Vector3(xCol, 0, 0));
-    const footY = Math.min(-0.6, getGround(wp.x, wp.z) - p.y - 0.5);
-    const colH = beamY + 0.5 - footY;
-    batch.box(steel, xCol, footY + colH / 2, 0, 0.52, colH, 0.68);
-    batch.box(dark, xCol, footY + 0.62, 0, 0.86, 1.24, 0.96);
-    batch.box(redHousing, xCol, beamY - 0.48, 0, 0.64, 1.08, 0.78);
-  }
-  batch.box(dark, midX, beamY, 0, span + 1.0, 1.06, 0.88);
-  batch.box(steel, midX, beamY + 0.58, 0, span + 1.1, 0.15, 0.96);
-  batch.box(steel, midX, beamY - 0.56, 0, span + 1.1, 0.14, 0.96);
-  batch.box(floodStrip, midX, beamY - 0.65, 0, span - 1.1, 0.05, 0.20);
-
-  for (let i = -2; i <= 2; i++) {
-    const lx = i * 1.24;
-    batch.box(dark, lx, beamY - 1.0, 0, 0.88, 0.64, 0.58);
-    batch.box(redHousing, lx, beamY - 1.0, -0.30, 0.80, 0.56, 0.04);
-    for (const dy of [-0.13, 0.13]) {
-      batch.add(
-        redLed,
-        new THREE.CylinderGeometry(0.10, 0.10, 0.06, 14)
-          .rotateX(Math.PI / 2)
-          .translate(lx - 0.17, beamY - 1.0 + dy, -0.32),
-      );
-      batch.add(
-        redLed,
-        new THREE.CylinderGeometry(0.10, 0.10, 0.06, 14)
-          .rotateX(Math.PI / 2)
-          .translate(lx + 0.17, beamY - 1.0 + dy, -0.32),
-      );
-    }
-  }
-  batch.flush();
-
-  const bannerTex = canvasTex(1024, 128, (c, w, h) => {
-    c.fillStyle = '#12161d';
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = '#d4001a';
-    c.fillRect(0, 0, w, 14);
-    c.fillStyle = '#ffffff';
-    c.fillRect(0, h - 14, w, 14);
-    c.font = '800 50px "Helvetica Neue", Arial, sans-serif';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText('FORMULA 1 · CIRCUIT DE MONACO · MONTE CARLO', w / 2, h / 2 + 1, w - 40);
+  return buildPitStartGantry(scene, track, index, getGround, {
+    name: 'monaco-start-gantry',
+    sidePad: [2.1, 2.1],
+    beamY: 6.75,
+    bannerTitle: 'FORMULA 1 · CIRCUIT DE MONACO · MONTE CARLO',
   });
-  const bannerMat = floodlit(new THREE.MeshStandardMaterial({ map: bannerTex, roughness: 0.45 }), 0.78);
-  for (const [zSide, yaw] of [[-0.455, Math.PI], [0.455, 0]]) {
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(span - 0.7, 0.92), bannerMat);
-    face.position.set(midX, beamY, zSide);
-    face.rotation.y = yaw;
-    root.add(face);
-  }
-
-  scene.add(root);
-  return root;
 }
 
 /** 将直立局部坐标系 (x ∈ [0, length], y, z ∈ [0, D]) 几何弯曲贴合到弧形维修楼与地面高程 */
@@ -289,14 +197,10 @@ export function buildPit(scene, track, map, pathArg, groundArg, opts = {}) {
   const root = new THREE.Group();
   root.name = 'monaco-pit';
 
-  const raceAt = indexPath(track.pts, true, 28);
-  const laneAt = indexPath(path.pts, false, 48);
   const frame = resolveCurvedPitFrame(map.pitBuilding);
   const length = frame.length;
   const depth = frame.avgDepth;
 
-  const asphalt = scene.getObjectByName('circuit-asphalt')?.material
-    ?? std('#363a3e', { roughness: 0.92 }, 0.55);
   const concrete = std('#c9c5bc', {}, 0.38);
   const line = std('#f3f1e8', {}, 0.72);
   const yellowLine = std('#f5c638', {}, 0.78);
@@ -314,7 +218,7 @@ export function buildPit(scene, track, map, pathArg, groundArg, opts = {}) {
     if (!hit) return g;
     const hw = track.widthAt(hit.i);
     if (hit.d >= hw + 6.5) return g;
-    const w = blend(hit.d, hw + 6.5, hw + 0.5);
+    const w = THREE.MathUtils.smoothstep(hit.d, hw + 6.5, hw + 0.5);
     return THREE.MathUtils.lerp(g, hit.height + 0.003, w);
   };
 
@@ -322,12 +226,10 @@ export function buildPit(scene, track, map, pathArg, groundArg, opts = {}) {
     const p = path.pts[i].clone().addScaledVector(path.nor[i], off);
     return p.setY(surfaceAt(p.x, p.z) - SURFACE_OFF + relY);
   };
-
-  const joins = (i, off, tolerance = 0.65) => {
-    const p = position(i, off, 0);
-    const hit = raceAt(p.x, p.z);
-    return Boolean(hit && hit.d < track.widthAt(hit.i) + tolerance);
-  };
+  const { raceAt, laneAt, joins, addPavement, paint } = createPitLaneContext(scene, root, track, path, {
+    position,
+    fallbackAsphalt: '#363a3e',
+  });
 
   // ── 1. 维修道铺面、工作区扩展带、标线与红白防滑带 ──
   // 沿维修道各采样点计算到弧形维修楼正面 (+nor 西侧) 的贴合宽度
@@ -343,39 +245,19 @@ export function buildPit(scene, track, map, pathArg, groundArg, opts = {}) {
       if (d < bestD) { bestD = d; bestS = fp.s; bestF = fp; }
     }
     const reach = bestF.p.clone().sub(p).dot(path.nor[i]);
-    const taper = blend(Math.min(bestS, length - bestS), -18, 2);
+    const taper = THREE.MathUtils.smoothstep(Math.min(bestS, length - bestS), -18, 2);
     // 维修区出口 Boulevard Albert 1er 共线段不额外加宽西侧
     if (joins(i, 0, -0.4)) return 2.2;
     return THREE.MathUtils.lerp(ENTRY_LEFT, Math.max(ENTRY_LEFT, reach + 0.25), taper);
   });
 
-  const prevDepthWrite = asphalt.depthWrite;
-  const lanes = new THREE.Mesh(
-    ribbon(path, {
-      offA: i => apron[i],
-      offB: i => (apron[i] > 3.2 ? FAST_RIGHT : -2.6),
-      heightAt: (x, z) => surfaceAt(x, z),
-      uv: 16,
-      skip: i => joins(i, 0, -0.8) && joins(i, -2.5, -0.2),
-    }),
-    asphalt,
-  );
-  lanes.name = 'monaco-pit-pavement';
-  root.add(asGround(lanes, -1.18));
-  asphalt.depthWrite = prevDepthWrite;
-
-  const paint = (lo, hi, mat, skip) => {
-    const item = new THREE.Mesh(
-      ribbon(path, {
-        offA: hi,
-        offB: lo,
-        heightAt: (x, z) => surfaceAt(x, z) + 0.043,
-        skip,
-      }),
-      mat,
-    );
-    root.add(asGround(item, -0.97));
-  };
+  addPavement('monaco-pit-pavement', {
+    offA: i => apron[i],
+    offB: i => (apron[i] > 3.2 ? FAST_RIGHT : -2.6),
+    heightAt: (x, z) => surfaceAt(x, z),
+    uv: 16,
+    skip: i => joins(i, 0, -0.8) && joins(i, -2.5, -0.2),
+  });
 
   // 维修区快车道东侧（维修墙侧）白线
   paint(
@@ -383,6 +265,7 @@ export function buildPit(scene, track, map, pathArg, groundArg, opts = {}) {
     FAST_RIGHT + 0.22,
     line,
     i => joins(i, FAST_RIGHT, 0.3) || apron[i] < 3.15,
+    { heightAt: surfaceAt },
   );
   // 快车道与工作道分隔白线
   paint(
@@ -390,43 +273,33 @@ export function buildPit(scene, track, map, pathArg, groundArg, opts = {}) {
     FAST_LEFT + 0.16,
     line,
     i => joins(i, FAST_LEFT, 0.3) || apron[i] < 3.4,
+    { heightAt: surfaceAt },
   );
   // 车库前暗红防滑工作带（紧凑适配 7 m 工作廊道）
-  paint(4.15, 5.75, maroon, i => apron[i] < 5.75);
+  paint(4.15, 5.75, maroon, i => apron[i] < 5.75, { heightAt: surfaceAt });
   // Sortie des stands 维修区出口虚实引导线（仅在脱离主赛道或右肩安全位置绘制）
   paint(
     -0.20,
     -0.04,
     yellowLine,
     i => i < 88 || joins(i, -0.1, -1.2) || (path.dist[i] % 7 > 4),
+    { heightAt: surfaceAt },
   );
 
   // ── 2. 东侧混凝土维修墙、防护网、Pit Entry 80 限速牌、Pit Exit 绿灯信号柱 ──
   const batch = meshBatch(root);
-  let wallStart = -1;
-  let wallEnd = -1;
-  for (let i = 1; i < path.N; i++) {
-    // 仅沿独立维修道（汇入 Boulevard Albert 1er 前）筑墙，绝不侵入主赛道或阻断 Pit Exit 出口
-    if (path.dist[i] > 325) continue;
-    if (joins(i, WALL_OFF, 0.85) || joins(i - 1, WALL_OFF, 0.85) || joins(i, 0, 1.0)) continue;
-    if (wallStart < 0) wallStart = i;
-    wallEnd = i;
-    const p = position(i, WALL_OFF, SURFACE_OFF + 0.45);
-    const q = position(i - 1, WALL_OFF, SURFACE_OFF + 0.45);
-    batch.beam(concrete, p, q, 0.54);
-    batch.beam(rails, p.clone().add(new THREE.Vector3(0, 0.94, 0)), q.clone().add(new THREE.Vector3(0, 0.94, 0)), 0.085);
-    if (i % 3 === 0) {
-      batch.beam(rails, p.clone().add(new THREE.Vector3(0, 0.38, 0)), p.clone().add(new THREE.Vector3(0, 0.98, 0)), 0.065);
-    }
-  }
-
-  const speedTex = canvasTex(128, 128, (cx) => {
-    cx.fillStyle = '#ffffff'; cx.beginPath(); cx.arc(64, 64, 60, 0, Math.PI * 2); cx.fill();
-    cx.strokeStyle = '#d4001a'; cx.lineWidth = 14; cx.beginPath(); cx.arc(64, 64, 52, 0, Math.PI * 2); cx.stroke();
-    cx.fillStyle = '#111111'; cx.font = 'bold 52px Arial, sans-serif';
-    cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('80', 64, 68);
+  const { wallStart, wallEnd } = emitPitWallBeams(batch, concrete, rails, path, position, {
+    wallOff: WALL_OFF,
+    wallRelY: SURFACE_OFF + 0.45,
+    railRelY: SURFACE_OFF + 1.39,
+    postBotRelY: SURFACE_OFF + 0.83,
+    postTopRelY: SURFACE_OFF + 1.43,
+    wallThick: 0.54,
+    railThick: 0.085,
+    postThick: 0.065,
+    maxDist: 325,
+    skip: i => joins(i, WALL_OFF, 0.85) || joins(i, 0, 1.0),
   });
-  const speedMat = floodlit(new THREE.MeshStandardMaterial({ map: speedTex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }), 0.85);
 
   // 寻找维修楼南端前 Pit Entry (d≈52 m) 与北端后 Pit Exit (d≈296 m) 对应索引
   const findIdxByDist = (targetD) => {
@@ -437,56 +310,36 @@ export function buildPit(scene, track, map, pathArg, groundArg, opts = {}) {
     }
     return best;
   };
-  const entryIdx = findIdxByDist(54);
-  const exitIdx = findIdxByDist(295);
-
-  for (const [k, isExit] of [[entryIdx, false], [exitIdx, true]]) {
-    if (k < 0) continue;
-    const pt = position(k, 0.0, SURFACE_OFF + 0.04);
-    const yaw = Math.atan2(path.tan[k].x, path.tan[k].z);
-    const speedLine = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 0.42).rotateX(-Math.PI / 2), line);
-    speedLine.position.copy(pt);
-    speedLine.rotation.y = yaw + Math.PI / 2;
-    root.add(asGround(speedLine, -0.96));
-
-    const sp = position(k, WALL_OFF + 0.12, SURFACE_OFF);
-    batch.box(rails, sp.x, sp.y + 1.35, sp.z, 0.13, 2.7, 0.13);
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.40, 24), speedMat);
-    disc.position.set(sp.x, sp.y + 2.65, sp.z);
-    disc.rotation.y = yaw + Math.PI;
-    root.add(disc);
-
-    if (isExit) {
-      const greenOn = lampMat('#09421c', '#26ff6e', 2.4, { roughness: 0.25 });
-      const redOff = std('#3b0e0e', { roughness: 0.35 });
-      batch.box(dark, sp.x, sp.y + 3.45, sp.z, 0.52, 1.02, 0.28);
-      const faceX = sp.x - path.tan[k].x * 0.15;
-      const faceZ = sp.z - path.tan[k].z * 0.15;
-      const gLamp = new THREE.Mesh(new THREE.CircleGeometry(0.17, 16), greenOn);
-      gLamp.position.set(faceX, sp.y + 3.22, faceZ);
-      gLamp.rotation.y = yaw + Math.PI;
-      const rLamp = new THREE.Mesh(new THREE.CircleGeometry(0.17, 16), redOff);
-      rLamp.position.set(faceX, sp.y + 3.68, faceZ);
-      rLamp.rotation.y = yaw + Math.PI;
-      root.add(gLamp, rLamp);
-    }
-  }
+  buildPitSpeedSigns(root, batch, path, position, {
+    entryIdx: findIdxByDist(54),
+    exitIdx: findIdxByDist(295),
+    wallOff: WALL_OFF,
+    wallSignOffset: 0.12,
+    surfaceOff: SURFACE_OFF,
+    lineMat: line,
+    railsMat: rails,
+    darkMat: dark,
+    ptOffset: 0.0,
+    lineLen: 5.6,
+    lineW: 0.42,
+    postW: 0.13,
+    discRadius: 0.40,
+    boxW: 0.52,
+    boxH: 1.02,
+    boxD: 0.28,
+    faceShift: 0.15,
+    lampRadius: 0.17,
+    lampEmissive: 2.4,
+  });
 
   // ── 3. 弧形双层模块化 2026 F1 维修楼 & Paddock Club ──
-  const bays = resolveMonacoBays();
+  const bays = buildPitBays(MONACO_BAY_SPEC);
   const bayWidth = length / bays.length; // ~7.98 m
   const garages = new THREE.Group();
   garages.name = 'monaco-pit-garages';
   const body = meshBatch(garages);
 
-  const longBox = (mat, xCenter, y, z, spanX, h, d, maxSeg = bayWidth / 3) => {
-    const count = Math.max(1, Math.ceil(spanX / maxSeg));
-    const segW = spanX / count;
-    const x0 = xCenter - spanX * 0.5;
-    for (let s = 0; s < count; s++) {
-      body.box(mat, x0 + (s + 0.5) * segW, y, z, segW + 0.02, h, d);
-    }
-  };
+  const longBox = (mat, xCenter, y, z, spanX, h, d, maxSeg = bayWidth / 3) => emitLongBox(body, mat, xCenter, y, z, spanX, h, d, maxSeg);
 
   // 基座裙边深入地面，防止沿码头微坡悬空
   longBox(concrete, length / 2, -1.12, depth / 2, length + 0.2, 2.20, depth + 0.12);
@@ -537,30 +390,26 @@ export function buildPit(scene, track, map, pathArg, groundArg, opts = {}) {
   garages.add(rcSign);
 
   // ── 4. 26 个开间立柱、车队队色门楣、车房门牌与换胎停靠框 ──
-  const colors = new Map(TEAMS.map(team => [team, std(team.color, {}, 0.58)]));
-  for (const [i, slot] of bays.entries()) {
-    const x = (i + 0.5) * bayWidth;
-    const isTeam = typeof slot === 'object' && slot !== null;
-    body.box(rails, i * bayWidth, 2.27, 0.02, 0.22, 4.54, 0.30);
-    body.box(rails, i * bayWidth, 7.45, -0.12, 0.08, 3.55, 0.12);
-    if (i % 2 === 0) body.box(rails, i * bayWidth, 7.45, depth + 0.12, 0.08, 3.55, 0.12);
-    body.box(isTeam ? colors.get(slot) : dark, x, 4.29, -0.14, bayWidth - 0.26, 0.30, 0.12);
-
-    if (!isTeam) {
-      body.box(rails, x, 2.01, 0.02, bayWidth - 0.26, 4.02, 0.14);
-      for (let y = 0.26; y < 3.88; y += 0.24) {
-        body.box(dark, x, y, -0.05, bayWidth - 0.28, 0.024, 0.02);
-      }
-      const bayTag = sign(slot, bayWidth - 0.65, 0.44, '#232830');
-      bayTag.position.set(x, 4.24, -0.22);
-      bayTag.rotation.y = Math.PI;
-      garages.add(bayTag);
-    }
-    body.box(concrete, x, -0.045, -0.20, bayWidth - 0.22, 0.09, 0.44);
-  }
-  body.box(rails, length, 2.27, 0.02, 0.22, 4.54, 0.30);
-  body.box(rails, length, 7.45, -0.12, 0.08, 3.55, 0.12);
-  body.box(rails, length, 7.45, depth + 0.12, 0.08, 3.55, 0.12);
+  const teamColors = new Map(TEAMS.map(team => [team, std(team.color, {}, 0.58)]));
+  emitPitBayGrid(body, garages, {
+    bays,
+    length,
+    bayWidth,
+    depth,
+    dark,
+    rails,
+    concrete,
+    teamColors,
+    mullionThick: [0.22, 4.54, 0.30],
+    upperMullion: { y: 7.45, frontZ: -0.12, rearZ: 0.12, w: 0.08, h: 3.55, d: 0.12, rearStep: 2 },
+    stripe: { y: 4.29, z: -0.14, pad: 0.26, h: 0.30, d: 0.12 },
+    curb: { y: -0.045, z: -0.20, pad: 0.22, h: 0.09, d: 0.44 },
+    shutter: {
+      y: 2.01, z: 0.02, pad: 0.26, h: 4.02, d: 0.14,
+      slatStart: 0.26, slatEnd: 3.88, slatStep: 0.24, slatZ: -0.05, slatPad: 0.28, slatH: 0.024, slatD: 0.02,
+    },
+    nonTeamSign: { pad: 0.65, h: 0.44, bg: '#232830', y: 4.24, z: -0.22 },
+  });
 
   for (const [labelText, baysSpan] of [['FIA / FOM', [0, 2]], ['MARSHALS', [25, 25]]]) {
     const cx = ((baysSpan[0] + baysSpan[1] + 1) * 0.5) * bayWidth;
@@ -571,73 +420,63 @@ export function buildPit(scene, track, map, pathArg, groundArg, opts = {}) {
     garages.add(opSign);
   }
 
-  const consoleSpots = [];
-  for (const team of TEAMS) {
-    const first = bays.indexOf(team);
-    const last = bays.lastIndexOf(team);
-    if (first < 0) continue;
-    const x = ((first + last + 1) * 0.5) * bayWidth;
-    const spanW = (last - first + 1) * bayWidth;
-    const teamLabel = TEAM_LABELS[team.id] ?? team.name.toUpperCase();
+  buildTeamStopsAndConsoles({
+    root,
+    garages,
+    bays,
+    bayWidth,
+    path,
+    position,
+    trackPoints: map.track,
+    dark,
+    rails,
+    offset: BOOTH_OFF,
+    surfaceY: SURFACE_OFF,
+    prefix: 'monaco-pit-consoles',
+    trackLabel: { name: 'CIRCUIT DE MONACO', km: '3.337 km' },
+    seed: 2026,
+    logoH: 0,
+    beforeConsoles: () => body.flush(),
+    onTeam: ({ team, first, last, spanCx, spanW, labelText, consoleSpots }) => {
+      // 底层两开间门楣车牌
+      for (let bi = first; bi <= last; bi++) {
+        const bx = (bi + 0.5) * bayWidth;
+        const logo = sign(labelText, bayWidth - 0.40, 0.50, '#252b30');
+        logo.position.set(bx, 4.24, -0.22);
+        logo.rotation.y = Math.PI;
+        garages.add(logo);
+      }
 
-    // 底层两开间门楣车牌
-    for (let bi = first; bi <= last; bi++) {
-      const bx = (bi + 0.5) * bayWidth;
-      const logo = sign(teamLabel, bayWidth - 0.40, 0.50, '#252b30');
-      logo.position.set(bx, 4.24, -0.22);
-      logo.rotation.y = Math.PI;
-      garages.add(logo);
-    }
+      // 二层露台外沿队色灯带与宽幅标牌
+      longBox(teamColors.get(team), spanCx, 4.60, -1.52, spanW - 0.24, 0.11, 0.08, 4.0);
+      const fasciaLogo = curvedSign(labelText, Math.min(spanW - 0.8, 12.0), 0.45, '#1a2026', 8);
+      fasciaLogo.position.set(spanCx, 4.86, -1.56);
+      fasciaLogo.rotation.y = Math.PI;
+      garages.add(fasciaLogo);
 
-    // 二层露台外沿队色灯带与宽幅标牌
-    longBox(colors.get(team), x, 4.60, -1.52, spanW - 0.24, 0.11, 0.08, 4.0);
-    const fasciaLogo = curvedSign(teamLabel, Math.min(spanW - 0.8, 12.0), 0.45, '#1a2026', 8);
-    fasciaLogo.position.set(x, 4.86, -1.56);
-    fasciaLogo.rotation.y = Math.PI;
-    garages.add(fasciaLogo);
+      // 根据弧线正面定位维修道上的换胎停靠框与指挥台
+      const sPt = frame.sampleAt(spanCx);
+      const lane = laneAt(sPt.pos.x, sPt.pos.z);
+      if (!lane || lane.d < 3.5) return false;
 
-    // 根据弧线正面定位维修道上的换胎停靠框与指挥台
-    const sPt = frame.sampleAt(x);
-    const lane = laneAt(sPt.pos.x, sPt.pos.z);
-    if (!lane || lane.d < 3.5) continue;
+      // 换胎停靠线贴合地面高程，置于工作区中线
+      const stopPt = position(lane.i, 2.75, SURFACE_OFF + 0.044);
+      const rightVec = path.nor[lane.i];
+      const tanVec = path.tan[lane.i];
+      const boxFront = stopPt.clone().addScaledVector(tanVec, 0.90);
+      const boxBack = stopPt.clone().addScaledVector(tanVec, -0.90);
+      const fL = boxFront.clone().addScaledVector(rightVec, 1.95);
+      const fR = boxFront.clone().addScaledVector(rightVec, -1.95);
+      const bL = boxBack.clone().addScaledVector(rightVec, 1.95);
+      const bR = boxBack.clone().addScaledVector(rightVec, -1.95);
+      batch.beam(line, fL, fR, 0.11);
+      batch.beam(line, fL, bL, 0.11);
+      batch.beam(line, fR, bR, 0.11);
 
-    // 换胎停靠线贴合地面高程，置于工作区中线
-    const stopPt = position(lane.i, 2.75, SURFACE_OFF + 0.044);
-    const stopYaw = Math.atan2(path.tan[lane.i].x, path.tan[lane.i].z);
-    const rightVec = path.nor[lane.i];
-    const tanVec = path.tan[lane.i];
-    const boxCenter = stopPt.clone();
-    const boxFront = boxCenter.clone().addScaledVector(tanVec, 0.90);
-    const boxBack = boxCenter.clone().addScaledVector(tanVec, -0.90);
-    const fL = boxFront.clone().addScaledVector(rightVec, 1.95);
-    const fR = boxFront.clone().addScaledVector(rightVec, -1.95);
-    const bL = boxBack.clone().addScaledVector(rightVec, 1.95);
-    const bR = boxBack.clone().addScaledVector(rightVec, -1.95);
-    batch.beam(line, fL, fR, 0.11);
-    batch.beam(line, fL, bL, 0.11);
-    batch.beam(line, fR, bR, 0.11);
-    void stopYaw;
-
-    if (!joins(lane.i, BOOTH_OFF, 0.45)) consoleSpots.push({ team, i: lane.i });
-  }
-  body.flush();
-
-  if (consoleSpots.length) {
-    buildPitConsoles({
-      root,
-      spots: consoleSpots,
-      path,
-      position,
-      trackPoints: map.track,
-      trackLabel: { name: 'CIRCUIT DE MONACO', km: '3.337 km' },
-      dark,
-      steel: rails,
-      offset: BOOTH_OFF,
-      surfaceY: SURFACE_OFF,
-      prefix: 'monaco-pit-consoles',
-      seed: 2026,
-    });
-  }
+      if (!joins(lane.i, BOOTH_OFF, 0.45)) consoleSpots.push({ team, i: lane.i });
+      return false;
+    },
+  });
 
   // ── 5. 复用 garageInterior 车房内景并弯曲压缩后区以适配摩纳哥 ~9.4m 窄维修楼 ──
   const interiorDepth = 12.6;

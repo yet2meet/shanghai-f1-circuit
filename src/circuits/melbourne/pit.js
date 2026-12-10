@@ -1,11 +1,17 @@
 import * as THREE from 'three';
-import { asGround } from '../../osm.js';
 import { TEAMS } from '../../teams.js';
-import { ribbon, std, V } from '../../util.js';
-import { buildPitConsoles } from '../pit-consoles.js';
+import { std, V } from '../../util.js';
 import { garageInterior } from '../../garage-interior.js';
 import { meshBatch, sign } from '../../mesh-kit.js';
-import { buildPitPath, indexPath } from '../../circuit-kit.js';
+import { buildPitPath } from '../../circuit-kit.js';
+import {
+  buildPitBays,
+  buildTeamStopsAndConsoles,
+  computePitApron,
+  createPitLaneContext,
+  emitPitBayGrid,
+  emitPitWallBeams,
+} from '../../pit-kit.js';
 
 const SURFACE = 0.163;
 const FAST_LEFT = 3.30;
@@ -13,14 +19,11 @@ const FAST_RIGHT = -0.45;
 const ENTRY_RIGHT = 2.80;
 const WALL_OFF = 5.42;
 const BOOTH_OFF = 4.25;
-const blend = THREE.MathUtils.smoothstep;
 
 // FIA Australian GP Pit Building (2027 season order per 2026 constructors' standings):
 // 4 FIA bays (Pit Entry / south) + 11 teams x 4 bays + 4 FOM bays (Pit Exit / north) = 52 bays.
 // Local X runs south (Entry, x=0) -> north (Exit, x=length), so Pit Exit -> Pit Entry is Mercedes -> Cadillac.
-const BAY_COUNT = 52;
-const TEAM_OFFSET = 4;
-const BAYS_PER_TEAM = 4;
+const BAY_SPEC = { mode: 'blocks', totalBays: 52, teamOffset: 4, baysPerTeam: 4, reverse: true };
 
 export function buildPit(scene, track, map, path = buildPitPath(map.pit)) {
   const root = new THREE.Group();
@@ -39,10 +42,6 @@ export function buildPit(scene, track, map, path = buildPitPath(map.pit)) {
   root.add(garages);
   root.updateMatrixWorld(true);
 
-  const raceAt = indexPath(track.pts, true, 28);
-  const laneAt = indexPath(path.pts, false, 48);
-  const asphalt = scene.getObjectByName('circuit-asphalt')?.material
-    ?? std('#383c3d', { roughness: 0.92 }, 0.55);
   const concrete = std('#c8c4bb', {}, 0.38);
   const line = std('#f3f1e8', {}, 0.66);
   const glass = std('#5c8995', { roughness: 0.27, metalness: 0.32 }, 0.24);
@@ -52,55 +51,39 @@ export function buildPit(scene, track, map, path = buildPitPath(map.pit)) {
   const maroon = std('#883645', {}, 0.44);
   const batch = meshBatch(root);
   const position = (i, off, y) => path.pts[i].clone().addScaledVector(path.nor[i], off).setY(y);
+  const { laneAt, joins, addPavement, paint } = createPitLaneContext(scene, root, track, path, { position });
 
   // Taper pit apron smoothly from entry/exit lane (ENTRY_RIGHT) to full garage frontage.
-  const apron = path.pts.map((p, i) => {
-    const alignment = -path.nor[i].dot(inward);
-    const reach = p.clone().sub(a).dot(inward) / Math.max(alignment, 0.5);
-    const mouth = p.clone().addScaledVector(path.nor[i], reach);
-    const u = mouth.sub(a).dot(along);
-    const taper = blend(Math.min(u, length - u), -24, 1);
-    return THREE.MathUtils.lerp(ENTRY_RIGHT, Math.max(ENTRY_RIGHT, -reach + 0.13), taper);
+  const apron = computePitApron(path, a, along, inward, length, {
+    minWidth: ENTRY_RIGHT,
+    pad: 0.13,
+    dirSign: -1,
+    taperEdge: -24,
   });
 
-  const prevDepthWrite = asphalt.depthWrite;
-  const lanes = new THREE.Mesh(ribbon(path, { offA: FAST_LEFT, offB: i => -apron[i], y: SURFACE, uv: 16 }), asphalt);
-  lanes.name = 'melbourne-pit-pavement';
-  root.add(asGround(lanes, -1.18));
-  asphalt.depthWrite = prevDepthWrite;
-
-  const joins = (i, off, tolerance = 0.65) => {
-    const p = position(i, off, 0);
-    const hit = raceAt(p.x, p.z);
-    return Boolean(hit && hit.d < track.widthAt(hit.i) + tolerance);
-  };
-  const paint = (lo, hi, mat, skip) => {
-    const item = new THREE.Mesh(ribbon(path, {
-      offA: hi, offB: lo, y: SURFACE + 0.043, skip,
-    }), mat);
-    root.add(asGround(item, -0.97));
-  };
+  addPavement('melbourne-pit-pavement', { offA: FAST_LEFT, offB: i => -apron[i], y: SURFACE, uv: 16 });
 
   // Track-side fast-lane edge line (dashed through entry/exit merge, omitted once inside main track).
   paint(FAST_LEFT - 0.22, FAST_LEFT - 0.06, line,
-    i => joins(i, 0, -1.0) || (joins(i, FAST_LEFT) && path.dist[i] % 9 > 5));
+    i => joins(i, 0, -1.0) || (joins(i, FAST_LEFT) && path.dist[i] % 9 > 5), { y: SURFACE });
   // Inner edge line along single-lane entry/exit ramps before apron widens for garages.
   paint(-ENTRY_RIGHT + 0.06, -ENTRY_RIGHT + 0.22, line,
-    i => joins(i, -ENTRY_RIGHT) || apron[i] > 3.15);
+    i => joins(i, -ENTRY_RIGHT) || apron[i] > 3.15, { y: SURFACE });
   // Fast-lane / working-lane dividing white line along the Pit Building.
   paint(FAST_RIGHT - 0.16, FAST_RIGHT, line,
-    i => joins(i, FAST_RIGHT) || apron[i] < 3.55);
+    i => joins(i, FAST_RIGHT) || apron[i] < 3.55, { y: SURFACE });
   // Maroon garage apron immediately in front of the Pit Building bays.
-  paint(-4.95, -3.45, maroon, i => apron[i] < 4.95);
+  paint(-4.95, -3.45, maroon, i => apron[i] < 4.95, { y: SURFACE });
 
   // Pit wall concrete barrier + catchfence rail + posts (skipped at entry/exit merges).
-  for (let i = 1; i < path.N; i++) {
-    if (joins(i, WALL_OFF, 0.35) || joins(i - 1, WALL_OFF, 0.35)) continue;
-    const p = position(i, WALL_OFF, 0.61), q = position(i - 1, WALL_OFF, 0.61);
-    batch.beam(concrete, p, q, 0.56);
-    batch.beam(rails, p.clone().setY(1.57), q.clone().setY(1.57), 0.09);
-    if (i % 3 === 0) batch.beam(rails, p.clone().setY(1.01), p.clone().setY(1.62), 0.07);
-  }
+  emitPitWallBeams(batch, concrete, rails, path, position, {
+    wallOff: WALL_OFF,
+    wallRelY: 0.61,
+    railRelY: 1.57,
+    postBotRelY: 1.01,
+    postTopRelY: 1.62,
+    skip: i => joins(i, WALL_OFF, 0.35),
+  });
 
   // Pit Building ground floor (garages + paddock rear core) & upper-level Paddock Club.
   const body = meshBatch(garages);
@@ -137,74 +120,48 @@ export function buildPit(scene, track, map, path = buildPitPath(map.pit)) {
   }
 
   // Divide Pit Building into 52 bays: 4 FIA + 11 teams x 4 bays (Cadillac -> Mercedes south-to-north) + 4 FOM.
-  const bayWidth = length / BAY_COUNT;
-  const bays = Array.from({ length: BAY_COUNT }, (_, i) => {
-    const slot = Math.floor((i - TEAM_OFFSET) / BAYS_PER_TEAM);
-    if (i < TEAM_OFFSET || slot >= TEAMS.length) return undefined;
-    return TEAMS[TEAMS.length - 1 - slot];
+  const bays = buildPitBays(BAY_SPEC);
+  const bayWidth = length / bays.length;
+  const teamColors = new Map(TEAMS.map(team => [team, std(team.color, {}, 0.58)]));
+
+  emitPitBayGrid(body, garages, {
+    bays,
+    length,
+    bayWidth,
+    depth,
+    dark,
+    rails,
+    concrete,
+    teamColors,
   });
-  const colors = new Map(TEAMS.map(team => [team, std(team.color, {}, 0.58)]));
-  const teamLabels = {
-    redbull: 'RED BULL',
-    astonmartin: 'ASTON MARTIN',
-    racingbulls: 'RACING BULLS',
-  };
 
-  for (const [i, team] of bays.entries()) {
-    const x = (i + 0.5) * bayWidth;
-    body.box(rails, i * bayWidth, 2.27, 0.02, 0.24, 4.54, 0.34);
-    body.box(rails, i * bayWidth, 7.65, -0.15, 0.09, 3.66, 0.13);
-    if (i % 2 === 0) body.box(rails, i * bayWidth, 7.65, depth + 0.15, 0.09, 3.66, 0.13);
-    body.box(team ? colors.get(team) : dark, x, 4.29, -0.16, bayWidth - 0.28, 0.30, 0.13);
-    if (!team) {
-      body.box(rails, x, 2.01, 0.02, bayWidth - 0.27, 4.02, 0.15);
-      for (let y = 0.24; y < 3.90; y += 0.22) body.box(dark, x, y, -0.06, bayWidth - 0.30, 0.024, 0.02);
-    }
-    body.box(concrete, x, -0.045, -0.23, bayWidth - 0.24, 0.09, 0.50);
-  }
-  body.box(rails, length, 2.27, 0.02, 0.24, 4.54, 0.34);
-  body.box(rails, length, 7.65, -0.15, 0.09, 3.66, 0.13);
-  body.box(rails, length, 7.65, depth + 0.15, 0.09, 3.66, 0.13);
-
-  const consoleSpots = [];
-  for (const team of TEAMS) {
-    const first = bays.indexOf(team), last = bays.lastIndexOf(team);
-    if (first < 0) continue;
-    const centerBay = Math.floor((first + last) / 2);
-    const x = (centerBay + 0.5) * bayWidth;
-    const logo = sign(teamLabels[team.id] ?? team.name.toUpperCase(), bayWidth - 0.40, 0.52, '#2a3032');
-    logo.position.set(x, 4.24, -0.245);
-    logo.rotation.y = Math.PI;
-    garages.add(logo);
-
-    const front = garages.localToWorld(new THREE.Vector3(x, 0, 0));
-    const lane = laneAt(front.x, front.z);
-    if (!lane || lane.d < 3.5) continue;
-
-    // Pit-stop box markings in working lane (between maroon apron and fast-lane dividing line).
-    const stopZ = -Math.min(2.65, lane.d - 1.5);
-    body.box(line, x, 0.045, stopZ - 0.85, 4.4, 0.016, 0.12);
-    for (const side of [-1, 1]) body.box(line, x + side * 2.18, 0.045, stopZ, 0.12, 0.016, 1.8);
-
-    if (!joins(lane.i, BOOTH_OFF, 0.45)) consoleSpots.push({ team, i: lane.i });
-  }
-  body.flush();
-  if (consoleSpots.length) {
-    buildPitConsoles({
-      root,
-      spots: consoleSpots,
-      path,
-      position,
-      trackPoints: map.track,
-      trackLabel: 'ALBERT PARK',
-      dark,
-      steel: rails,
-      offset: BOOTH_OFF,
-      surfaceY: SURFACE,
-      prefix: 'melbourne-pit-consoles',
-      seed: 2026,
-    });
-  }
+  buildTeamStopsAndConsoles({
+    root,
+    garages,
+    bays,
+    bayWidth,
+    laneAt,
+    joins,
+    path,
+    position,
+    trackPoints: map.track,
+    dark,
+    rails,
+    offset: BOOTH_OFF,
+    surfaceY: SURFACE,
+    prefix: 'melbourne-pit-consoles',
+    trackLabel: 'ALBERT PARK',
+    seed: 2026,
+    beforeConsoles: () => body.flush(),
+    onTeam: ({ x }) => ({
+      onLane: (lane) => {
+        // Pit-stop box markings in working lane (between maroon apron and fast-lane dividing line).
+        const stopZ = -Math.min(2.65, lane.d - 1.5);
+        body.box(line, x, 0.045, stopZ - 0.85, 4.4, 0.016, 0.12);
+        for (const side of [-1, 1]) body.box(line, x + side * 2.18, 0.045, stopZ, 0.12, 0.016, 1.8);
+      },
+    }),
+  });
 
   const { room } = garageInterior(
     garages,

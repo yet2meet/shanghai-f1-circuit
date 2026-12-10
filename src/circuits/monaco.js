@@ -1,11 +1,9 @@
 // 摩纳哥蒙特卡洛赛道档案（Circuit de Monaco · 2026 Formula 1 Grand Prix de Monaco）。
 // 资料口径、高程基准与看台定价说明见 tools/monaco-sources.md。
-import * as THREE from 'three';
 import { t } from '../i18n.js';
-import { buildCars } from '../cars.js';
-import { buildControlLine, buildStartGrid, indexPath, plainAsphalt, startLineSvg } from '../circuit-kit.js';
-import { buildEnvironment } from '../environment.js';
+import { indexPath, plainAsphalt } from '../circuit-kit.js';
 import { buildTrack } from '../track.js';
+import { defineCircuit, placeStartControl } from '../circuit-factory.js';
 import { buildTerrain, buildFarTerrain, groundAt } from './monaco/terrain.js';
 import { buildTunnelAndRoads } from './monaco/tunnel-roads.js';
 import { buildPit, pitPath } from './monaco/pit.js';
@@ -14,8 +12,6 @@ import { buildScenery } from './monaco/scenery.js';
 import { buildMonacoStands } from './monaco/stands.js';
 import map from './monaco/map-data.json';
 import projection from './monaco/projection.json';
-
-const TRUE_NORTH = [0, 1];
 
 // 2026 FIA 19 弯顺时针序号与 (x, n, y) 基准坐标（与 map.track 实测曲率极值对齐）
 const TURNS = [
@@ -51,17 +47,15 @@ const acmOfficialUrl = 'https://acm.mc/en/edition/83e-formula-1-grand-prix-de-mo
 const f1TicketsUrl = 'https://www.formula1monaco.com/';
 const euDemUrl = 'https://land.copernicus.eu/imagery-in-situ/eu-dem';
 
-export default {
+export default defineCircuit({
   id: 'mc',
   TURNS,
-  TRUE_NORTH,
   projection,
   venue: map.venue,
   currency: '€',
   passDays: 3,
   osmData: { OSM_BUILDINGS: map.buildings },
   center: [20, 40],
-  defaultNight: false,
   home: {
     span: [820, 1020],
     ref: 2050,
@@ -70,10 +64,9 @@ export default {
       pos: portrait ? [30, 1980, 920] : [220, 1380, 960],
     }),
   },
-  minimap: { orient: 'north-up', turnOffset: 24, coneScale: 0.72 },
-  landmarks: [],
+  minimap: { turnOffset: 24, coneScale: 0.72 },
 
-  async build(scene, { renderer, step, tr }) {
+  async setup(scene, { step, tr }) {
     await step(0.16, tr('生成摩纳哥 EU-DEM 山地地形', 'Building Monaco EU-DEM mountain terrain'));
     const terrain = buildTerrain(scene);
     buildFarTerrain(scene);
@@ -107,9 +100,11 @@ export default {
     });
 
     const start = track.nearest(-327.54, 246.1);
-    buildStartGrid(scene, track, TURNS, 0, { startTurn: 19, startIndex: start, slots: 22 });
-    buildControlLine(scene, track, start, 'monaco-control-line');
-    const minimapStartLine = startLineSvg(track, start);
+    const { minimapStartLine } = placeStartControl(scene, track, TURNS, {
+      startTurn: 19,
+      startIndex: start,
+      controlName: 'monaco-control-line',
+    });
 
     await step(0.44, tr('建造路易二世隧道、港湾水体与路网', 'Building Tunnel Louis II, harbor & streets'));
     const tunnel = buildTunnelAndRoads(scene, track, map);
@@ -126,20 +121,6 @@ export default {
     await step(0.90, tr('布置摩纳哥看台、栈桥台体与巨岩观赛区', 'Placing Monaco grandstands, pier tiers & Le Rocher'));
     const { stands, hitboxes } = buildMonacoStands(scene, track, map);
 
-    // 2026-06-07 15:00 CEST (43.7365°N, 7.4255°E): sun az 229.10°, el 61.92°; dusk az 296.68°, el 5.36°
-    const env = buildEnvironment(scene, track, stands, renderer, {
-      center: this.center,
-      trueNorth: TRUE_NORTH,
-      sun: { az: 229.10, el: 61.92 },
-      duskSun: { az: 296.68, el: 5.36 },
-      moon: { az: 145, el: 34, phase: 0.49 },
-      poles: false,
-    });
-    if (env.ground) env.ground.visible = false;
-    env.sun.shadow.normalBias = 0.25;
-
-    const cars = buildCars(scene, track);
-
     const tunStart = track.nearest(388.15, -429.61);
     const tunEnd = track.nearest(204.76, -142.65);
     const tunnelPath = indexPath(track.pts.slice(Math.min(tunStart, tunEnd), Math.max(tunStart, tunEnd) + 1), false, 16);
@@ -155,12 +136,18 @@ export default {
       track,
       stands,
       hitboxes,
-      env,
-      cars,
       minimapStartLine,
       landmarks: lm.landmarks,
       groundAt: camGroundAt,
       camBuildings: [...tunnel.camBuildings, ...pit.camBuildings, ...lm.camBuildings, ...sc.camBuildings],
+      // 2026-06-07 15:00 CEST (43.7365°N, 7.4255°E): sun az 229.10°, el 61.92°; dusk az 296.68°, el 5.36°
+      envOpts: {
+        sun: { az: 229.10, el: 61.92 },
+        duskSun: { az: 296.68, el: 5.36 },
+        moon: { az: 145, el: 34, phase: 0.49 },
+      },
+      hideGround: true,
+      shadowBias: 0.25,
       update(dt, camera) {
         pit.update(camera);
         lm.update(dt, camera);
@@ -198,4 +185,4 @@ export default {
         'Toggle the 3D satellite basemap aligned 1:1 to EU-DEM terrain while keeping Tunnel Louis II portals and overburden hills crisp.'),
     },
   },
-};
+});

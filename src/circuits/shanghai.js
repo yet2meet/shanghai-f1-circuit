@@ -1,6 +1,5 @@
 // 上海国际赛车场档案：这条赛道的场景搭建、数据与文案。
 // 搭建步骤与原 main.js 中的写法一致，只是搬到了这里，主程序对各条赛道一视同仁。
-import * as THREE from 'three';
 import { t } from '../i18n.js';
 import { STANDS, TURNS, TRUE_NORTH } from '../data.js';
 import { OSM_STANDS } from '../osm-data.js';
@@ -10,11 +9,10 @@ import projection from '../../tools/projection.json';
 import { buildTrack } from '../track.js';
 import { buildStands } from '../stands.js';
 import { buildVenue } from '../venue.js';
-import { buildEnvironment } from '../environment.js';
-import { buildCars } from '../cars.js';
 import { buildOSM } from '../osm.js';
 import { buildKarting } from '../karting.js';
 import { buildPitBuilding } from '../pitbuilding.js';
+import { defineCircuit, pitDetailUpdater } from '../circuit-factory.js';
 
 // 护墙标识带：赛车场名称 + 2026 赛事官方全称（喜力为冠名赞助商）。
 // 各弯道的具体赞助商布置没有可靠公开资料，因此不按弯道摆放品牌，只用已确认的赛事名称。
@@ -31,12 +29,11 @@ const venueZone = (p) => {
   return cx > -900 && cx < 560 && cn > -620 && cn < 640;
 };
 
-export default {
+export default defineCircuit({
   id: 'sh',
   TURNS, TRUE_NORTH, projection,
   venue: OSM_VENUE,
   osmData: { OSM_BUILDINGS, OSM_AREAS, OSM_LINES },
-  defaultNight: false,
   trackside: { skipBrakingBoards: true },
   center: [-200, -20],
   // 开场与“全景”镜头：从主看台一侧望向赛道，大直道横在近处，1 号弯在左、14 号发卡弯在右；竖屏时更接近俯视
@@ -58,7 +55,7 @@ export default {
   ],
 
   /** 搭建场景。step(进度, 文字) 让出主线程并更新启动页文字 */
-  async build(scene, { renderer, step, brand, tr }) {
+  async setup(scene, { step, brand, tr }) {
     await step(0.3, tr('铺设上赛赛道', 'Laying Shanghai circuit'));
     const track = buildTrack(scene, { points: OSM_TRACK, pit: OSM_PIT, hw: 7.5, runoff: true, ads: ADS });
     await step(0.45, tr('布置看台与座席', 'Placing grandstands & seats'));
@@ -70,26 +67,22 @@ export default {
     buildOSM(scene, { OSM_BUILDINGS, OSM_AREAS, OSM_LINES }, { venueZone });
     const karting = buildKarting(scene);
     await step(0.72, tr('布置园林环境', 'Placing parkland'));
-    // 2026-03-15 15:00 CST（日落 17:36 / 月相 0.28）
-    const env = buildEnvironment(scene, track, stands, renderer, {
-      center: this.center,
-      trueNorth: TRUE_NORTH,
-      sun: { az: 239.7, el: 36.5 },
-      duskSun: { az: 264.6, el: 4.9 },
-      moon: { az: 245.0, el: 32.0, phase: 0.28 },
-    });
-    const cars = buildCars(scene, track);
-    const _p = new THREE.Vector3();
     return {
-      track, stands, hitboxes, env, cars, standList: STANDS,
-      /** 每帧：卡丁车、维修区时钟、车库内部细节（离维修楼 260 m 以内才画） */
-      update(dt, camera) {
-        pitb.axis.closestPointToPoint(camera.position, true, _p);
-        const near = camera.position.distanceTo(_p) < 260;
-        if (pitb.detail[0].visible !== near) for (const m of pitb.detail) m.visible = near;
-        venue.updateClock(camera);
-        karting.update(dt);
+      track, stands, hitboxes, standList: STANDS,
+      // 2026-03-15 15:00 CST（日落 17:36 / 月相 0.28）
+      envOpts: {
+        poles: true,
+        sun: { az: 239.7, el: 36.5 },
+        duskSun: { az: 264.6, el: 4.9 },
+        moon: { az: 245.0, el: 32.0, phase: 0.28 },
       },
+      /** 每帧：卡丁车、维修区时钟、车库内部细节（离维修楼 260 m 以内才画） */
+      update: pitDetailUpdater(pitb, {
+        onUpdate: (dt, camera) => {
+          venue.updateClock(camera);
+          karting.update(dt);
+        },
+      }),
     };
   },
 
@@ -124,4 +117,4 @@ export default {
       night: () => t('切至夜赛后，赛道、看台与周边建筑灯光将点亮。', 'Switch to night to illuminate the track, grandstands and skyline.'),
     },
   },
-};
+});

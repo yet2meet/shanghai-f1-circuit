@@ -21,9 +21,9 @@ import { SG_STANDS, SG_STANDS_NOTE } from './sg/stands-data.js';
 import projection from './sg/projection.json';
 import { buildTrack } from '../track.js';
 import { buildEnvironment } from '../environment.js';
-import { buildCars } from '../cars.js';
 import { buildOSM } from '../osm.js';
 import { night } from '../util.js';
+import { defineCircuit, pitDetailUpdater } from '../circuit-factory.js';
 
 // 护墙标识带：赛道名称 + 2026 赛事官方全称（formula1.com 与 singaporegp.sg 页面标题所用名称，新加坡航空为冠名赞助商）。
 // 各弯道的具体赞助商布置没有可靠公开资料，因此不按位置摆放品牌，只用已确认的赛事名称（纯文字）。
@@ -54,7 +54,7 @@ function pitFrame({ p }) {
 // 扩大南侧视角边界以覆盖滨海湾金沙与滨海湾花园，避免点击地标飞过去后被 camLimits 弹回。
 const SG_VENUE = [-2069.1, -1260, -345.2, -1260, -345.2, 530.6, -2069.1, 530.6];
 
-export default {
+export default defineCircuit({
   id: 'sg',
   TURNS, TRUE_NORTH, projection,
   currency: 'S$', // 官网标价为新币
@@ -79,9 +79,9 @@ export default {
       pos: portrait ? [0, 1700, 330] : [60, 1000, 1080],
     }),
   },
-  minimap: { orient: 'north-up', turnOffset: 46, coneScale: 0.6, startLine: '' },
+  minimap: { turnOffset: 46, coneScale: 0.6, startLine: '' },
 
-  async build(scene, { renderer, step, tr, brand }) {
+  async setup(scene, { renderer, step, tr, brand }) {
     await step(0.3, tr('铺设赛道', 'Laying the track'));
     // 赛道半宽取 6.5 m（路宽约 13 m，示意；街道赛护墙紧贴路面）
     let asphalt, asphaltUV, entryEdges, exitKerbs;
@@ -144,7 +144,6 @@ export default {
       water: OSM_AREAS.filter((a) => a.k === 'water'),
       deckUndersideAt,
       pitFace: { n0: frame.front[1] - frame.L / 2, n1: frame.front[1] + frame.L / 2 }, // 车库段在直道上的范围
-
     });
     // 2026-10-11 20:00 SGT 夜赛（日间 14:30 / 日落 18:36 / 月相 0.24）
     const env = buildEnvironment(scene, track, stands, renderer, {
@@ -180,22 +179,19 @@ export default {
     sgKey.position.set(300, 1300, 600);
     scene.add(sgHemi, sgKey);
 
-    const cars = buildCars(scene, track);
-    const _p = new THREE.Vector3();
     return {
-      track, stands, hitboxes, env, cars, standList: SG_STANDS,
+      track, stands, hitboxes, env, standList: SG_STANDS,
       camBuildings: [...OSM_BUILDINGS, { k: 'yes', h: PITB.h, m: 0, r: '', n: 'F1 Pit Building', p: PITB.p, q: [] }],
       /** 每帧：车库内部细节离维修楼 260 m 以内才画 */
-      update(dt, camera) {
-        const k = night.value;
-        sgHemi.intensity = 0.22 * k;
-        sgKey.intensity = 0.18 * k;
-        sgDecor.update(camera);
-        skyPark?.update(dt);
-        pitb.axis.closestPointToPoint(camera.position, true, _p);
-        const near = camera.position.distanceTo(_p) < 260;
-        if (pitb.detail[0].visible !== near) for (const m of pitb.detail) m.visible = near;
-      },
+      update: pitDetailUpdater(pitb, {
+        onUpdate(dt, camera) {
+          const k = night.value;
+          sgHemi.intensity = 0.22 * k;
+          sgKey.intensity = 0.18 * k;
+          sgDecor.update(camera);
+          skyPark?.update(dt);
+        },
+      }),
     };
   },
 
@@ -229,4 +225,4 @@ export default {
       night: () => t('默认夜赛夜景（20:00 发车），可切日间查看周边。', 'Opens at night for the 20:00 race start; switch to day to inspect the surroundings.'),
     },
   },
-};
+});

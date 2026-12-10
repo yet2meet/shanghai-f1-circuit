@@ -1,13 +1,13 @@
 // 银石 2025 英国站场景。路线与建筑轮廓采用地图数据。
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { t } from '../i18n.js';
 import { V, makePath, ribbon, std } from '../util.js';
+import { safeMerge } from '../geo-kit.js';
+import { intersectTrackEdgeOffsets } from '../pit-kit.js';
 import { asGround, buildOSM } from '../osm.js';
 import { buildTrack } from '../track.js';
-import { buildEnvironment } from '../environment.js';
-import { buildCars } from '../cars.js';
-import { buildStartGrid, contains, plainAsphalt, startLineSvg } from '../circuit-kit.js';
+import { contains, plainAsphalt } from '../circuit-kit.js';
+import { defineCircuit, pitDetailUpdater, placeStartControl } from '../circuit-factory.js';
 import { buildGrandstands } from '../grandstand-kit.js';
 import { silverstoneStandSpecs } from './silverstone/stands-data.js';
 import { buildSilverstonePit } from './silverstone/pit.js';
@@ -85,7 +85,7 @@ function buildPedestrianBridge(scene) {
       }
     }
     if (truss.length) {
-      const structure = new THREE.Mesh(mergeGeometries(truss), frame);
+      const structure = new THREE.Mesh(safeMerge(truss, { dispose: true }), frame);
       structure.castShadow = structure.receiveShadow = true;
       scene.add(structure);
     }
@@ -100,24 +100,7 @@ function buildPit(scene, track) {
   }
   const path = makePath(points, false);
   const edge = track.pts.map((p, i) => p.clone().addScaledVector(track.nor[i], -track.hw));
-  const cross = (ax, az, bx, bz) => ax * bz - az * bx;
-  const outside = path.pts.map((p, i) => {
-    const k = track.nearest(p.x, p.z), normal = path.nor[i];
-    let intersection = Infinity;
-    // 用维修通道横断面和主赛道实际边缘的线段求交，避免按最近顶点裁切产生锯齿。
-    for (let j = k - 5; j <= k + 5; j++) {
-      const a = edge[(j + track.N) % track.N], b = edge[(j + 1 + track.N) % track.N];
-      const dx = b.x - a.x, dz = b.z - a.z;
-      const det = cross(normal.x, normal.z, dx, dz);
-      if (Math.abs(det) < 0.0001) continue;
-      const ax = a.x - p.x, az = a.z - p.z;
-      const t = cross(ax, az, normal.x, normal.z) / det;
-      if (t < 0 || t > 1) continue;
-      const s = cross(ax, az, dx, dz) / det;
-      if (Math.abs(s) < Math.abs(intersection)) intersection = s;
-    }
-    return THREE.MathUtils.clamp(intersection, -5, 5);
-  });
+  const outside = intersectTrackEdgeOffsets(path, track, edge, 5, [-5, 5]);
   const material = scene.getObjectByName('circuit-asphalt').material;
   // 接缝相交处留一小段沥青重叠，主赛道和维修通道共用同一世界坐标材质。
   const surface = new THREE.Mesh(ribbon(path, { offA: i => Math.min(5, outside[i] + 0.16), offB: -5, y: 0.165 }), material);
@@ -155,7 +138,7 @@ function buildPit(scene, track) {
     mark(i => outside[i] + 0.48 + half(i), i => outside[i] + 0.48 - half(i), exitFrom, exitTo);
   }
   if (marks.length) {
-    const mesh = new THREE.Mesh(mergeGeometries(marks), lineMat);
+    const mesh = new THREE.Mesh(safeMerge(marks, { dispose: true }), lineMat);
     mesh.name = 'silverstone-pit-markings';
     scene.add(asGround(mesh, -1.0));
   }
@@ -175,14 +158,14 @@ function skipPitEdge(index, side, track) {
 }
 
 const wingCenter = osm.wing.p.reduce((a, p) => [a[0] + p[0] / osm.wing.p.length, a[1] + p[1] / osm.wing.p.length], [0, 0]);
-export default {
+export default defineCircuit({
   id: 'gb', TURNS, TRUE_NORTH, projection, venue,
   osmData: { OSM_BUILDINGS: models, OSM_AREAS, OSM_LINES },
-  center: [0, 0], defaultNight: false,
+  center: [0, 0],
   home: { span: [1100, 1100], ref: 2013, offsets: (portrait) => ({ target: [0, 0, 0], pos: portrait ? [0, 2500, 350] : [-1400, 1700, 1550] }) },
-  minimap: { orient: 'north-up', turnOffset: 50 },
+  minimap: { turnOffset: 50 },
   landmarks: [{ name: '银石翼楼', nameEn: 'Silverstone Wing', at: [...wingCenter, 18], view: [-180, 100, 180] }],
-  async build(scene, { renderer, step, tr, brand }) {
+  async setup(scene, { step, tr, brand }) {
     await step(0.3, tr('铺设银石赛道', 'Laying Silverstone circuit'));
     const track = buildTrack(scene, {
       points: TRACK_POINTS, pit: osm.pit, hw: 7.5, runoff: true, pitSide: 'right', vergeColor: '#d3d6da',
@@ -190,8 +173,7 @@ export default {
       finishAsphalt: plainAsphalt('#34363b'),
     });
     // 起点在 Club 到 Abbey 的直道（22 个发车格）；位置及发车格间距为近似，杆位在行驶方向左侧。
-    const grid = buildStartGrid(scene, track, TURNS, 0.42, { startTurn: 18, slots: 22 });
-    const minimapStartLine = startLineSvg(track, grid.index, 2.5);
+    const { start, minimapStartLine } = placeStartControl(scene, track, TURNS, { startTurn: 18, offset: 0.42, minimapWidth: 2.5 });
     buildPit(scene, track);
     await step(0.55, tr('加载场馆与银石之翼', 'Loading venue & Wing'));
     const specs = silverstoneStandSpecs(track);
@@ -206,26 +188,19 @@ export default {
     buildPedestrianBridge(scene);
     buildSilverstoneBuildings(scene, osm.buildings, osm.raceways);
     buildSilverstoneSigns(scene);
-    const displayTrack = track.pts.slice(grid.index).concat(track.pts.slice(0, grid.index)).map((p) => [p.x, -p.z]);
+    const displayTrack = track.pts.slice(start).concat(track.pts.slice(0, start)).map((p) => [p.x, -p.z]);
     const pitb = buildSilverstonePit(scene, brand, track, displayTrack);
     await step(0.65, tr('布置看台与座席', 'Placing grandstands & seats'));
     const { stands, hitboxes } = buildGrandstands(scene, track, specs);
-    // 2026-07-05 15:00 BST（日落 20:42 / 月相 0.69）
-    const env = buildEnvironment(scene, track, stands, renderer, {
-      center: [0, 0], trueNorth: TRUE_NORTH,
-      sun: { az: 226.7, el: 53.7 },
-      duskSun: { az: 301.6, el: 4.7 },
-      moon: { az: 118.0, el: 26.0, phase: 0.69 },
-      poles: false,
-    });
-    const cars = buildCars(scene, track);
-    const nearest = new THREE.Vector3();
-    return { track, stands, hitboxes, env, cars, minimapStartLine,
-      update(dt, camera) {
-        pitb.axis.closestPointToPoint(camera.position, true, nearest);
-        const near = camera.position.distanceTo(nearest) < 260;
-        if (pitb.detail[0].visible !== near) for (const item of pitb.detail) item.visible = near;
+    return {
+      track, stands, hitboxes, minimapStartLine,
+      // 2026-07-05 15:00 BST（日落 20:42 / 月相 0.69）
+      envOpts: {
+        sun: { az: 226.7, el: 53.7 },
+        duskSun: { az: 301.6, el: 4.7 },
+        moon: { az: 118.0, el: 26.0, phase: 0.69 },
       },
+      update: pitDetailUpdater(pitb),
     };
   },
   info: {
@@ -243,4 +218,4 @@ export default {
       night: () => t('默认正赛发车日光，可切夜赛示意。', 'Opens in race-start daylight; night mode is illustrative.'),
     },
   },
-};
+});

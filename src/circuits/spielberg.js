@@ -1,12 +1,9 @@
 // 斯皮尔伯格红牛环赛道（2026 奥地利大奖赛）档案。
 // 资料与精度说明见 tools/spielberg-sources.md。
-import * as THREE from 'three';
 import { t } from '../i18n.js';
-import { buildCars } from '../cars.js';
-import { buildControlLine, buildStartGrid, fitRunoffToStands, indexPath, plainAsphalt, startLineSvg } from '../circuit-kit.js';
-import { buildEnvironment } from '../environment.js';
+import { fitRunoffToStands, indexPath, plainAsphalt } from '../circuit-kit.js';
 import { buildTrack } from '../track.js';
-import { std, V } from '../util.js';
+import { defineCircuit, pitEdgeSkip, placeStartControl } from '../circuit-factory.js';
 import { buildTerrain, buildFarTerrain, groundAt } from './spielberg/terrain.js';
 import { buildPit, pitPath } from './spielberg/pit.js';
 import { buildSpielbergLandmarks } from './spielberg/landmarks.js';
@@ -15,7 +12,6 @@ import { buildSpielbergStands, standPlans } from './spielberg/stands.js';
 import map from './spielberg/map-data.json';
 import projection from './spielberg/projection.json';
 
-const TRUE_NORTH = [0, 1];
 const venue = map.venue;
 
 // 2026 奥地利大奖赛 FIA 官方顺时针 10 弯坐标 [弯号, x, n, 海拔相对高程 y]
@@ -58,17 +54,15 @@ function hotelLandmark(hotel) {
   };
 }
 
-export default {
+export default defineCircuit({
   id: 'at',
   TURNS,
-  TRUE_NORTH,
   projection,
   venue,
   currency: '€',
   passDays: 3,
   osmData: { OSM_BUILDINGS: map.buildings },
   center: [0, 30],
-  defaultNight: false,
   home: {
     span: [1180, 920],
     ref: 2450,
@@ -77,10 +71,9 @@ export default {
       pos: portrait ? [0, 2100, 480] : [110, 1550, 1120],
     }),
   },
-  minimap: { orient: 'north-up', turnOffset: 38, coneScale: 0.82 },
-  landmarks: [],
+  minimap: { turnOffset: 38, coneScale: 0.82 },
 
-  async build(scene, { renderer, step, tr }) {
+  async setup(scene, { step, tr }) {
     await step(0.18, tr('塑造施蒂利亚山谷地形', 'Shaping Styrian valley terrain'));
     const terrain = buildTerrain(scene);
     buildFarTerrain(scene);
@@ -100,11 +93,7 @@ export default {
       wallColor: '#aeb4b8',
       groundHeight: groundAt,
       prepareGround: (layout) => fitRunoffToStands(layout, plans.map((s) => s.polygon), { wallGap: WALL_GAP, margin: 0.8, maxReach: 32, wrap: true }),
-      skipEdgeLine(i, side, layout) {
-        if (side !== -1) return false;
-        const p = layout.pts[i].clone().addScaledVector(layout.nor[i], -layout.widthAt(i) + 0.4);
-        return (pitAt(p.x, p.z)?.d ?? Infinity) < 3.4;
-      },
+      skipEdgeLine: pitEdgeSkip(pitAt, 3.4),
       finishAsphalt: plainAsphalt('#383c3d'),
     });
 
@@ -112,9 +101,12 @@ export default {
     const [fx, fn] = map.landmarks?.finish ?? [319.38, -245.03];
     const start = track.nearest(sx, -sn);
     const finish = track.nearest(fx, -fn);
-    buildStartGrid(scene, track, TURNS, 0, { startTurn: 10, startIndex: start, slots: 22 });
-    buildControlLine(scene, track, finish, 'spielberg-control-line');
-    const minimapStartLine = startLineSvg(track, start);
+    const { minimapStartLine } = placeStartControl(scene, track, TURNS, {
+      startTurn: 10,
+      startIndex: start,
+      finishIndex: finish,
+      controlName: 'spielberg-control-line',
+    });
 
     await step(0.48, tr('搭建维修区与核心地标', 'Building pit lane & landmarks'));
     const pit = buildPit(scene, track, map, path, groundAt, { startIndex: start });
@@ -128,32 +120,25 @@ export default {
     await step(0.80, tr('布置看台与山坡座席', 'Placing grandstands & hillside seating'));
     const { stands, hitboxes } = buildSpielbergStands(scene, track, map);
 
-    // 2026-06-28 15:00 CEST（日落 20:18 / 满月 0.99）
-    const env = buildEnvironment(scene, track, stands, renderer, {
-      center: this.center,
-      trueNorth: TRUE_NORTH,
-      sun: { az: 234.1, el: 56.7 },
-      duskSun: { az: 298.9, el: 5.3 },
-      moon: { az: 152.1, el: 16.0, phase: 0.99 },
-      fog: [2200, 5600],
-      poles: false,
-    });
-    env.ground.visible = false;
-    env.sun.shadow.normalBias = 0.26;
-    const cars = buildCars(scene, track);
-
     return {
       terrain,
       track,
       stands,
       hitboxes,
-      env,
-      cars,
       minimapStartLine,
       landmarks,
       groundAt,
       camVenue: [-980, -680, 980, -680, 980, 860, -980, 860],
       camBuildings: [...scenery.camBuildings, ...pit.camBuildings, ...land.camBuildings],
+      // 2026-06-28 15:00 CEST（日落 20:18 / 满月 0.99）
+      envOpts: {
+        sun: { az: 234.1, el: 56.7 },
+        duskSun: { az: 298.9, el: 5.3 },
+        moon: { az: 152.1, el: 16.0, phase: 0.99 },
+        fog: [2200, 5600],
+      },
+      hideGround: true,
+      shadowBias: 0.26,
       update(dt, camera) {
         pit.update(camera);
       },
@@ -188,4 +173,4 @@ export default {
         'Opens in race-start daylight (15:00 CEST); switch to night for illuminated Wing facades and the Bull.'),
     },
   },
-};
+});

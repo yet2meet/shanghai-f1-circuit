@@ -2,11 +2,10 @@
 // 资料与精度说明见 tools/vegas-sources.md。
 import * as THREE from 'three';
 import { t } from '../i18n.js';
-import { buildCars } from '../cars.js';
-import { buildControlLine, buildPitPath, buildStartGrid, indexPath, startLineSvg } from '../circuit-kit.js';
-import { buildEnvironment } from '../environment.js';
+import { buildPitPath, indexPath } from '../circuit-kit.js';
 import { buildTrack } from '../track.js';
-import { night, std } from '../util.js';
+import { night } from '../util.js';
+import { defineCircuit, pitEdgeSkip, placeStartControl, venueFromBounds } from '../circuit-factory.js';
 import { addRoadFill } from './sg/night-lighting.js';
 import { buildLandmarks } from './vegas/landmarks.js';
 import { buildPit } from './vegas/pit.js';
@@ -15,9 +14,7 @@ import { buildVegasStands } from './vegas/stands.js';
 import map from './vegas/map-data.json';
 import projection from './vegas/projection.json';
 
-const TRUE_NORTH = [0, 1];
-const [X0, N0, X1, N1] = map.bounds;
-const venue = [X0, N0, X1, N0, X1, N1, X0, N1];
+const venue = venueFromBounds(map.bounds);
 
 // 17 official corners along the counter-clockwise Las Vegas Strip Circuit (matched to map.track).
 const TURNS = [
@@ -50,10 +47,9 @@ const ADS = [
 
 const groundAt = () => 0;
 
-export default {
+export default defineCircuit({
   id: 'lv',
   TURNS,
-  TRUE_NORTH,
   projection,
   venue,
   currency: '$',
@@ -68,10 +64,9 @@ export default {
       pos: portrait ? [0, 3250, 420] : [180, 2400, 1180],
     }),
   },
-  minimap: { orient: 'north-up', turnOffset: 42, coneScale: 0.72 },
-  landmarks: [],
+  minimap: { turnOffset: 42, coneScale: 0.72 },
 
-  async build(scene, { renderer, step, tr }) {
+  async setup(scene, { step, tr }) {
     await step(0.22, tr('铺设拉斯维加斯大道赛道', 'Laying Las Vegas Strip circuit'));
     const path = buildPitPath(map.pit, 1.8);
     const pitAt = indexPath(path.pts, false, 20);
@@ -87,11 +82,7 @@ export default {
       kerbCurv: 0.0055,
       wallColor: '#b4bac2',
       groundHeight: groundAt,
-      skipEdgeLine(i, side, layout) {
-        if (side !== 1) return false;
-        const p = layout.pts[i].clone().addScaledVector(layout.nor[i], layout.widthAt(i) - 0.4);
-        return (pitAt(p.x, p.z)?.d ?? Infinity) < 4.2;
-      },
+      skipEdgeLine: pitEdgeSkip(pitAt, 4.2, { side: 1 }),
       skipPitSideKerb(i, layout) {
         const join = layout.nearest(pitExitIdx[0], -pitExitIdx[1]);
         const d = (i - join + layout.N) % layout.N;
@@ -104,9 +95,11 @@ export default {
 
     // Start/Finish control line in front of Grand Prix Plaza ([610.65, -533.29] -> Three.js z = +533.29)
     const start = track.nearest(610.65, 533.29);
-    buildStartGrid(scene, track, TURNS, 0, { startTurn: 17, startIndex: start, slots: 22 });
-    buildControlLine(scene, track, start, 'vegas-control-line');
-    const minimapStartLine = startLineSvg(track, start);
+    const { minimapStartLine } = placeStartControl(scene, track, TURNS, {
+      startTurn: 17,
+      startIndex: start,
+      controlName: 'vegas-control-line',
+    });
 
     await step(0.42, tr('搭建 Grand Prix Plaza 维修区', 'Building Grand Prix Plaza & pit lane'));
     const pit = buildPit(scene, track, map, path);
@@ -121,16 +114,6 @@ export default {
     const scenery = buildScenery(scene, track, map, standKeepOuts);
     const landmarks = scenery.landmarks;
 
-    // 2026-11-21 20:00 PST 夜赛（日间 14:30 / 日落 16:12 / 盈凸月 0.92）
-    const env = buildEnvironment(scene, track, stands, renderer, {
-      center: this.center,
-      trueNorth: TRUE_NORTH,
-      sun: map.solar,
-      duskSun: { az: 242.8, el: 3.5 },
-      moon: { az: 140.0, el: 63.7, phase: 0.92 },
-      poles: false,
-    });
-    env.ground.material.dispose();
     const groundMat = new THREE.MeshStandardMaterial({ color: '#c4bdb0', roughness: 1, depthWrite: false });
     groundMat.onBeforeCompile = (shader) => {
       shader.uniforms.uNight = night;
@@ -153,27 +136,32 @@ export default {
       )}`;
     };
     groundMat.customProgramCacheKey = () => 'vegas-desert-ground';
-    env.ground.material = groundMat;
-    if (scenery.glows?.length) env.glows.push(...scenery.glows);
-    env.sun.shadow.normalBias = 0.25;
 
     const vegasHemi = new THREE.HemisphereLight('#304678', '#d99b52', 0);
     const vegasKey = new THREE.DirectionalLight('#ffe6c0', 0);
     vegasKey.position.set(400, 1400, 700);
     scene.add(vegasHemi, vegasKey);
 
-    const cars = buildCars(scene, track);
-
     return {
       track,
       stands,
       hitboxes,
-      env,
-      cars,
       minimapStartLine,
       landmarks,
       groundAt,
       camBuildings: [...scenery.camBuildings, ...hero.camBuildings, ...pit.camBuildings],
+      // 2026-11-21 20:00 PST 夜赛（日间 14:30 / 日落 16:12 / 盈凸月 0.92）
+      envOpts: {
+        sun: map.solar,
+        duskSun: { az: 242.8, el: 3.5 },
+        moon: { az: 140.0, el: 63.7, phase: 0.92 },
+      },
+      onEnv(env) {
+        env.ground.material.dispose();
+        env.ground.material = groundMat;
+      },
+      shadowBias: 0.25,
+      glows: scenery.glows,
       update(dt, camera) {
         const k = night.value;
         vegasHemi.intensity = 0.22 * k;
@@ -216,4 +204,4 @@ export default {
         'Opens in night-race lighting (20:00 PST start); switch to day to inspect the Strip.'),
     },
   },
-};
+});

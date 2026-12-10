@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import { t } from '../i18n.js';
-import { buildCars } from '../cars.js';
-import { buildControlLine, buildPitPath, buildStartGrid, fitRunoffToStands, indexPath, plainAsphalt, startLineSvg } from '../circuit-kit.js';
-import { buildEnvironment } from '../environment.js';
+import { buildPitPath, fitRunoffToStands, indexPath, plainAsphalt } from '../circuit-kit.js';
 import { buildTrack } from '../track.js';
-import { std, V } from '../util.js';
+import { V } from '../util.js';
 import { buildGrandstands } from '../grandstand-kit.js';
+import { defineCircuit, pitEdgeSkip, placeStartControl } from '../circuit-factory.js';
 import { buildBanking } from './monza/banking.js';
 import { buildPit } from './monza/pit.js';
 import { buildScenery, groundWithPortals } from './monza/scenery.js';
@@ -13,7 +12,6 @@ import { standPlans } from './monza/stands.js';
 import map from './monza/map-data.json';
 import projection from './monza/projection.json';
 
-const TRUE_NORTH = [0, 1];
 const venue = [-735, -1440, 1115, -1440, 1115, 1320, -735, 1320];
 const TURNS = [
   [1, -235, 389], [2, -205, 403], [3, -136, 894], [4, 503, 1019],
@@ -30,15 +28,14 @@ function landmark(name, nameEn, target, eye, labelHeight = 8) {
     view: eye.clone().sub(target).toArray() };
 }
 
-export default {
-  id: 'it', TURNS, TRUE_NORTH, projection, venue, currency: '€',
-  center: [184, -45], defaultNight: false,
+export default defineCircuit({
+  id: 'it', TURNS, projection, venue, currency: '€',
+  center: [184, -45],
   home: { span: [980, 780], ref: 2900, offsets: portrait => ({
     target: [0, 0, 0], pos: portrait ? [60, 4020, 300] : [215, 3950, 670],
   }) },
-  minimap: { orient: 'north-up', turnOffset: 35 },
-  landmarks: [],
-  async build(scene, { renderer, step, tr }) {
+  minimap: { turnOffset: 35 },
+  async setup(scene, { step, tr }) {
     await step(0.25, tr('铺设蒙扎赛道', 'Laying Monza circuit'));
     const path = buildPitPath(map.pit);
     const plans = standPlans(map);
@@ -58,18 +55,14 @@ export default {
       skipScenery(i, layout) {
         return layout.pts[i].distanceToSquared(cross) < 17 ** 2;
       },
-      skipEdgeLine(i, side, layout) {
-        if (side !== -1) return false;
-        const p = layout.pts[i].clone().addScaledVector(layout.nor[i], -layout.widthAt(i) + 0.40);
-        return (pitAt(p.x, p.z)?.d ?? Infinity) < 3.38;
-      },
+      skipEdgeLine: pitEdgeSkip(pitAt, 3.38, { inset: 0.40 }),
       finishAsphalt: plainAsphalt('#383c3d'),
     });
     const start = track.nearest(-301, 227);
     const finish = track.nearest(-327, 492);
-    buildStartGrid(scene, track, TURNS, 0, { startTurn: 11, startIndex: start, slots: 22 });
-    buildControlLine(scene, track, finish, 'monza-control-line');
-    const minimapStartLine = startLineSvg(track, start);
+    const { minimapStartLine } = placeStartControl(scene, track, TURNS, {
+      startTurn: 11, startIndex: start, finishIndex: finish, controlName: 'monza-control-line',
+    });
 
     await step(0.41, tr('搭建老环道与维修区', 'Building oval & pit lane'));
     const banking = buildBanking(scene, map, track);
@@ -82,16 +75,14 @@ export default {
     const landmarks = [
       landmark('塞拉利奥下穿', 'Serraglio underpass', banking.target, banking.eye, 14),
     ];
-    // 2026-09-06 15:00 CEST（日落 19:18 / 月相 0.32）
-    const env = buildEnvironment(scene, track, stands, renderer, { center: this.center, trueNorth: TRUE_NORTH,
-      sun: { az: 216.1, el: 45.3 }, duskSun: { az: 273.8, el: 5.0 }, moon: { az: 215.0, el: 30.0, phase: 0.32 }, poles: false });
-    env.ground.material.dispose();
-    env.ground.material = std('#d7d8ce', { depthWrite: false }, 0.08);
-    groundWithPortals(env.ground, scenery.groundCuts);
-    env.sun.shadow.normalBias = 0.25;
-    const cars = buildCars(scene, track);
-    return { track, stands, hitboxes, env, cars, minimapStartLine, landmarks, groundAt,
+    return {
+      track, stands, hitboxes, minimapStartLine, landmarks, groundAt,
       camBuildings: [...scenery.camBuildings, ...pit.camBuildings, banking.camBuilding],
+      // 2026-09-06 15:00 CEST（日落 19:18 / 月相 0.32）
+      envOpts: { sun: { az: 216.1, el: 45.3 }, duskSun: { az: 273.8, el: 5.0 }, moon: { az: 215.0, el: 30.0, phase: 0.32 } },
+      groundColor: '#d7d8ce',
+      onEnv: (env) => groundWithPortals(env.ground, scenery.groundCuts),
+      shadowBias: 0.25,
       update(dt, camera) { pit.update(camera); },
     };
   },
@@ -109,4 +100,4 @@ export default {
       night: () => t('默认正赛发车日光，可切夜赛示意。', 'Opens in race-start daylight; night mode is illustrative.'),
     },
   },
-};
+});
