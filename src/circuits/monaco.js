@@ -10,8 +10,10 @@ import { buildPit, pitPath } from './monaco/pit.js';
 import { buildMonacoLandmarks } from './monaco/landmarks.js';
 import { buildScenery } from './monaco/scenery.js';
 import { buildMonacoStands } from './monaco/stands.js';
-import map from './monaco/map-data.json';
+import { loadCircuitJson } from '../circuit-data.js';
 import projection from './monaco/projection.json';
+
+const map = await loadCircuitJson('mc');
 
 // 2026 FIA 19 弯顺时针序号与 (x, n, y) 基准坐标（与 map.track 实测曲率极值对齐）
 const TURNS = [

@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import { createDemTerrain } from '../../terrain-kit.js';
-import terrainData from './terrain-data.json';
-import farData from './far-terrain-data.json';
-import mapData from './map-data.json';
+import { loadCircuitJson, loadTerrainBin } from '../../circuit-data.js';
+
+const [terrainData, farData, mapData] = await Promise.all([
+  loadTerrainBin('mc', 'terrain.bin'),
+  loadTerrainBin('mc', 'far-terrain.bin'),
+  loadCircuitJson('mc'),
+]);
 
 const TERRACE_PADS = [
   { poly: [[-238, -470], [-204, -470], [-204, -478.2], [-238, -478.2]], y: 2.95, margin: 2.5, blend: 5.5 },

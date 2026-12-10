@@ -1,7 +1,11 @@
 """EU-DEM 25m bicubic terrain resampling, track/pit/corridor grading, and clearance clamping."""
+from array import array
 import gzip
 import json
 import math
+from pathlib import Path
+import struct
+import sys
 
 
 def cubic(p0, p1, p2, p3, t):
@@ -148,3 +152,18 @@ def build_far_dem_payload(far_path, datum, null_as_zero=False):
         'scale': 10,
         'elev': elev,
     }
+
+
+def write_terrain_bin(path, xmin, nmin, step, w, h, scale, elev):
+    """Write lossless 16-byte header (<hhHHHHi) + shifted Int16Array elevation grid."""
+    lo, hi = min(elev), max(elev)
+    if hi - lo > 65535:
+        raise ValueError(f'Elevation integer span {hi - lo} exceeds Int16 range (65535)')
+    base = 0 if (-32768 <= lo and hi <= 32767) else (lo + hi) // 2
+    header = struct.pack('<hhHHHHi', int(xmin), int(nmin), int(step), int(w), int(h), int(scale), int(base))
+    payload = array('h', (v - base for v in elev))
+    if sys.byteorder != 'little':
+        payload.byteswap()
+    out = Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(header + payload.tobytes())

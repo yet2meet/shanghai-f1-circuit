@@ -1,6 +1,8 @@
 import { V } from '../../util.js';
 import { contains, indexPath } from './terrain.js';
-import map from './map-data.json';
+import { loadCircuitJson } from '../../circuit-data.js';
+
+const map = await loadCircuitJson('jp');
 
 export const GROUND_COLOR = '#d3d6da';
 export const VERGE_COLOR = '#83a86b';

@@ -15,8 +15,10 @@ import { silverstoneRoads } from './silverstone/roads.js';
 import { buildSilverstoneBuildings, FEATURE_BUILDINGS } from './silverstone/buildings.js';
 import { buildSilverstoneSigns, SIGN_FOOTPRINTS } from './silverstone/signs.js';
 import { TRACK_POINTS, TURNS, TRUE_NORTH } from './silverstone/track-data.js';
-import osm from './silverstone/osm-data.json';
+import { loadCircuitJson } from '../circuit-data.js';
 import projection from './silverstone/projection.json';
+
+const osm = await loadCircuitJson('gb', 'osm-data.json');
 
 const flatten = (p) => p.flat();
 // 暂用轮廓块表达位置；没有高度的地物不表示实测高度。Wing 的 30 m 是翼尖，不能用于整栋。

@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parent
 RAW = ROOT / 'osm-raw-suzuka'
 OUT = ROOT.parent / 'src' / 'circuits' / 'suzuka'
+PUBLIC = ROOT.parent / 'public' / 'circuits' / 'jp'
 R, LAT, LON = 6371000, 34.844, 136.5325
 KY = math.pi / 180 * R
 KX = KY * math.cos(math.radians(LAT))
@@ -167,13 +168,17 @@ def main():
     w, h = (xmax - xmin) // step + 1, (nmax - nmin) // step + 1
     grid = [round(altitude(xmin + i * step, nmin + j * step) * 10) for j in range(h) for i in range(w)]
     OUT.mkdir(parents=True, exist_ok=True)
+    PUBLIC.mkdir(parents=True, exist_ok=True)
     write('projection.json', {'LAT0': LAT, 'R': R, 'lon0': LON, 'M': [-500, 25], 'r': [1, 0], 'd': [0, 1]})
     write('terrain-data.json', {'x': xmin, 'n': nmin, 'step': step, 'w': w, 'h': h, 'grid': grid})
-    write('map-data.json', {
-        'track': center, 'turns': [[i, *turns[i]] for i in range(1, 19)], 'pit': pit,
-        'upper': points(175231434), 'lower': points(under), 'region': region, 'stands': stands,
-        'roads': roads, 'areas': areas, 'buildings': buildings, 'wheel': points(184107083)[:-1],
-    })
+    (PUBLIC / 'map-data.json').write_text(
+        json.dumps({
+            'track': center, 'turns': [[i, *turns[i]] for i in range(1, 19)], 'pit': pit,
+            'upper': points(175231434), 'lower': points(under), 'region': region, 'stands': stands,
+            'roads': roads, 'areas': areas, 'buildings': buildings, 'wheel': points(184107083)[:-1],
+        }, ensure_ascii=False, separators=(',', ':')),
+        encoding='utf-8',
+    )
     print(f'OSM: {len(route)} ways, {len(center)} points, {length:.2f} m; FIA: 5807 m')
     print(f'DEM: {w}×{h}, relative range {min(grid)/10:.1f}…{max(grid)/10:.1f} m; crossover spans: {points(175231434)}, {points(under)}')
     print(f'{len(stands)} stand polygons, {len(buildings)} footprints, {len(roads)} road ways, {len(areas)} areas')

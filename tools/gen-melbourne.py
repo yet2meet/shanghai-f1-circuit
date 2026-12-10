@@ -4,7 +4,7 @@
 Run: python -X utf8 tools/gen-melbourne.py
 Outputs:
   src/circuits/melbourne/projection.json
-  src/circuits/melbourne/map-data.json
+  public/circuits/au/map-data.json
 """
 import json
 import math
@@ -27,6 +27,7 @@ RAW_DIR = ROOT / 'tools' / 'osm-raw-melbourne'
 OSM_SOURCE = RAW_DIR / 'venue.osm.gz'
 CENTERLINE_SOURCE = RAW_DIR / 'au-1953.geojson'
 OUT = ROOT / 'src' / 'circuits' / 'melbourne'
+PUBLIC = ROOT / 'public' / 'circuits' / 'au'
 
 # Projection aligned with src/satellite.js (-500 + (de - M[0]), 25 + (dn - M[1])).
 LAT0, LON0, R = -37.8497, 144.968, 6371000
@@ -554,7 +555,7 @@ def main():
         'treeRows': tree_rows,
         'woods': woods,
     }
-    write_compact_json(OUT / 'map-data.json', map_data)
+    write_compact_json(PUBLIC / 'map-data.json', map_data)
 
     print(f'Track: {len(track)} pts, length={track_len:.2f} m (FIA 5278 m, diff={track_len - 5278.0:+.2f} m)')
     print(f'Pit: {len(pit)} pts, length={pit_len:.2f} m; garage={garage}')

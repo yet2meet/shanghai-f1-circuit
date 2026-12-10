@@ -19,6 +19,7 @@ from lib.dem_grader import (
     make_dem_bicubic,
     query_bins_closest,
     track_tangents_normals,
+    write_terrain_bin,
 )
 from lib.osm_parser import parse_osm_gz, stitch_rings
 from lib.proj import (
@@ -36,6 +37,7 @@ from lib.proj import (
 ROOT = Path(__file__).resolve().parent
 RAW = ROOT / 'osm-raw-monaco'
 OUT = ROOT.parent / 'src' / 'circuits' / 'monaco'
+PUBLIC = ROOT.parent / 'public' / 'circuits' / 'mc'
 
 LAT0, LON0, R = 43.7365, 7.4255, 6371000
 PROJECTION = LocalProjection(LAT0, LON0, R)
@@ -609,28 +611,36 @@ def main():
                 })
 
     OUT.mkdir(parents=True, exist_ok=True)
-    write_json = lambda name, data: write_compact_json(OUT / name, data)
+    PUBLIC.mkdir(parents=True, exist_ok=True)
+    write_compact_json(OUT / 'projection.json', PROJECTION.to_dict())
 
-    write_json('projection.json', PROJECTION.to_dict())
-
-    write_json('terrain-data.json', {
-        'xmin': XMIN,
-        'nmin': NMIN,
-        'step': STEP,
-        'w': W,
-        'h': H,
-        'datum': DATUM,
-        'scale': 100,
-        'elev': [int(round(y * 100)) for y in grid],
-    })
+    write_terrain_bin(
+        PUBLIC / 'terrain.bin',
+        XMIN,
+        NMIN,
+        STEP,
+        W,
+        H,
+        100,
+        [int(round(y * 100)) for y in grid],
+    )
 
     far_path = RAW / 'eudem25m_far.json.gz'
     if far_path.exists():
         far_payload = build_far_dem_payload(far_path, DATUM, null_as_zero=True)
-        write_json('far-terrain-data.json', far_payload)
+        write_terrain_bin(
+            PUBLIC / 'far-terrain.bin',
+            far_payload['xmin'],
+            far_payload['nmin'],
+            far_payload['step'],
+            far_payload['w'],
+            far_payload['h'],
+            far_payload['scale'],
+            far_payload['elev'],
+        )
         print(f'Far terrain: {far_payload["w"]}x{far_payload["h"]} @ {far_payload["step"]}m')
 
-    write_json('map-data.json', {
+    write_compact_json(PUBLIC / 'map-data.json', {
         'venue': [-1250, -1100, 1250, -1100, 1250, 1250, -1250, 1250],
         'track': [[round(x, 2), round(n, 2), round(y, 2)] for (x, n), y in zip(track_xy, track_y)],
         'pit': [[round(x, 2), round(n, 2), round(y, 2)] for (x, n), y in zip(pit_xy, pit_y)],

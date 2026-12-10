@@ -91,6 +91,7 @@ for ident, way in ways.items():
 if not pit or not wing:
     raise RuntimeError('缺少国际维修通道或 Silverstone Wing；检查 OSM 数据完整性')
 wing.update(parts=wing_parts, solar=wing_solar)
-out = ROOT / 'src' / 'circuits' / 'silverstone' / 'osm-data.json'
+out = ROOT / 'public' / 'circuits' / 'gb' / 'osm-data.json'
+out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(json.dumps({'buildings': buildings, 'stands': stands, 'bridges': bridges, 'roads': roads, 'raceways': raceways, 'areas': areas, 'pit': pit, 'wing': wing}, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
 print(f'建筑 {len(buildings)}，看台轮廓 {len(stands)}，桥形建筑 {len(bridges)}，道路 {len(roads)}，赛道线 {len(raceways)}，地块 {len(areas)}，维修通道 {len(pit)} 点。')

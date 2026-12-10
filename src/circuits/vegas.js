@@ -11,8 +11,10 @@ import { buildLandmarks } from './vegas/landmarks.js';
 import { buildPit } from './vegas/pit.js';
 import { buildScenery } from './vegas/scenery.js';
 import { buildVegasStands } from './vegas/stands.js';
-import map from './vegas/map-data.json';
+import { loadCircuitJson } from '../circuit-data.js';
 import projection from './vegas/projection.json';
+
+const map = await loadCircuitJson('lv');
 
 const venue = venueFromBounds(map.bounds);
 

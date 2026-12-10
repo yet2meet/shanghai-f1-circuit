@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'tools/osm-raw-monza/venue.osm.gz'
 OUT = ROOT / 'src/circuits/monza'
+PUBLIC = ROOT / 'public/circuits/it'
 PROJECTION = dict(LAT0=45.621, lon0=9.285, R=6371000, M=[0, 0], r=[1, 0], d=[0, 1])
 
 # F1 uses the car chicane at Rettifilo. The motorcycle and Junior branches
@@ -295,7 +296,8 @@ def main():
     print(f'OSM F1 polyline: {length:.2f} m')
     print(f'{len(bodies)} bodies, {len(runs)} mapped road runs, {len(paths)} schematic stand links')
     print(f'Gate routes: {route_counts}; unmatched: {missing}')
-    for path, value in ((OUT / 'map-data.json', data), (OUT / 'projection.json', PROJECTION)):
+    PUBLIC.mkdir(parents=True, exist_ok=True)
+    for path, value in ((PUBLIC / 'map-data.json', data), (OUT / 'projection.json', PROJECTION)):
         path.write_text(json.dumps(value, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
 
 if __name__ == '__main__':

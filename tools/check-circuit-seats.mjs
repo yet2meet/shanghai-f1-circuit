@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { createServer } from 'vite';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const publicDir = join(root, 'public');
+globalThis.__CIRCUIT_DATA_FETCH__ = async (relPath, binary) => {
+  const buf = await readFile(join(publicDir, relPath));
+  return binary ? buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) : JSON.parse(buf.toString('utf8'));
+};
 const vite = await createServer({ root, configFile: false, server: { middlewareMode: true }, appType: 'custom' });
 const load = (file) => vite.ssrLoadModule('/src/' + file);
 const noOp = () => {};
@@ -27,9 +34,10 @@ async function seatFixtures() {
     'circuits/melbourne/stands.js', 'circuits/monza/stands.js', 'circuits/spielberg/stands.js',
     'circuits/suzuka/stands.js', 'circuits/vegas/stands.js', 'circuits/monaco/stands.js',
   ].map(load));
+  const { loadCircuitJson } = await load('circuit-data.js');
   const [melbourne, monza, spielberg, suzuka, vegas, monaco] = await Promise.all(
-    ['melbourne', 'monza', 'spielberg', 'suzuka', 'vegas', 'monaco'].map(async (name) =>
-      (await load('circuits/' + name + '/map-data.json')).default));
+    ['au', 'it', 'at', 'jp', 'lv', 'mc'].map((id) => loadCircuitJson(id)),
+  );
   const pitNorth = sgMap.PITB.p.map((point) => point[1]);
   return {
     sh: [shMap.OSM_TRACK, sh.buildStands],

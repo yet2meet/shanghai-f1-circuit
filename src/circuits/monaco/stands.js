@@ -12,7 +12,6 @@ import { floodlit, std, V } from '../../util.js';
 import { groundAt } from './terrain.js';
 import catalog from './stands-catalog.json';
 import layout from './stand-layout.json';
-import mapData from './map-data.json';
 
 export const GATES = catalog.event.gates;
 
@@ -96,7 +95,7 @@ const helper = createStandCatalogHelper({
 
 const { catByCode: CAT_BY_CODE, buildZonesMap, accessLabels, buildSeatedStands, orderByCatalog } = helper;
 
-export function standPlans(track, map = mapData) {
+export function standPlans(track, map) {
   void track;
   void map;
   return helper.standPlans();
@@ -345,7 +344,7 @@ function buildRocherGA(scene, item) {
   return { stand, hitbox };
 }
 
-export function buildMonacoStands(scene, track, map = mapData) {
+export function buildMonacoStands(scene, track, map) {
   void map;
   const { stands, hitboxes } = buildSeatedStands(scene, track);
 

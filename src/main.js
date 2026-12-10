@@ -26,6 +26,7 @@ import {
   applyWeatherInstant, createWeatherState, createRainCurtain,
 } from './weather.js';
 import { t as tr, L, onLang, isEn } from './i18n.js';
+import { prefetchCircuitAssets } from './circuit-data.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#scene');
@@ -84,6 +85,7 @@ let shadowTarget;
 
 export function prefetchCircuit(circuit) {
   if (!profiles.has(circuit.id)) {
+    prefetchCircuitAssets(circuit.id).catch(() => {});
     const loading = circuit.load().then((mod) => mod.default).catch((error) => {
       profiles.delete(circuit.id);
       throw error;

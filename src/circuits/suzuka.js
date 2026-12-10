@@ -14,8 +14,10 @@ import { connectedRoads } from './suzuka/road-network.js';
 import { areas, blossomAreas, buildings, forestAt, GROUND_COLOR, parkingLink, roads, showRoad, VERGE_COLOR } from './suzuka/scenery.js';
 import { buildLandCover, buildRoads, buildShoulders, pondShorelines } from './suzuka/terrain.js';
 import { meshBatch, sign } from '../mesh-kit.js';
-import map from './suzuka/map-data.json';
+import { loadCircuitJson } from '../circuit-data.js';
 import projection from './suzuka/projection.json';
+
+const map = await loadCircuitJson('jp');
 
 const TURNS = map.turns.map(([i, x, n]) => [i, x, n, 0]);
 const groundAt = () => 0;

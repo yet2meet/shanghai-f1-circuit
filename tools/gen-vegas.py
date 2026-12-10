@@ -4,7 +4,7 @@
 Run: python -X utf8 tools/gen-vegas.py
 Outputs:
   src/circuits/vegas/projection.json
-  src/circuits/vegas/map-data.json
+  public/circuits/lv/map-data.json
 """
 import json
 import math
@@ -26,6 +26,7 @@ RAW_DIR = ROOT / 'tools' / 'osm-raw-vegas'
 OSM_SOURCE = RAW_DIR / 'venue.osm.gz'
 CENTERLINE_SOURCE = RAW_DIR / 'us-2023.geojson'
 OUT = ROOT / 'src' / 'circuits' / 'vegas'
+PUBLIC = ROOT / 'public' / 'circuits' / 'lv'
 
 # Projection aligned with src/satellite.js (-500 + (de - M[0]), 25 + (dn - M[1])).
 LAT0, LON0, R = 36.1147, -115.1680, 6371000
@@ -532,7 +533,7 @@ def main():
         'monorail': monorail,
         'solar': {'az': az, 'el': el, 'utc': '2026-11-21T22:30:00Z'},
     }
-    write_compact_json(OUT / 'map-data.json', payload)
+    write_compact_json(PUBLIC / 'map-data.json', payload)
 
     print(
         f'Generated vegas data: track={len(track)} pts ({track_len:.1f} m), '

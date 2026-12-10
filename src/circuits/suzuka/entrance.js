@@ -3,7 +3,9 @@ import { makePath, std, V } from '../../util.js';
 import { buildEntrancePaving } from './entrance-paving.js';
 import { meshBatch, sign } from '../../mesh-kit.js';
 import { indexPath, polygonIndex, sampleLine } from './terrain.js';
-import map from './map-data.json';
+import { loadCircuitJson } from '../../circuit-data.js';
+
+const map = await loadCircuitJson('jp');
 
 const flatY = 0.112;
 const halfWidth = 4.25;

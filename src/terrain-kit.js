@@ -27,9 +27,9 @@ export function createDemTerrain({
   farUvScale = 90,
   ringDists = [0, 35, 90, 180, 320, 520, 820, 1220, 1750, 2450, 3300, 4200, 4900],
 }) {
-  const { xmin, nmin, step, w, h, scale, elev } = terrainData;
+  const { xmin, nmin, step, w, h, scale, base = 0, elev } = terrainData;
   const heights = new Float32Array(elev.length);
-  for (let i = 0; i < elev.length; i++) heights[i] = elev[i] / scale;
+  for (let i = 0; i < elev.length; i++) heights[i] = (elev[i] + base) / scale;
 
   for (const pad of terraces) {
     let x0 = Infinity, x1 = -Infinity, n0 = Infinity, n1 = -Infinity;
@@ -61,10 +61,12 @@ export function createDemTerrain({
 
   const farHeights = farData ? new Float32Array(farData.elev.length) : null;
   if (farData) {
+    const farBase = farData.base || 0;
     for (let i = 0; i < farData.elev.length; i++) {
-      farHeights[i] = seaFloor != null && farData.elev[i] <= 0
+      const raw = farData.elev[i] + farBase;
+      farHeights[i] = seaFloor != null && raw <= 0
         ? seaFloor
-        : farData.elev[i] / farData.scale;
+        : raw / farData.scale;
     }
   }
 

@@ -7,6 +7,8 @@
 //   3. 都没有（第一次来）→ 上海。
 // 切换赛道后更新当前状态和上次访问记录，供分享和下次启动使用。
 
+import { prefetchCircuitAssets } from '../circuit-data.js';
+
 const KEY = 'sic-circuit';
 
 // 按当年 F1 赛历顺序排列：墨尔本 -> 上海 -> 铃鹿 -> 蒙特卡洛 -> 斯皮尔伯格 -> 银石 -> 蒙扎 -> 新加坡 -> 拉斯维加斯
@@ -17,7 +19,7 @@ export const CIRCUITS = [
     short: '墨尔本赛道', shortEn: 'Albert Park',
     city: '墨尔本', cityEn: 'Melbourne', gp: '澳大利亚大奖赛', gpEn: 'Australian Grand Prix',
     km: '5.278', turns: 14, hasStands: true, hasSeats: true, passDays: 4,
-    load: () => import('./melbourne.js'),
+    load: () => (prefetchCircuitAssets('au'), import('./melbourne.js')),
     dict: {
       title: ['墨尔本阿尔伯特公园赛道 · Albert Park Grand Prix Circuit', 'Albert Park Grand Prix Circuit · Formula 1 Australian Grand Prix'],
       brandName: ['墨尔本阿尔伯特公园赛道', 'Albert Park Grand Prix Circuit'],
@@ -57,7 +59,7 @@ export const CIRCUITS = [
     short: '铃鹿赛道', shortEn: 'Suzuka',
     city: '铃鹿', cityEn: 'Suzuka', gp: '日本大奖赛', gpEn: 'Japanese Grand Prix',
     km: '5.807', turns: 18, hasStands: true, hasSeats: true,
-    load: () => import('./suzuka.js'),
+    load: () => (prefetchCircuitAssets('jp'), import('./suzuka.js')),
     dict: {
       title: ['铃鹿赛道 · Suzuka Circuit', 'Suzuka Circuit · Formula 1 Japanese Grand Prix'],
       brandName: ['铃鹿赛道', 'Suzuka Circuit'],
@@ -77,7 +79,7 @@ export const CIRCUITS = [
     short: '蒙特卡洛', shortEn: 'Monaco',
     city: '蒙特卡洛', cityEn: 'Monte Carlo', gp: '摩纳哥大奖赛', gpEn: 'Monaco Grand Prix',
     km: '3.337', turns: 19, hasStands: true, hasSeats: true,
-    load: () => import('./monaco.js'),
+    load: () => (prefetchCircuitAssets('mc'), import('./monaco.js')),
     dict: {
       title: ['蒙特卡洛赛道 · Circuit de Monaco', 'Circuit de Monaco · Formula 1 Grand Prix de Monaco'],
       brandName: ['蒙特卡洛赛道', 'Circuit de Monaco'],
@@ -97,7 +99,7 @@ export const CIRCUITS = [
     short: '红牛环', shortEn: 'Red Bull Ring',
     city: '斯皮尔伯格', cityEn: 'Spielberg', gp: '奥地利大奖赛', gpEn: 'Austrian Grand Prix',
     km: '4.326', turns: 10, hasStands: true, hasSeats: true,
-    load: () => import('./spielberg.js'),
+    load: () => (prefetchCircuitAssets('at'), import('./spielberg.js')),
     dict: {
       title: ['红牛环赛道 · Red Bull Ring', 'Red Bull Ring · Formula 1 Austrian Grand Prix'],
       brandName: ['红牛环赛道', 'Red Bull Ring'],
@@ -117,7 +119,7 @@ export const CIRCUITS = [
     short: '银石赛道', shortEn: 'Silverstone',
     city: '银石', cityEn: 'Silverstone', gp: '英国大奖赛', gpEn: 'British Grand Prix',
     km: '5.891', turns: 18, hasStands: true, hasSeats: true, unpriced: true,
-    load: () => import('./silverstone.js'),
+    load: () => (prefetchCircuitAssets('gb'), import('./silverstone.js')),
     dict: {
       title: ['银石赛道 · Silverstone Circuit', 'Silverstone Circuit · Formula 1 British Grand Prix'],
       brandName: ['银石赛道', 'Silverstone Circuit'],
@@ -139,7 +141,7 @@ export const CIRCUITS = [
     short: '蒙扎赛道', shortEn: 'Monza',
     city: '蒙扎', cityEn: 'Monza', gp: '意大利大奖赛', gpEn: 'Italian Grand Prix',
     km: '5.793', turns: 11, hasStands: true, hasSeats: true,
-    load: () => import('./monza.js'),
+    load: () => (prefetchCircuitAssets('it'), import('./monza.js')),
     dict: {
       title: ['蒙扎国家赛车场 · Autodromo Nazionale Monza', 'Autodromo Nazionale Monza · Formula 1 Italian Grand Prix'],
       brandName: ['蒙扎国家赛车场', 'Autodromo Nazionale Monza'],
@@ -179,7 +181,7 @@ export const CIRCUITS = [
     short: '拉斯维加斯赛道', shortEn: 'Las Vegas',
     city: '拉斯维加斯', cityEn: 'Las Vegas', gp: '拉斯维加斯大奖赛', gpEn: 'Las Vegas Grand Prix',
     km: '6.201', turns: 17, hasStands: true, hasSeats: true, night: true,
-    load: () => import('./vegas.js'),
+    load: () => (prefetchCircuitAssets('lv'), import('./vegas.js')),
     dict: {
       title: ['拉斯维加斯大道街道赛道 · Las Vegas Strip Circuit', 'Las Vegas Strip Circuit · Formula 1 Las Vegas Grand Prix'],
       brandName: ['拉斯维加斯大道街道赛道', 'Las Vegas Strip Circuit'],

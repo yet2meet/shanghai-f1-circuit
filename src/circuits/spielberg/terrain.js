@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { createDemTerrain } from '../../terrain-kit.js';
-import terrainData from './terrain-data.json';
-import farData from './far-terrain-data.json';
+import { loadTerrainBin } from '../../circuit-data.js';
+
+const [terrainData, farData] = await Promise.all([
+  loadTerrainBin('at', 'terrain.bin'),
+  loadTerrainBin('at', 'far-terrain.bin'),
+]);
 
 const VALLEY_TINT = new THREE.Color('#667e46');
 const MEADOW_TINT = new THREE.Color('#5a753f');

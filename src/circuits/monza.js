@@ -9,8 +9,10 @@ import { buildBanking } from './monza/banking.js';
 import { buildPit } from './monza/pit.js';
 import { buildScenery, groundWithPortals } from './monza/scenery.js';
 import { standPlans } from './monza/stands.js';
-import map from './monza/map-data.json';
+import { loadCircuitJson } from '../circuit-data.js';
 import projection from './monza/projection.json';
+
+const map = await loadCircuitJson('it');
 
 const venue = [-735, -1440, 1115, -1440, 1115, 1320, -735, 1320];
 const TURNS = [

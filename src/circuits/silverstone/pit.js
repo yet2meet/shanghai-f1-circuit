@@ -4,8 +4,10 @@ import * as THREE from 'three';
 import { buildPitBuilding } from '../../pitbuilding.js';
 import { TEAMS } from '../../teams.js';
 import { std } from '../../util.js';
-import osm from './osm-data.json';
+import { loadCircuitJson } from '../../circuit-data.js';
 import { buildPitWorkspace } from './pit-workspace.js';
+
+const osm = await loadCircuitJson('gb', 'osm-data.json');
 
 // 2027 赛季 11 支车队按 2026 年终车队积分榜顺序分配于银石翼楼 41 间车库（由维修区入口到出口）：
 // 01 FOM, 02–05 FIA, 06–17 Mercedes/Ferrari/Red Bull/McLaren, 18 FIA,

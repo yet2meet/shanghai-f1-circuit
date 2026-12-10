@@ -9,8 +9,10 @@ import { buildPit, pitPath } from './spielberg/pit.js';
 import { buildSpielbergLandmarks } from './spielberg/landmarks.js';
 import { buildScenery } from './spielberg/scenery.js';
 import { buildSpielbergStands, standPlans } from './spielberg/stands.js';
-import map from './spielberg/map-data.json';
+import { loadCircuitJson } from '../circuit-data.js';
 import projection from './spielberg/projection.json';
+
+const map = await loadCircuitJson('at');
 
 const venue = map.venue;
 

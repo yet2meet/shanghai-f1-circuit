@@ -7,8 +7,10 @@ import { defineCircuit, pitEdgeSkip, placeStartControl } from '../circuit-factor
 import { buildPit } from './melbourne/pit.js';
 import { buildScenery } from './melbourne/scenery.js';
 import { buildMelbourneStands } from './melbourne/stands.js';
-import map from './melbourne/map-data.json';
+import { loadCircuitJson } from '../circuit-data.js';
 import projection from './melbourne/projection.json';
+
+const map = await loadCircuitJson('au');
 
 const venue = [-820, -880, 1180, -880, 1180, 1585, -820, 1585];
 const TURNS = [

@@ -184,4 +184,6 @@ def write_compact_json(path, data, indent=None):
         if indent is not None
         else json.dumps(data, ensure_ascii=False, separators=(',', ':'))
     )
-    Path(path).write_text(text + '\n', encoding='utf-8')
+    out = Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text + '\n', encoding='utf-8')

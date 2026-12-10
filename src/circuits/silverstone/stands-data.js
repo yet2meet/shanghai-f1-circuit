@@ -2,7 +2,9 @@
 // 排数、座位、出入口及高度仍为示意；同名轮廓不等同于官方票区划分。
 import { Color } from 'three';
 import { TIER, tint } from '../../palette.js';
-import osm from './osm-data.json';
+import { loadCircuitJson } from '../../circuit-data.js';
+
+const osm = await loadCircuitJson('gb', 'osm-data.json');
 
 // 两条边各取连续的测绘点。Landostand A 后缘保留四个退台区段。
 const outlines = {
