@@ -3,7 +3,6 @@
 // Driving Center dynamic tracks, waters, helipad, Landhotel Schönberghof, 475 slope-grounded buildings,
 // Gates A–F portals, and shadow-free InstancedMesh Styrian conifer/mixed woodland.
 import * as THREE from 'three';
-import clipping from 'polygon-clipping';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { asGround } from '../../osm.js';
 import { drawFacadeGrid } from '../../facade-shader.js';
@@ -11,6 +10,9 @@ import { groundDetail } from '../../textures.js';
 import { canvasTex, floodlit, lampMat, nightEmissives, ribbon, rng, std, V } from '../../util.js';
 import { meshBatch, sign } from '../../mesh-kit.js';
 import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../circuit-kit.js';
+import { computeOBB, ensureCCW, polyAreaAbs, scaleBoxUVs, toPairs } from '../../geo-kit.js';
+import { buildSegmentedRibbon, getOsmGroup, terrainPolyGeo } from '../../roads-kit.js';
+import { buildBuildingVolume } from '../../building-kit.js';
 import { groundAt } from './terrain.js';
 import standLayout from './stand-layout.json';
 
@@ -36,16 +38,6 @@ const smoothstep = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
-function toPairs(p) {
-  if (!p?.length) return [];
-  if (typeof p[0] === 'number') {
-    const out = [];
-    for (let i = 0; i + 1 < p.length; i += 2) out.push([p[i], p[i + 1]]);
-    return out;
-  }
-  return p;
-}
-
 function distToSegSq(px, pz, ax, az, bx, bz) {
   const dx = bx - ax;
   const dz = bz - az;
@@ -56,110 +48,6 @@ function distToSegSq(px, pz, ax, az, bx, bz) {
   return rx * rx + rz * rz;
 }
 
-function getOsmGroup(scene) {
-  let osm = scene.getObjectByName('osm');
-  if (!osm) {
-    osm = new THREE.Group();
-    osm.name = 'osm';
-    scene.add(osm);
-  }
-  return osm;
-}
-
-/**
- * Triangulate an [x, n] polygon onto terrain.js's exact grid diagonal (u + v <= 1)
- * using polygon-clipping along boundary cells so flat surfaces hug hills cleanly.
- */
-function terrainPolyGeo(ring, yOffset = 0.08, baseStep = 4) {
-  if (!ring || ring.length < 3) return null;
-  const [x0, n0, x1, n1] = bounds(ring);
-  const spanArea = Math.max(1, (x1 - x0) * (n1 - n0));
-  const step = Math.max(baseStep, Math.ceil(Math.sqrt(spanArea / 1400)));
-  const gxN = Math.max(1, Math.ceil((x1 - x0) / step));
-  const gnN = Math.max(1, Math.ceil((n1 - n0) / step));
-
-  const closedRing = ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1]
-    ? ring
-    : [...ring, ring[0]];
-  const polyClip = [[closedRing]];
-
-  const pos = [];
-  const uvs = [];
-  const idx = [];
-  const pushV = (x, n) => {
-    const z = -n;
-    const i = pos.length / 3;
-    pos.push(x, groundAt(x, z) + yOffset, z);
-    uvs.push(x * 0.08, n * 0.08);
-    return i;
-  };
-
-  for (let ix = 0; ix < gxN; ix++) {
-    const ax = x0 + ix * step;
-    const bx = Math.min(x1, ax + step);
-    if (bx - ax < 0.05) continue;
-    for (let in_ = 0; in_ < gnN; in_++) {
-      const an = n0 + in_ * step;
-      const bn = Math.min(n1, an + step);
-      if (bn - an < 0.05) continue;
-
-      const c00 = contains(ring, ax, an);
-      const c10 = contains(ring, bx, an);
-      const c11 = contains(ring, bx, bn);
-      const c01 = contains(ring, ax, bn);
-
-      if (c00 && c10 && c11 && c01) {
-        // Interior cell: match terrain.js diagonal (u + v <= 1)
-        const i00 = pushV(ax, an);
-        const i10 = pushV(bx, an);
-        const i11 = pushV(bx, bn);
-        const i01 = pushV(ax, bn);
-        idx.push(i00, i10, i01, i10, i11, i01);
-        continue;
-      }
-
-      // Check bounding/center possibility or clip boundary cell
-      let clipped;
-      try {
-        const cellClip = [[[[ax, an], [bx, an], [bx, bn], [ax, bn], [ax, an]]]];
-        clipped = clipping.intersection(polyClip, cellClip);
-      } catch {
-        continue;
-      }
-      if (!clipped?.length) continue;
-
-      for (const multi of clipped) {
-        const outer = multi[0];
-        if (!outer || outer.length < 4) continue;
-        const contour = outer.slice(0, -1).map(([px, pn]) => new THREE.Vector2(px, pn));
-        const holes = multi.slice(1).map((h) => h.slice(0, -1).map(([px, pn]) => new THREE.Vector2(px, pn)));
-        const tris = THREE.ShapeUtils.triangulateShape(contour, holes);
-        const ptsAll = [...contour];
-        for (const h of holes) ptsAll.push(...h);
-        const base = pos.length / 3;
-        for (const pt of ptsAll) {
-          pushV(pt.x, pt.y);
-        }
-        for (const [a, b, c] of tris) {
-          idx.push(base + a, base + b, base + c);
-        }
-      }
-    }
-  }
-
-  if (!idx.length) return null;
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-
-/**
- * Austrian flag red-white-red painted asphalt runoffs at Turn 1 (Niki Lauda),
- * Turn 9 (Jochen Rindt), and Turn 10 (Red Bull Mobile).
- */
 function buildAustrianFlagRunoffs(osmGroup, track) {
   const flagTex = canvasTex(512, 512, (c, w, h) => {
     const h3 = h / 3;
@@ -247,14 +135,16 @@ function buildAustrianFlagRunoffs(osmGroup, track) {
 }
 
 function buildWatersAndParking(osmGroup, map) {
+  const waterYAt = (x, z) => groundAt(x, z) + 0.08;
+  const parkYAt = (x, z) => groundAt(x, z) + 0.11;
   const waterGeos = [];
   for (const w of map.waters || []) {
-    const g = terrainPolyGeo(w.p, 0.08, 4);
+    const g = terrainPolyGeo(w.p, waterYAt, { baseStep: 4 });
     if (g) waterGeos.push(g);
   }
   for (const a of map.areas || []) {
     if (a.kind !== 'water') continue;
-    const g = terrainPolyGeo(a.p, 0.08, 4);
+    const g = terrainPolyGeo(a.p, waterYAt, { baseStep: 4 });
     if (g) waterGeos.push(g);
   }
   if (waterGeos.length) {
@@ -271,7 +161,7 @@ function buildWatersAndParking(osmGroup, map) {
   const parkGeos = [];
   for (const a of map.areas || []) {
     if (a.kind !== 'parking') continue;
-    const g = terrainPolyGeo(a.p, 0.11, 6);
+    const g = terrainPolyGeo(a.p, parkYAt, { baseStep: 6 });
     if (g) parkGeos.push(g);
   }
   if (parkGeos.length) {
@@ -371,95 +261,6 @@ function insideTunnelCore(x, z, tunnels) {
     if (proj > 1.2 && proj < span - 1.2 && perp < t.width + 4.5) return true;
   }
   return false;
-}
-
-function terrainDiskGeo(cx, cz, radius, yAt, sides = 8) {
-  const pos = [cx, yAt(cx, cz), cz];
-  const uv = [0.5, 0.5];
-  const idx = [];
-  for (let i = 0; i < sides; i++) {
-    const a = (i / sides) * Math.PI * 2;
-    const x = cx + Math.cos(a) * radius;
-    const z = cz + Math.sin(a) * radius;
-    pos.push(x, yAt(x, z), z);
-    uv.push(0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a));
-    idx.push(0, i + 1, ((i + 1) % sides) + 1);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-
-function buildSegmentedRibbon(pts, width, yAt, skipAt, opts = {}) {
-  const N = pts.length;
-  if (N < 2) return null;
-  const { offset = 0, dashed = false, endpointDiskRadius = 0, endpointClear = null } = opts;
-  const geos = [];
-  let start = 0;
-
-  const flushRun = (a, b) => {
-    if (b - a < 1) return;
-    const sub = pts.slice(a, b + 1);
-    const path = {
-      pts: sub,
-      tan: [],
-      nor: [],
-      dist: [],
-      total: 0,
-      closed: false,
-      N: sub.length,
-    };
-    let d = 0;
-    for (let i = 0; i < sub.length; i++) {
-      const p0 = sub[Math.max(0, i - 1)];
-      const p1 = sub[Math.min(sub.length - 1, i + 1)];
-      const t = new THREE.Vector3().subVectors(p1, p0).setY(0);
-      if (t.lengthSq() < 1e-6) t.set(1, 0, 0);
-      else t.normalize();
-      path.tan.push(t);
-      path.nor.push(new THREE.Vector3(t.z, 0, -t.x));
-      if (i > 0) d += sub[i].distanceTo(sub[i - 1]);
-      path.dist.push(d);
-    }
-    path.total = d;
-    if (dashed && path.total < 14) return;
-    const half = width * 0.5;
-    const skip = dashed
-      ? (i) => Math.min(path.dist[i], path.total - path.dist[i]) < 4.0 || (path.dist[i] % 10) > 5.0
-      : undefined;
-    const g = ribbon(path, {
-      offA: offset + half,
-      offB: offset - half,
-      uv: 8,
-      y: 0,
-      heightAt: (x, z) => yAt(x, z),
-      skip,
-    });
-    if (g.index?.count) geos.push(g);
-    else g.dispose();
-
-    if (endpointDiskRadius > 0) {
-      for (const endPt of [sub[0], sub[sub.length - 1]]) {
-        if (endpointClear && endpointClear(endPt.x, endPt.z)) continue;
-        geos.push(terrainDiskGeo(endPt.x, endPt.z, endpointDiskRadius, yAt));
-      }
-    }
-  };
-
-  for (let i = 0; i <= N; i++) {
-    const skipped = i === N || skipAt(pts[i].x, pts[i].z);
-    if (skipped) {
-      if (i - 1 > start) flushRun(start, i - 1);
-      start = i + 1;
-    }
-  }
-  if (!geos.length) return null;
-  const out = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
-  if (geos.length > 1) geos.forEach((g) => g.dispose());
-  return out;
 }
 
 function buildTunnelPortals(sceneryGroup, tunnels) {
@@ -755,73 +556,6 @@ function buildHelipad(osmGroup, sceneryGroup, map) {
   bBatch.flush();
 }
 
-function ensureCCW(poly) {
-  let area = 0;
-  for (let i = 0; i < poly.length; i++) {
-    const [ax, an] = poly[i];
-    const [bx, bn] = poly[(i + 1) % poly.length];
-    area += ax * bn - bx * an;
-  }
-  return area < 0 ? [...poly].reverse() : poly;
-}
-
-function polyAreaAbs(poly) {
-  let area = 0;
-  for (let i = 0; i < poly.length; i++) {
-    const [ax, an] = poly[i];
-    const [bx, bn] = poly[(i + 1) % poly.length];
-    area += ax * bn - bx * an;
-  }
-  return Math.abs(area) * 0.5;
-}
-
-/** Tight Oriented Bounding Box aligned to the polygon's longest edge. */
-function computeOBB(poly) {
-  let maxL2 = 0;
-  let ux = 1;
-  let un = 0;
-  for (let i = 0; i < poly.length; i++) {
-    const [ax, an] = poly[i];
-    const [bx, bn] = poly[(i + 1) % poly.length];
-    const dx = bx - ax;
-    const dn = bn - an;
-    const l2 = dx * dx + dn * dn;
-    if (l2 > maxL2) {
-      maxL2 = l2;
-      const len = Math.sqrt(l2) || 1;
-      ux = dx / len;
-      un = dn / len;
-    }
-  }
-  const vx = -un;
-  const vn = ux;
-  let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
-  for (const [x, n] of poly) {
-    const u = x * ux + n * un;
-    const v = x * vx + n * vn;
-    if (u < u0) u0 = u; if (u > u1) u1 = u;
-    if (v < v0) v0 = v; if (v > v1) v1 = v;
-  }
-  const uc = (u0 + u1) * 0.5;
-  const vc = (v0 + v1) * 0.5;
-  return {
-    ux, un, vx, vn,
-    len: u1 - u0,
-    span: v1 - v0,
-    cx: uc * ux + vc * vx,
-    cn: uc * un + vc * vn,
-  };
-}
-
-/** Scale BoxGeometry UVs so roof tile textures map cleanly in meters. */
-function scaleBoxUVs(geo, su, sv) {
-  const uv = geo.attributes.uv;
-  for (let i = 0; i < uv.count; i++) {
-    uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
-  }
-  return geo;
-}
-
 /** OBB-aligned pitched gable roof with closed gables, eaves fascia, ridge cap, chimney & optional dormer. */
 function addOBBGableRoof(batch, roofMat, gableMat, trimMat, chimneyMat, chimneyCapMat, obb, roofY, ridgeH, opts = {}) {
   const len = obb.len + 0.95;
@@ -1056,53 +790,6 @@ function addAlpineBalcony(batch, trimMat, flowerBoxMat, obb, balconyY, side = 1)
   batch.add(flowerBoxMat, new THREE.BoxGeometry(w * 0.68, 0.22, 0.24)
     .translate(0, 0.96, zOut - side * (d * 0.5 + 0.06))
     .applyMatrix4(mBase));
-}
-
-/** Extruded building prism with per-meter wall UVs and outward normals. */
-function buildBuildingVolume(poly, yBot, yTop, tileU = 8.4, tileV = 6.0, cap = true) {
-  const ccw = ensureCCW(poly);
-  const pos = [];
-  const uvs = [];
-  const idx = [];
-  let uAcc = 0;
-
-  for (let i = 0; i < ccw.length; i++) {
-    const [ax, an] = ccw[i];
-    const [bx, bn] = ccw[(i + 1) % ccw.length];
-    const len = Math.hypot(bx - ax, bn - an);
-    if (len < 1e-4) continue;
-    const u0 = uAcc / tileU;
-    uAcc += len;
-    const u1 = uAcc / tileU;
-    const v1 = Math.max(0.25, (yTop - yBot) / tileV);
-    const base = pos.length / 3;
-    pos.push(
-      ax, yBot, -an,
-      bx, yBot, -bn,
-      bx, yTop, -bn,
-      ax, yTop, -an,
-    );
-    uvs.push(u0, 0, u1, 0, u1, v1, u0, v1);
-    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
-  }
-
-  if (cap) {
-    const contour = ccw.map(([x, n]) => new THREE.Vector2(x, n));
-    const tris = THREE.ShapeUtils.triangulateShape(contour, []);
-    const roofBase = pos.length / 3;
-    for (const [x, n] of ccw) {
-      pos.push(x, yTop, -n);
-      uvs.push(x / tileU, n / tileU);
-    }
-    for (const [a, b, c] of tris) idx.push(roofBase + a, roofBase + b, roofBase + c);
-  }
-
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
 }
 
 function buildHotelAndBuildings(sceneryGroup, map, track, trackIndex, pitIndex) {

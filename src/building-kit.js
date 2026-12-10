@@ -1,6 +1,58 @@
 import * as THREE from 'three';
+import { ensureCCW } from './geo-kit.js';
 import { canvasTex, std, V } from './util.js';
 import { footprint, meshBatch, sign } from './mesh-kit.js';
+
+/** Extruded building prism with per-meter wall UVs, outward normals, and optional flat roof cap. */
+export function buildBuildingVolume(poly, yBot, yTop, tileU = 10.4, tileV = 9.6, cap = true, uShift = 0) {
+  if (yTop - yBot < 0.08) return null;
+  const ccw = ensureCCW(poly);
+  const pos = [];
+  const uvs = [];
+  const idx = [];
+  let uAcc = uShift * tileU;
+
+  for (let i = 0; i < ccw.length; i++) {
+    const [ax, an] = ccw[i];
+    const [bx, bn] = ccw[(i + 1) % ccw.length];
+    const len = Math.hypot(bx - ax, bn - an);
+    if (len < 1e-4) continue;
+    const u0 = uAcc / tileU;
+    uAcc += len;
+    const u1 = uAcc / tileU;
+    const v1 = Math.max(0.18, (yTop - yBot) / tileV);
+    const base = pos.length / 3;
+    pos.push(
+      ax, yBot, -an,
+      bx, yBot, -bn,
+      bx, yTop, -bn,
+      ax, yTop, -an,
+    );
+    uvs.push(u0, 0, u1, 0, u1, v1, u0, v1);
+    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+
+  if (cap) {
+    const contour = ccw.map(([x, n]) => new THREE.Vector2(x, n));
+    const tris = THREE.ShapeUtils.triangulateShape(contour, []);
+    if (tris.length) {
+      const roofBase = pos.length / 3;
+      for (const [x, n] of ccw) {
+        pos.push(x, yTop, -n);
+        uvs.push(x / tileU, n / tileU);
+      }
+      for (const [a, b, c] of tris) idx.push(roofBase + a, roofBase + b, roofBase + c);
+    }
+  }
+
+  if (!idx.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
 
 const centroid = (pts) => pts.reduce((a, p) => a.addScaledVector(p, 1 / pts.length), new THREE.Vector3());
 

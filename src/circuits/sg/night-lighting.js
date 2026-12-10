@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { safeMerge } from '../../geo-kit.js';
 import { canvasTex, lampMat, night, std } from '../../util.js';
 
 /** 夜赛的补光沿现有路面展开，沿用沥青的颜色、磨损与胎痕。 */
@@ -58,18 +58,6 @@ export function addBayGlints(material, { esplanade, merlion }) {
         }`)}`;
   };
   material.customProgramCacheKey = () => `${key}|sg-water-light`;
-}
-
-function safeMerge(list) {
-  const clean = list.map(g => {
-    const ng = g.index ? g.toNonIndexed() : g;
-    if (!ng.attributes.normal) ng.computeVertexNormals();
-    if (!ng.attributes.uv) {
-      ng.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(ng.attributes.position.count * 2), 2));
-    }
-    return ng;
-  });
-  return mergeGeometries(clean);
 }
 
 function signedAreaFlat(p) {

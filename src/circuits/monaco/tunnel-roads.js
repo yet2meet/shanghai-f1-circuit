@@ -1,63 +1,14 @@
 import * as THREE from 'three';
 import clipping from 'polygon-clipping';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { asGround } from '../../osm.js';
 import { groundDetail } from '../../textures.js';
 import { canvasTex, floodlit, lampMat, night, ribbon, std, V } from '../../util.js';
 import { meshBatch, sign } from '../../mesh-kit.js';
 import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../circuit-kit.js';
+import { closeRing, polyAreaAbs as ringAreaAbs, safeMerge } from '../../geo-kit.js';
+import { buildSegmentedRibbon, getOsmGroup, terrainPolyGeo } from '../../roads-kit.js';
 import { WEATHER } from '../../weather.js';
 import { groundAt } from './terrain.js';
-
-function getOsmGroup(scene) {
-  let osm = scene.getObjectByName('osm');
-  if (!osm) {
-    osm = new THREE.Group();
-    osm.name = 'osm';
-    scene.add(osm);
-  }
-  return osm;
-}
-
-function safeMerge(list) {
-  const clean = [];
-  for (const g of list) {
-    if (!g) continue;
-    const pos = g.attributes?.position;
-    if (!pos || pos.count === 0) { g.dispose(); continue; }
-    if (g.index && g.index.count === 0) { g.dispose(); continue; }
-    const ng = g.index ? g.toNonIndexed() : g;
-    if (!ng.attributes.normal) ng.computeVertexNormals();
-    if (!ng.attributes.uv) {
-      ng.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(ng.attributes.position.count * 2), 2));
-    }
-    for (const k of Object.keys(ng.attributes)) {
-      if (k !== 'position' && k !== 'normal' && k !== 'uv') ng.deleteAttribute(k);
-    }
-    clean.push(ng);
-  }
-  if (!clean.length) return null;
-  const merged = clean.length === 1 ? clean[0] : mergeGeometries(clean, false);
-  if (clean.length > 1) clean.forEach((g) => g.dispose());
-  return merged;
-}
-
-function closeRing(ring) {
-  if (!ring?.length) return [];
-  const first = ring[0];
-  const last = ring[ring.length - 1];
-  return first[0] === last[0] && first[1] === last[1] ? ring : [...ring, first];
-}
-
-function ringAreaAbs(ring) {
-  let a = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const [ax, an] = ring[i];
-    const [bx, bn] = ring[(i + 1) % ring.length];
-    a += ax * bn - bx * an;
-  }
-  return Math.abs(a) * 0.5;
-}
 
 function triangulateMultiPolyXZ(multiList, y = 0, uvScale = 0.04) {
   const pos = [];
@@ -836,178 +787,6 @@ function buildTunnelLouisII(sceneryGroup, track, map) {
 }
 
 /**
- * Triangulate an [x, n] polygon onto terrain.js's exact grid diagonal (u + v <= 1)
- * using polygon-clipping, skipping water cells cleanly.
- */
-function terrainPolyGeo(ring, yAtXZ, isBlockedCell, baseStep = 5) {
-  if (!ring || ring.length < 3) return null;
-  const [x0, n0, x1, n1] = bounds(ring);
-  const spanArea = Math.max(1, (x1 - x0) * (n1 - n0));
-  const step = Math.max(baseStep, Math.ceil(Math.sqrt(spanArea / 1200)));
-  const gxN = Math.max(1, Math.ceil((x1 - x0) / step));
-  const gnN = Math.max(1, Math.ceil((n1 - n0) / step));
-
-  const closedRing = closeRing(ring);
-  const polyClip = [[closedRing]];
-
-  const pos = [];
-  const uvs = [];
-  const idx = [];
-  const pushV = (x, n) => {
-    const z = -n;
-    const i = pos.length / 3;
-    pos.push(x, yAtXZ(x, z), z);
-    uvs.push(x * 0.08, n * 0.08);
-    return i;
-  };
-
-  for (let ix = 0; ix < gxN; ix++) {
-    const ax = x0 + ix * step;
-    const bx = Math.min(x1, ax + step);
-    if (bx - ax < 0.05) continue;
-    for (let in_ = 0; in_ < gnN; in_++) {
-      const an = n0 + in_ * step;
-      const bn = Math.min(n1, an + step);
-      if (bn - an < 0.05) continue;
-      if (isBlockedCell && isBlockedCell((ax + bx) * 0.5, -(an + bn) * 0.5)) continue;
-
-      const c00 = contains(ring, ax, an);
-      const c10 = contains(ring, bx, an);
-      const c11 = contains(ring, bx, bn);
-      const c01 = contains(ring, ax, bn);
-
-      if (c00 && c10 && c11 && c01) {
-        const i00 = pushV(ax, an);
-        const i10 = pushV(bx, an);
-        const i11 = pushV(bx, bn);
-        const i01 = pushV(ax, bn);
-        idx.push(i00, i10, i01, i10, i11, i01);
-        continue;
-      }
-
-      let clipped;
-      try {
-        const cellClip = [[[[ax, an], [bx, an], [bx, bn], [ax, bn], [ax, an]]]];
-        clipped = clipping.intersection(polyClip, cellClip);
-      } catch {
-        continue;
-      }
-      if (!clipped?.length) continue;
-
-      for (const multi of clipped) {
-        const outer = multi[0];
-        if (!outer || outer.length < 4) continue;
-        const contour = outer.slice(0, -1).map(([px, pn]) => new THREE.Vector2(px, pn));
-        const holes = multi.slice(1).map((h) => h.slice(0, -1).map(([px, pn]) => new THREE.Vector2(px, pn)));
-        const tris = THREE.ShapeUtils.triangulateShape(contour, holes);
-        const ptsAll = [...contour];
-        for (const h of holes) ptsAll.push(...h);
-        const base = pos.length / 3;
-        for (const pt of ptsAll) pushV(pt.x, pt.y);
-        for (const [a, b, c] of tris) idx.push(base + a, base + b, base + c);
-      }
-    }
-  }
-
-  if (!idx.length) return null;
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-
-function terrainDiskGeo(cx, cz, radius, yAt, sides = 6) {
-  const pos = [cx, yAt(cx, cz), cz];
-  const uv = [0.5, 0.5];
-  const idx = [];
-  for (let i = 0; i < sides; i++) {
-    const a = (i / sides) * Math.PI * 2;
-    const x = cx + Math.cos(a) * radius;
-    const z = cz + Math.sin(a) * radius;
-    pos.push(x, yAt(x, z), z);
-    uv.push(0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a));
-    idx.push(0, i + 1, ((i + 1) % sides) + 1);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-
-function buildSegmentedRibbon(pts, width, yAt, skipAt, opts = {}) {
-  const N = pts.length;
-  if (N < 2) return null;
-  const { offset = 0, dashed = false, endpointDiskRadius = 0, endpointClear = null, uvMetres = 8 } = opts;
-  const geos = [];
-  let start = 0;
-
-  const flushRun = (a, b) => {
-    if (b - a < 1) return;
-    const sub = pts.slice(a, b + 1);
-    const path = {
-      pts: sub,
-      tan: [],
-      nor: [],
-      dist: [],
-      total: 0,
-      closed: false,
-      N: sub.length,
-    };
-    let d = 0;
-    for (let i = 0; i < sub.length; i++) {
-      const p0 = sub[Math.max(0, i - 1)];
-      const p1 = sub[Math.min(sub.length - 1, i + 1)];
-      const t = new THREE.Vector3().subVectors(p1, p0).setY(0);
-      if (t.lengthSq() < 1e-6) t.set(1, 0, 0);
-      else t.normalize();
-      path.tan.push(t);
-      path.nor.push(new THREE.Vector3(t.z, 0, -t.x));
-      if (i > 0) d += sub[i].distanceTo(sub[i - 1]);
-      path.dist.push(d);
-    }
-    path.total = d;
-    if (path.total < 0.25) return;
-    if (dashed && path.total < 14) return;
-    const half = width * 0.5;
-    const skip = dashed
-      ? (i) => Math.min(path.dist[i], path.total - path.dist[i]) < 4.0 || (path.dist[i] % 10) > 5.0
-      : undefined;
-    const g = ribbon(path, {
-      offA: offset + half,
-      offB: offset - half,
-      uv: uvMetres,
-      y: 0,
-      heightAt: (x, z) => yAt(x, z),
-      skip,
-    });
-    if (g.index?.count) geos.push(g);
-    else g.dispose();
-
-    if (endpointDiskRadius > 0) {
-      for (const endPt of [sub[0], sub[sub.length - 1]]) {
-        if (endpointClear && endpointClear(endPt.x, endPt.z)) continue;
-        geos.push(terrainDiskGeo(endPt.x, endPt.z, endpointDiskRadius, yAt));
-      }
-    }
-  };
-
-  for (let i = 0; i <= N; i++) {
-    const skipped = i === N || skipAt(pts[i].x, pts[i].z);
-    if (skipped) {
-      if (i - 1 > start) flushRun(start, i - 1);
-      start = i + 1;
-    }
-  }
-  if (!geos.length) return null;
-  const out = safeMerge(geos);
-  return out;
-}
-
-/**
  * Build paved urban plazas, parking lots, and Monte Carlo / Beausoleil continuous road network
  * (major arterials, minor streets, coastal promenades, and stone hillside steps),
  * keeping roads above Tunnel Louis II overburden intact while strictly avoiding open-air track,
@@ -1129,7 +908,7 @@ function buildRoadsAndPlazas(osmGroup, map, track, { startIdx, endIdx, isWaterXZ
     const yOff = area.kind === 'paved' ? 0.11 : 0.09;
     const targetList = area.kind === 'paved' ? pavedGeos : parkingGeos;
     for (const r of rings) {
-      const g = terrainPolyGeo(r, surfaceYAt(yOff), waterCellBlocked, 6);
+      const g = terrainPolyGeo(r, surfaceYAt(yOff), { cellBlocked: waterCellBlocked, baseStep: 6, targetCells: 1200 });
       if (g) targetList.push(g);
     }
   }
@@ -1194,6 +973,8 @@ function buildRoadsAndPlazas(osmGroup, map, track, { startIdx, endIdx, isWaterXZ
         uvMetres: isSteps ? 1.4 : 8,
         endpointDiskRadius: !isFoot && !isSteps && w >= 4.0 ? w * 0.46 : 0,
         endpointClear: roadClearAt,
+        diskSides: 6,
+        minLength: 0.25,
       },
     );
     if (!g) continue;
@@ -1206,10 +987,10 @@ function buildRoadsAndPlazas(osmGroup, map, track, { startIdx, endIdx, isWaterXZ
     if (!isFoot && !isSteps && (isMajor || w >= 6.8)) {
       const yMark = surfaceYAt(yOff + 0.03);
       for (const side of [-1, 1]) {
-        const edgeG = buildSegmentedRibbon(pts, 0.15, yMark, roadClearAt, { offset: side * (w * 0.5 - 0.24) });
+        const edgeG = buildSegmentedRibbon(pts, 0.15, yMark, roadClearAt, { offset: side * (w * 0.5 - 0.24), minLength: 0.25 });
         if (edgeG) buckets.markings.push(edgeG);
       }
-      const dashG = buildSegmentedRibbon(pts, 0.15, yMark, roadClearAt, { dashed: true });
+      const dashG = buildSegmentedRibbon(pts, 0.15, yMark, roadClearAt, { dashed: true, minLength: 0.25 });
       if (dashG) buckets.markings.push(dashG);
     }
   }

@@ -6,7 +6,7 @@
 //   5. 圣德沃特教堂（Chapelle Sainte-Dévote 石墙钟楼）
 //   6. 摩纳哥亲王宫（Palais Princier）、摩纳哥游艇俱乐部（Yacht Club de Monaco）、La Rascasse 海滨酒吧与 Grimaldi Forum
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { safeMerge } from '../../geo-kit.js';
 import { canvasTex, floodlit, lampMat, rng, std, V } from '../../util.js';
 import { meshBatch, sign } from '../../mesh-kit.js';
 import { groundAt as terrainGroundAt } from './terrain.js';
@@ -15,21 +15,6 @@ const UP = new THREE.Vector3(0, 1, 0);
 const TAU = Math.PI * 2;
 
 // ───────────── 通用几何与空间判定工具 ─────────────
-
-function safeMerge(list) {
-  const clean = list.filter(Boolean).map((geo) => {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    if (!g.attributes.normal) g.computeVertexNormals();
-    if (!g.attributes.uv) {
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-    }
-    for (const key of Object.keys(g.attributes)) {
-      if (key !== 'position' && key !== 'normal' && key !== 'uv') g.deleteAttribute(key);
-    }
-    return g;
-  });
-  return clean.length ? mergeGeometries(clean) : null;
-}
 
 function containsPoly(poly, x, n) {
   let inside = false;

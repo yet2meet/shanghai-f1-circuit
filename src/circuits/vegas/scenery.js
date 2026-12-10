@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createProceduralFacade, drawFacadeGrid } from '../../facade-shader.js';
 import { asGround } from '../../osm.js';
 import { groundDetail } from '../../textures.js';
 import { canvasTex, lampMat, night, rng, std, V } from '../../util.js';
 import { contains, indexPath } from '../../circuit-kit.js';
+import { offsetUV, polyAreaAbs as polyArea, safeMerge, signedArea, splitCapsSides, wallUV } from '../../geo-kit.js';
 
 export const LANDMARKS = [
   {
@@ -37,36 +37,11 @@ export const LANDMARKS = [
   },
 ];
 
-function safeMerge(list) {
-  const clean = list.map(g => {
-    const ng = g.index ? g.toNonIndexed() : g;
-    if (!ng.attributes.normal) ng.computeVertexNormals();
-    if (!ng.attributes.uv) {
-      ng.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(ng.attributes.position.count * 2), 2));
-    }
-    return ng;
-  });
-  return mergeGeometries(clean);
-}
-
 function shapeFromPoly(poly) {
   const s = new THREE.Shape();
   poly.forEach(([x, n], i) => (i ? s.lineTo(x, n) : s.moveTo(x, n)));
   s.closePath();
   return s;
-}
-
-function signedArea(poly) {
-  let a = 0;
-  for (let i = 0; i < poly.length; i++) {
-    const [x1, n1] = poly[i], [x2, n2] = poly[(i + 1) % poly.length];
-    a += x1 * n2 - x2 * n1;
-  }
-  return a / 2;
-}
-
-function polyArea(poly) {
-  return Math.abs(signedArea(poly));
 }
 
 function polyBbox(poly) {
@@ -76,45 +51,6 @@ function polyBbox(poly) {
     n0 = Math.min(n0, n); n1 = Math.max(n1, n);
   }
   return [x0, n0, x1, n1];
-}
-
-/** Split ExtrudeGeometry into [caps, sides] so roofs and facades use separate materials. */
-function splitCapsSides(geo) {
-  const g = geo.index ? geo.toNonIndexed() : geo;
-  const out = [];
-  for (const grp of g.groups.length ? g.groups : [{ start: 0, count: g.attributes.position.count }]) {
-    const part = new THREE.BufferGeometry();
-    for (const name of ['position', 'normal', 'uv']) {
-      const a = g.attributes[name];
-      part.setAttribute(
-        name,
-        new THREE.Float32BufferAttribute(a.array.slice(grp.start * a.itemSize, (grp.start + grp.count) * a.itemSize), a.itemSize),
-      );
-    }
-    out.push(part);
-  }
-  return out;
-}
-
-/** Assign true meter-scale facade UVs: u = horizontal along wall, v = height above base. */
-function wallUV(g, base = 0) {
-  const pos = g.attributes.position.array;
-  const nor = g.attributes.normal.array;
-  const uv = new Float32Array((pos.length / 3) * 2);
-  for (let i = 0; i < pos.length / 3; i++) {
-    const nx = nor[i * 3], nz = nor[i * 3 + 2], L = Math.hypot(nx, nz) || 1;
-    uv[i * 2] = pos[i * 3] * (-nz / L) + pos[i * 3 + 2] * (nx / L);
-    uv[i * 2 + 1] = pos[i * 3 + 1] - base;
-  }
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  return g;
-}
-
-function offsetUV(g, du, dv) {
-  const uv = g.attributes.uv;
-  if (!uv) return g;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + du, uv.getY(i) + dv);
-  return g;
 }
 
 /**

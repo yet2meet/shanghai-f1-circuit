@@ -5,7 +5,7 @@
 //      中部凸起翼形段 [141.8,-340.8]..[256.1,-309.8]，全长约 92 m、宽约 20 m），模拟两片式上扬
 //      F1 空气动力学尾翼、两侧斜倾端板、下层 Welcome Center 玻璃展厅与广场、二层媒体中心发光幕墙。
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { safeMerge } from '../../geo-kit.js';
 import { canvasTex, floodlit, lampMat, std, V } from '../../util.js';
 import { meshBatch, sign } from '../../mesh-kit.js';
 import { groundAt as terrainGroundAt } from './terrain.js';
@@ -14,21 +14,6 @@ const UP = new THREE.Vector3(0, 1, 0);
 const TAU = Math.PI * 2;
 
 // ───────────── 通用几何与曲面构建工具 ─────────────
-
-function safeMerge(list) {
-  const clean = list.filter(Boolean).map((geo) => {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    if (!g.attributes.normal) g.computeVertexNormals();
-    if (!g.attributes.uv) {
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-    }
-    for (const key of Object.keys(g.attributes)) {
-      if (key !== 'position' && key !== 'normal' && key !== 'uv') g.deleteAttribute(key);
-    }
-    return g;
-  });
-  return clean.length ? mergeGeometries(clean) : null;
-}
 
 /** 沿路径点计算正交标架（平行传输，避免万向节翻转） */
 function parallelFrames(points, upHint = UP) {
