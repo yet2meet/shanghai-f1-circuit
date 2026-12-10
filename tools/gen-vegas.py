@@ -6,11 +6,20 @@ Outputs:
   src/circuits/vegas/projection.json
   src/circuits/vegas/map-data.json
 """
-import gzip
 import json
 import math
-import xml.etree.ElementTree as ET
 from pathlib import Path
+
+from lib.osm_parser import build_rings, parse_building_height, parse_osm_gz
+from lib.proj import (
+    LocalProjection,
+    dist_to_polyline,
+    in_box,
+    pip,
+    segments_intersect,
+    signed_area,
+    write_compact_json,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / 'tools' / 'osm-raw-vegas'
@@ -20,12 +29,13 @@ OUT = ROOT / 'src' / 'circuits' / 'vegas'
 
 # Projection aligned with src/satellite.js (-500 + (de - M[0]), 25 + (dn - M[1])).
 LAT0, LON0, R = 36.1147, -115.1680, 6371000
-PROJECTION = dict(LAT0=LAT0, R=R, lon0=LON0, M=[-500, 25], r=[1, 0], d=[0, 1])
-KY = math.pi / 180 * R
-KX = KY * math.cos(math.radians(LAT0))
+PROJ = LocalProjection(LAT0, LON0, R)
+PROJECTION = PROJ.to_dict()
+project = PROJ.project_rounded
 
 # Venue scene bounding box [xmin, nmin, xmax, nmax] covering circuit + Strip resort skyline.
 XMIN, NMIN, XMAX, NMAX = -1050.0, -1020.0, 980.0, 1750.0
+BOUNDS = (XMIN, NMIN, XMAX, NMAX)
 
 PIT_LANE_WAY_ID = 1223479152
 GRAND_PRIX_PLAZA_ID = 1198427833
@@ -77,93 +87,16 @@ BUILDING_OVERRIDES = {
 }
 
 
-def project(lon, lat):
-    return [round((lon - LON0) * KX, 2), round((lat - LAT0) * KY, 2)]
-
-
-def tags_of(el):
-    return {t.attrib['k']: t.attrib['v'] for t in el.findall('tag')}
-
-
 def in_bounds(x, n, margin=0.0):
-    return (XMIN - margin) <= x <= (XMAX + margin) and (NMIN - margin) <= n <= (NMAX + margin)
-
-
-def signed_area(poly):
-    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(poly, poly[1:] + poly[:1])) / 2.0
-
-
-def pip(pt, poly):
-    x, n = pt
-    inside = False
-    j = len(poly) - 1
-    for i in range(len(poly)):
-        xi, ni = poly[i]
-        xj, nj = poly[j]
-        if ((ni > n) != (nj > n)) and (x < (xj - xi) * (n - ni) / (nj - ni) + xi):
-            inside = not inside
-        j = i
-    return inside
-
-
-def seg_dist(pt, a, b):
-    dx, dn = b[0] - a[0], b[1] - a[1]
-    l2 = dx * dx + dn * dn
-    if l2 == 0:
-        return math.hypot(pt[0] - a[0], pt[1] - a[1])
-    t = max(0.0, min(1.0, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dn) / l2))
-    return math.hypot(pt[0] - a[0] - dx * t, pt[1] - a[1] - dn * t)
-
-
-def cross2(a, b, c):
-    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-
-
-def segments_intersect(a, b, c, d):
-    return cross2(a, b, c) * cross2(a, b, d) < 0 and cross2(c, d, a) * cross2(c, d, b) < 0
-
-
-def dist_to_polyline(pt, poly, closed=False):
-    pairs = zip(poly, poly[1:] + poly[:1]) if closed else zip(poly, poly[1:])
-    return min(seg_dist(pt, a, b) for a, b in pairs)
-
-
-def build_rings(way_seqs):
-    segs = [s[:] for s in way_seqs if len(s) >= 2]
-    rings = []
-    while segs:
-        ring = segs.pop(0)
-        guard = 0
-        while ring[0] != ring[-1] and guard < 500:
-            guard += 1
-            end = ring[-1]
-            idx = next((i for i, s in enumerate(segs) if s[0] == end or s[-1] == end), None)
-            if idx is None:
-                break
-            s = segs.pop(idx)
-            if s[-1] == end:
-                s = s[::-1]
-            ring.extend(s[1:])
-        if len(ring) >= 4 and ring[0] == ring[-1]:
-            rings.append(ring[:-1])
-    return rings
+    return in_box(x, n, BOUNDS, margin)
 
 
 def parse_height(t, area_m2):
-    raw_h = t.get('height', '').split(' ')[0].replace('m', '').strip()
-    if raw_h.replace('.', '', 1).isdigit():
-        return round(float(raw_h), 2)
-    raw_lv = t.get('building:levels', '').split(';')[0].strip()
-    if raw_lv.replace('.', '', 1).isdigit():
-        return round(float(raw_lv) * 3.5 + 1.0, 2)
-    btype = t.get('building', '') or t.get('building:part', '')
-    if btype in DEFAULT_HEIGHTS:
-        return DEFAULT_HEIGHTS[btype]
-    if area_m2 < 120:
-        return 5.5
-    if area_m2 < 600:
-        return 10.0
-    return 14.0
+    return parse_building_height(
+        t, area_m2, DEFAULT_HEIGHTS,
+        lv_mul=3.5, lv_add=1.0,
+        area_tiers=((120, 5.5), (600, 10.0), (float('inf'), 14.0)),
+    )
 
 
 def clip_polyline_box(pts, xmin=XMIN, nmin=NMIN, xmax=XMAX, nmax=NMAX):
@@ -308,24 +241,7 @@ def noaa_solar(lat_deg, lon_deg, jd):
 
 
 def main():
-    with gzip.open(OSM_SOURCE, 'rb') as f:
-        osm = ET.parse(f).getroot()
-
-    nodes = {
-        int(el.attrib['id']): project(float(el.attrib['lon']), float(el.attrib['lat']))
-        for el in osm.findall('node')
-    }
-    ways = {
-        int(el.attrib['id']): ([int(nd.attrib['ref']) for nd in el.findall('nd')], tags_of(el))
-        for el in osm.findall('way')
-    }
-    rels = {
-        int(el.attrib['id']): (
-            [(m.attrib['type'], int(m.attrib['ref']), m.attrib.get('role', '')) for m in el.findall('member')],
-            tags_of(el),
-        )
-        for el in osm.findall('relation')
-    }
+    nodes, ways, rels = parse_osm_gz(OSM_SOURCE, project)
 
     # 1. Track centerline (17-turn counter-clockwise Las Vegas Strip Circuit)
     gj = json.loads(CENTERLINE_SOURCE.read_text(encoding='utf-8'))
@@ -597,7 +513,7 @@ def main():
     az, el = noaa_solar(LAT0, LON0, 2461366.4375)
 
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / 'projection.json').write_text(json.dumps(PROJECTION, indent=2) + '\n', encoding='utf-8')
+    write_compact_json(OUT / 'projection.json', PROJECTION, indent=2)
     payload = {
         'bounds': [XMIN, NMIN, XMAX, NMAX],
         'track': track,
@@ -616,7 +532,7 @@ def main():
         'monorail': monorail,
         'solar': {'az': az, 'el': el, 'utc': '2026-11-21T22:30:00Z'},
     }
-    (OUT / 'map-data.json').write_text(json.dumps(payload, separators=(',', ':')) + '\n', encoding='utf-8')
+    write_compact_json(OUT / 'map-data.json', payload)
 
     print(
         f'Generated vegas data: track={len(track)} pts ({track_len:.1f} m), '

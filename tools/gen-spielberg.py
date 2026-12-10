@@ -9,16 +9,36 @@ Sources:
 import gzip
 import json
 import math
-import xml.etree.ElementTree as ET
 from pathlib import Path
+
+from lib.dem_grader import (
+    build_far_dem_payload,
+    closest_seg,
+    ground_tri,
+    index_segs,
+    make_dem_bicubic,
+    query_bins_closest,
+    track_tangents_normals,
+)
+from lib.osm_parser import parse_osm_gz, stitch_rings
+from lib.proj import (
+    LocalProjection,
+    poly_area,
+    resample_polyline,
+    round_pt,
+    simplify_ring,
+    smooth_arr,
+    smoothstep,
+    write_compact_json,
+)
 
 ROOT = Path(__file__).resolve().parent
 RAW = ROOT / 'osm-raw-spielberg'
 OUT = ROOT.parent / 'src' / 'circuits' / 'spielberg'
 
 LAT0, LON0, R = 47.2225, 14.7625, 6371000
-KY = math.pi / 180 * R
-KX = KY * math.cos(math.radians(LAT0))
+PROJ = LocalProjection(LAT0, LON0, R)
+proj = PROJ.project
 DATUM = 679.0
 
 # Terrain grid (10 m resolution, 321 x 271 = 86,991 vertices)
@@ -53,159 +73,12 @@ TUNNEL_WAY_IDS = {118320673, 118196515, 380480377, 380480405}
 EXCLUDED_RACEWAY_IDS = set(TRACK_WAY_IDS) | {PIT_WAY_ID, 823820476, 1077423714}
 
 
-def proj(lon, lat):
-    return [(lon - LON0) * KX, (lat - LAT0) * KY]
-
-
-def round_pt(p):
-    return [round(p[0], 2), round(p[1], 2)]
-
-
-def poly_area(pts):
-    if len(pts) < 3:
-        return 0.0
-    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])) * 0.5)
-
-
-def resample_polyline(pts, step=4.0, closed=True):
-    cum = [0.0]
-    m = len(pts) if closed else len(pts) - 1
-    for i in range(m):
-        cum.append(cum[-1] + math.dist(pts[i], pts[(i + 1) % len(pts)]))
-    total = cum[-1]
-    count = max(1, round(total / step))
-    ds = total / count
-    out = []
-    j = 0
-    for k in range(count if closed else count + 1):
-        s = min(total, k * ds)
-        while j + 1 < len(cum) - 1 and cum[j + 1] < s:
-            j += 1
-        seg = cum[j + 1] - cum[j]
-        t = (s - cum[j]) / seg if seg > 0 else 0.0
-        a, b = pts[j], pts[(j + 1) % len(pts)]
-        out.append([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
-    return out, ds, total
-
-
-def smooth_arr(arr, r, closed=True):
-    n = len(arr)
-    out = [0.0] * n
-    for i in range(n):
-        s, c = 0.0, 0
-        for k in range(-r, r + 1):
-            idx = i + k
-            if closed:
-                idx %= n
-            elif idx < 0 or idx >= n:
-                continue
-            s += arr[idx]
-            c += 1
-        out[i] = s / c
-    return out
-
-
-def smoothstep(e0, e1, x):
-    t = max(0.0, min(1.0, (x - e0) / (e1 - e0)))
-    return t * t * (3.0 - 2.0 * t)
-
-
-def cubic(p0, p1, p2, p3, t):
-    return p1 + 0.5 * t * (p2 - p0 + t * (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3 + t * (3.0 * (p1 - p2) + p3 - p0)))
-
-
-def stitch_rings(way_refs_list):
-    """Stitch closed or open OSM member ways into closed node-id rings."""
-    rings = []
-    open_chains = []
-    for refs in way_refs_list:
-        if len(refs) < 2:
-            continue
-        if refs[0] == refs[-1]:
-            if len(refs) >= 4:
-                rings.append(refs[:-1])
-        else:
-            open_chains.append(list(refs))
-
-    while open_chains:
-        cur = open_chains.pop(0)
-        changed = True
-        while cur[0] != cur[-1] and changed:
-            changed = False
-            for i, seg in enumerate(open_chains):
-                if seg[0] == cur[-1]:
-                    cur.extend(seg[1:])
-                    open_chains.pop(i)
-                    changed = True
-                    break
-                if seg[-1] == cur[-1]:
-                    cur.extend(reversed(seg[:-1]))
-                    open_chains.pop(i)
-                    changed = True
-                    break
-                if seg[-1] == cur[0]:
-                    cur = seg[:-1] + cur
-                    open_chains.pop(i)
-                    changed = True
-                    break
-                if seg[0] == cur[0]:
-                    cur = list(reversed(seg[1:])) + cur
-                    open_chains.pop(i)
-                    changed = True
-                    break
-        if cur[0] == cur[-1] and len(cur) >= 4:
-            rings.append(cur[:-1])
-    return rings
-
-
-def simplify_ring(pts, min_dist=6.0):
-    if len(pts) <= 12:
-        return pts
-    kept = [pts[0]]
-    for p in pts[1:]:
-        if math.dist(p, kept[-1]) >= min_dist:
-            kept.append(p)
-    if len(kept) >= 3 and math.dist(kept[0], kept[-1]) < min_dist * 0.5:
-        kept.pop()
-    return kept if len(kept) >= 3 else pts
-
-
 def main():
     with gzip.open(RAW / 'eudem25m.json.gz', 'rt', encoding='utf-8') as f:
         dem = json.loads(f.read())
 
-    def dem_bicubic(x, n):
-        fx = max(0.0, min(dem['w'] - 1.0001, (x - dem['xmin']) / dem['step']))
-        fn = max(0.0, min(dem['h'] - 1.0001, (n - dem['nmin']) / dem['step']))
-        i, j = int(math.floor(fx)), int(math.floor(fn))
-        tx, tn = fx - i, fn - j
-        w, h, elev = dem['w'], dem['h'], dem['elev']
-
-        def get(ii, jj):
-            return elev[max(0, min(h - 1, jj)) * w + max(0, min(w - 1, ii))]
-
-        cols = [cubic(get(i - 1, j + dj), get(i, j + dj), get(i + 1, j + dj), get(i + 2, j + dj), tx)
-                for dj in (-1, 0, 1, 2)]
-        return cubic(cols[0], cols[1], cols[2], cols[3], tn) - DATUM
-
-    with gzip.open(RAW / 'venue.osm.gz', 'rb') as f:
-        osm = ET.parse(f).getroot()
-
-    nodes = {int(e.attrib['id']): proj(float(e.attrib['lon']), float(e.attrib['lat'])) for e in osm.findall('node')}
-    ways = {
-        int(e.attrib['id']): (
-            [int(nd.attrib['ref']) for nd in e.findall('nd')],
-            {tg.attrib['k']: tg.attrib['v'] for tg in e.findall('tag')},
-        )
-        for e in osm.findall('way')
-    }
-    rels = {
-        int(e.attrib['id']): (
-            [(m.attrib['type'], int(m.attrib['ref']), m.attrib.get('role', '')) for m in e.findall('member')],
-            {tg.attrib['k']: tg.attrib['v'] for tg in e.findall('tag')},
-        )
-        for e in osm.findall('relation')
-    }
+    dem_bicubic = make_dem_bicubic(dem, dem['elev'], DATUM)
+    nodes, ways, rels = parse_osm_gz(RAW / 'venue.osm.gz', proj)
 
     # Verify required IDs exist
     missing_ways = [wid for wid in (TRACK_WAY_IDS + [PIT_WAY_ID, PIT_BOX_ID, HELIPAD_ID] + sorted(STAND_IDS)) if wid not in ways]
@@ -227,22 +100,7 @@ def main():
     w_sum = sum(weights)
     weights = [w / w_sum for w in weights]
     track_y = [sum(ys_raw[(i + k) % n_pts] * weights[k + rad] for k in range(-rad, rad + 1)) for i in range(n_pts)]
-    len_3d = sum(
-        math.hypot(track_xy[(i + 1) % n_pts][0] - track_xy[i][0],
-                   math.hypot(track_xy[(i + 1) % n_pts][1] - track_xy[i][1],
-                              track_y[(i + 1) % n_pts] - track_y[i]))
-        for i in range(n_pts)
-    )
-
-    track_tan, track_nor = [], []
-    for i in range(n_pts):
-        a, b = track_xy[(i - 1) % n_pts], track_xy[(i + 1) % n_pts]
-        tx, tn = b[0] - a[0], b[1] - a[1]
-        tl = math.hypot(tx, tn) or 1.0
-        tx /= tl
-        tn /= tl
-        track_tan.append((tx, tn))
-        track_nor.append((-tn, tx))
+    len_3d, track_tan, track_nor = track_tangents_normals(track_xy, track_y)
 
     raw_curv = []
     for i in range(n_pts):
@@ -252,23 +110,6 @@ def main():
     curv = smooth_arr(raw_curv, 6, True)
     gw_l = [v * 0.50 for v in smooth_arr([max(0.0, min(28.0, (abs(k) - 0.0045) * 3200.0)) * (1 if k < 0 else 0) for k in curv], 22, True)]
     gw_r = [v * 0.50 for v in smooth_arr([max(0.0, min(28.0, (abs(k) - 0.0045) * 3200.0)) * (1 if k >= 0 else 0) for k in curv], 22, True)]
-
-    def closest_seg(pt, poly, ys, closed=True):
-        bd = 1e9
-        bi = 0
-        bt = 0.0
-        m = len(poly) if closed else len(poly) - 1
-        for i in range(m):
-            a, b = poly[i], poly[(i + 1) % len(poly)]
-            dx, dn = b[0] - a[0], b[1] - a[1]
-            l2 = dx * dx + dn * dn or 1.0
-            t = max(0.0, min(1.0, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dn) / l2))
-            d = math.hypot(pt[0] - a[0] - dx * t, pt[1] - a[1] - dn * t)
-            if d < bd:
-                bd = d
-                bi = i
-                bt = t
-        return bd, bi, bt, ys[bi] * (1.0 - bt) + ys[(bi + 1) % len(poly)] * bt
 
     # 2. Pit lane (way 289111668)
     pit_raw = [nodes[r] for r in ways[PIT_WAY_ID][0]]
@@ -312,22 +153,10 @@ def main():
     grid = [0.0] * (W * H)
     CELL = 40.0
 
-    def index_segs(poly, ys, closed=True, pad=65.0):
-        bins = {}
-        m = len(poly) if closed else len(poly) - 1
-        for i in range(m):
-            a, b = poly[i], poly[(i + 1) % len(poly)]
-            ya, yb = ys[i], ys[(i + 1) % len(poly)]
-            x0, x1 = min(a[0], b[0]) - pad, max(a[0], b[0]) + pad
-            n0, n1 = min(a[1], b[1]) - pad, max(a[1], b[1]) + pad
-            for jj in range(int(math.floor(n0 / CELL)), int(math.floor(n1 / CELL)) + 1):
-                for ii in range(int(math.floor(x0 / CELL)), int(math.floor(x1 / CELL)) + 1):
-                    bins.setdefault((ii, jj), []).append((i, a, b, ya, yb))
-        return bins
-
-    t_bins = index_segs(track_xy, track_y, True, 65.0)
-    p_bins = index_segs(pit_xy, pit_y, False, 45.0)
-    dc_bins = index_segs(dc_xy, dc_y, True, 30.0)
+    t_bins = index_segs(track_xy, track_y, True, 65.0, CELL)
+    p_bins = index_segs(pit_xy, pit_y, False, 45.0, CELL)
+    dc_bins = index_segs(dc_xy, dc_y, True, 30.0, CELL)
+    query_simple = lambda x, n, bins: query_bins_closest(x, n, bins, CELL)
 
     def query_track(x, n):
         cand = t_bins.get((int(math.floor(x / CELL)), int(math.floor(n / CELL))))
@@ -359,22 +188,6 @@ def main():
                 ysum += w * y
                 fsum += w * fr
         return best_d, ysum / wsum, fsum / wsum
-
-    def query_simple(x, n, bins):
-        cand = bins.get((int(math.floor(x / CELL)), int(math.floor(n / CELL))))
-        if not cand:
-            return None
-        bd = 1e9
-        by = 0.0
-        for _, a, b, ya, yb in cand:
-            dx, dn = b[0] - a[0], b[1] - a[1]
-            l2 = dx * dx + dn * dn or 1.0
-            t = max(0.0, min(1.0, ((x - a[0]) * dx + (n - a[1]) * dn) / l2))
-            d = math.hypot(x - a[0] - dx * t, n - a[1] - dn * t)
-            if d < bd:
-                bd = d
-                by = ya * (1.0 - t) + yb * t
-        return bd, by
 
     for j in range(H):
         n = NMIN + j * STEP
@@ -414,13 +227,8 @@ def main():
             assert math.isfinite(y), f'Non-finite terrain height at ({x}, {n})'
             grid[j * W + i] = y
 
-    def ground_tri(x, n):
-        fx = max(0.0, min(W - 1.0001, (x - XMIN) / STEP))
-        fn = max(0.0, min(H - 1.0001, (n - NMIN) / STEP))
-        i, j = int(math.floor(fx)), int(math.floor(fn))
-        u, v = fx - i, fn - j
-        h00, h10, h01, h11 = grid[j * W + i], grid[j * W + i + 1], grid[(j + 1) * W + i], grid[(j + 1) * W + i + 1]
-        return (h00 + (h10 - h00) * u + (h01 - h00) * v) if (u + v <= 1.0) else (h11 + (h01 - h11) * (1.0 - u) + (h10 - h11) * (1.0 - v))
+    def sample_ground(x, n):
+        return ground_tri(grid, x, n, XMIN, NMIN, STEP, W, H)
 
     # Post-pass: trim only cell corners where terrain triangle could poke above asphalt/kerbs
     for _ in range(2):
@@ -431,7 +239,7 @@ def main():
             for off in (-9.0, -6.5, -3.25, 0.0, 3.25, 6.5, 9.0):
                 sx, sn = px + nx * off, pn + nn * off
                 max_g = yc + 0.09
-                gt = ground_tri(sx, sn)
+                gt = sample_ground(sx, sn)
                 if gt > max_g:
                     fx = max(0.0, min(W - 1.0001, (sx - XMIN) / STEP))
                     fn = max(0.0, min(H - 1.0001, (sn - NMIN) / STEP))
@@ -450,11 +258,11 @@ def main():
         yc = track_y[k]
         nx, nn = track_nor[k]
         for off in (-6.5, -3.25, 0.0, 3.25, 6.5):
-            c = (yc + 0.16) - ground_tri(p[0] + nx * off, p[1] + nn * off)
+            c = (yc + 0.16) - sample_ground(p[0] + nx * off, p[1] + nn * off)
             min_a = min(min_a, c)
             max_a = max(max_a, c)
         for off in (-8.7, 8.7):
-            c = (yc + 0.18) - ground_tri(p[0] + nx * off, p[1] + nn * off)
+            c = (yc + 0.18) - sample_ground(p[0] + nx * off, p[1] + nn * off)
             min_k = min(min_k, c)
 
     # 5. Extract OSM map layers
@@ -613,18 +421,9 @@ def main():
                 areas.append({'id': rid, 'kind': kind, 'p': [round_pt(pt) for pt in simp]})
 
     OUT.mkdir(parents=True, exist_ok=True)
-    write_json = lambda name, data: (OUT / name).write_text(
-        json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8'
-    )
+    write_json = lambda name, data: write_compact_json(OUT / name, data)
 
-    write_json('projection.json', {
-        'LAT0': LAT0,
-        'lon0': LON0,
-        'R': R,
-        'M': [-500, 25],
-        'r': [1, 0],
-        'd': [0, 1],
-    })
+    write_json('projection.json', PROJ.to_dict())
 
     write_json('terrain-data.json', {
         'xmin': XMIN,
@@ -639,19 +438,9 @@ def main():
 
     far_path = RAW / 'eudem25m_far.json.gz'
     if far_path.exists():
-        with gzip.open(far_path, 'rt', encoding='utf-8') as f:
-            far_dem = json.loads(f.read())
-        write_json('far-terrain-data.json', {
-            'xmin': far_dem['xmin'],
-            'nmin': far_dem['nmin'],
-            'step': far_dem['step'],
-            'w': far_dem['w'],
-            'h': far_dem['h'],
-            'datum': DATUM,
-            'scale': 10,
-            'elev': [int(round((v - DATUM) * 10)) for v in far_dem['elev']],
-        })
-        print(f'Far terrain: {far_dem["w"]}x{far_dem["h"]} @ {far_dem["step"]}m')
+        far_payload = build_far_dem_payload(far_path, DATUM, null_as_zero=False)
+        write_json('far-terrain-data.json', far_payload)
+        print(f'Far terrain: {far_payload["w"]}x{far_payload["h"]} @ {far_payload["step"]}m')
 
     write_json('map-data.json', {
         'venue': [-1250, -900, 1250, -900, 1250, 1150, -1250, 1150],

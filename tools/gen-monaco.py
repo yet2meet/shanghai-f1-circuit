@@ -9,16 +9,37 @@ Sources:
 import gzip
 import json
 import math
-import xml.etree.ElementTree as ET
 from pathlib import Path
+
+from lib.dem_grader import (
+    build_far_dem_payload,
+    closest_seg,
+    ground_tri,
+    index_segs,
+    make_dem_bicubic,
+    query_bins_closest,
+    track_tangents_normals,
+)
+from lib.osm_parser import parse_osm_gz, stitch_rings
+from lib.proj import (
+    LocalProjection,
+    contains_poly,
+    poly_area,
+    resample_polyline,
+    round_pt,
+    simplify_ring,
+    smooth_arr,
+    smoothstep,
+    write_compact_json,
+)
 
 ROOT = Path(__file__).resolve().parent
 RAW = ROOT / 'osm-raw-monaco'
 OUT = ROOT.parent / 'src' / 'circuits' / 'monaco'
 
 LAT0, LON0, R = 43.7365, 7.4255, 6371000
-KY = math.pi / 180 * R
-KX = KY * math.cos(math.radians(LAT0))
+PROJECTION = LocalProjection(LAT0, LON0, R)
+proj = PROJECTION.project
 DATUM = 0.0  # Sea level (Mediterranean = 0 m)
 
 # Inner terrain grid (10 m resolution, 289 x 293) covering [-1440..1440] x [-1400..1520]
@@ -50,134 +71,6 @@ LANDMARK_WAY_IDS = {
     94452775,    # Grimaldi Forum
 }
 LANDMARK_REL_IDS = {393226, 2093796, 8280869, 8269572}
-
-
-def proj(lon, lat):
-    return [(lon - LON0) * KX, (lat - LAT0) * KY]
-
-
-def round_pt(p):
-    return [round(p[0], 2), round(p[1], 2)]
-
-
-def poly_area(pts):
-    if len(pts) < 3:
-        return 0.0
-    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])) * 0.5)
-
-
-def contains_poly(poly, x, n):
-    inside = False
-    j = len(poly) - 1
-    for i in range(len(poly)):
-        ax, an = poly[i]
-        bx, bn = poly[j]
-        if (an > n) != (bn > n) and x < (bx - ax) * (n - an) / (bn - an) + ax:
-            inside = not inside
-        j = i
-    return inside
-
-
-def smoothstep(e0, e1, x):
-    t = max(0.0, min(1.0, (x - e0) / (e1 - e0 or 1.0)))
-    return t * t * (3.0 - 2.0 * t)
-
-
-def cubic(p0, p1, p2, p3, t):
-    return p1 + 0.5 * t * (p2 - p0 + t * (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3 + t * (3.0 * (p1 - p2) + p3 - p0)))
-
-
-def resample_polyline(pts, step=4.0, closed=True):
-    cum = [0.0]
-    m = len(pts) if closed else len(pts) - 1
-    for i in range(m):
-        cum.append(cum[-1] + math.dist(pts[i], pts[(i + 1) % len(pts)]))
-    total = cum[-1]
-    count = max(1, round(total / step))
-    ds = total / count
-    out = []
-    j = 0
-    for k in range(count if closed else count + 1):
-        s = min(total, k * ds)
-        while j + 1 < len(cum) - 1 and cum[j + 1] < s:
-            j += 1
-        seg = cum[j + 1] - cum[j]
-        t = (s - cum[j]) / seg if seg > 0 else 0.0
-        a, b = pts[j], pts[(j + 1) % len(pts)]
-        out.append([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
-    return out, ds, total
-
-
-def smooth_arr(arr, r, closed=True):
-    n = len(arr)
-    out = [0.0] * n
-    for i in range(n):
-        s, c = 0.0, 0
-        for k in range(-r, r + 1):
-            idx = i + k
-            if closed:
-                idx %= n
-            elif idx < 0 or idx >= n:
-                continue
-            s += arr[idx]
-            c += 1
-        out[i] = s / c
-    return out
-
-
-def stitch_rings(way_refs_list):
-    rings = []
-    open_chains = []
-    for refs in way_refs_list:
-        if len(refs) < 2:
-            continue
-        if refs[0] == refs[-1]:
-            if len(refs) >= 4:
-                rings.append(refs[:-1])
-        else:
-            open_chains.append(list(refs))
-
-    while open_chains:
-        cur = open_chains.pop(0)
-        changed = True
-        while cur[0] != cur[-1] and changed:
-            changed = False
-            for i, seg in enumerate(open_chains):
-                if seg[0] == cur[-1]:
-                    cur.extend(seg[1:])
-                    open_chains.pop(i)
-                    changed = True
-                    break
-                if seg[-1] == cur[-1]:
-                    cur.extend(reversed(seg[:-1]))
-                    open_chains.pop(i)
-                    changed = True
-                    break
-                if seg[-1] == cur[0]:
-                    cur = seg[:-1] + cur
-                    open_chains.pop(i)
-                    changed = True
-                    break
-                if seg[0] == cur[0]:
-                    cur = list(reversed(seg[1:])) + cur
-                    open_chains.pop(i)
-                    changed = True
-                    break
-        if cur[0] == cur[-1] and len(cur) >= 4:
-            rings.append(cur[:-1])
-    return rings
-
-
-def simplify_ring(pts, min_dist=4.5):
-    if len(pts) <= 12:
-        return pts
-    kept = [pts[0]]
-    for p in pts[1:]:
-        if math.dist(p, kept[-1]) >= min_dist:
-            kept.append(p)
-    if len(kept) >= 3 and math.dist(kept[0], kept[-1]) < min_dist * 0.5:
-        kept.pop()
-    return kept if len(kept) >= 3 else pts
 
 
 def fill_dem_nulls(dem):
@@ -280,39 +173,8 @@ def main():
     with gzip.open(RAW / 'eudem25m.json.gz', 'rt', encoding='utf-8') as f:
         dem = json.loads(f.read())
     dem_vals, dem_nulls = fill_dem_nulls(dem)
-
-    def dem_bicubic(x, n):
-        fx = max(0.0, min(dem['w'] - 1.0001, (x - dem['xmin']) / dem['step']))
-        fn = max(0.0, min(dem['h'] - 1.0001, (n - dem['nmin']) / dem['step']))
-        i, j = int(math.floor(fx)), int(math.floor(fn))
-        tx, tn = fx - i, fn - j
-        w, h = dem['w'], dem['h']
-
-        def get(ii, jj):
-            return dem_vals[max(0, min(h - 1, jj)) * w + max(0, min(w - 1, ii))]
-
-        cols = [cubic(get(i - 1, j + dj), get(i, j + dj), get(i + 1, j + dj), get(i + 2, j + dj), tx)
-                for dj in (-1, 0, 1, 2)]
-        return cubic(cols[0], cols[1], cols[2], cols[3], tn) - DATUM
-
-    with gzip.open(RAW / 'venue.osm.gz', 'rb') as f:
-        osm = ET.parse(f).getroot()
-
-    nodes = {int(e.attrib['id']): proj(float(e.attrib['lon']), float(e.attrib['lat'])) for e in osm.findall('node')}
-    ways = {
-        int(e.attrib['id']): (
-            [int(nd.attrib['ref']) for nd in e.findall('nd')],
-            {tg.attrib['k']: tg.attrib['v'] for tg in e.findall('tag')},
-        )
-        for e in osm.findall('way')
-    }
-    rels = {
-        int(e.attrib['id']): (
-            [(m.attrib['type'], int(m.attrib['ref']), m.attrib.get('role', '')) for m in e.findall('member')],
-            {tg.attrib['k']: tg.attrib['v'] for tg in e.findall('tag')},
-        )
-        for e in osm.findall('relation')
-    }
+    dem_bicubic = make_dem_bicubic(dem, dem_vals, DATUM)
+    nodes, ways, rels = parse_osm_gz(RAW / 'venue.osm.gz', proj)
 
     sea_poly, harbors, coast_chains = build_sea_polygon(nodes, ways, rels)
 
@@ -394,22 +256,7 @@ def main():
             track_y_raw[idx] = y0 + (y1 - y0) * s
     track_y = smooth_arr(track_y_raw, 4, True)
 
-    len_3d = sum(
-        math.hypot(track_xy[(i + 1) % n_pts][0] - track_xy[i][0],
-                   math.hypot(track_xy[(i + 1) % n_pts][1] - track_xy[i][1],
-                              track_y[(i + 1) % n_pts] - track_y[i]))
-        for i in range(n_pts)
-    )
-
-    track_tan, track_nor = [], []
-    for i in range(n_pts):
-        a, b = track_xy[(i - 1) % n_pts], track_xy[(i + 1) % n_pts]
-        tx, tn = b[0] - a[0], b[1] - a[1]
-        tl = math.hypot(tx, tn) or 1.0
-        tx /= tl
-        tn /= tl
-        track_tan.append((tx, tn))
-        track_nor.append((-tn, tx))
+    len_3d, track_tan, track_nor = track_tangents_normals(track_xy, track_y)
 
     # 2. Pit lane (Voie des stands 850261588 + Sortie des stands 1388331347)
     pit_entry_pts = [nodes[r] for r in ways[PIT_WAY_ID][0]]
@@ -418,23 +265,6 @@ def main():
     # Build smooth pit centerline: pit_entry_pts + intermediate track pts up to (-328, 6.5) + pit_exit_pts[1:]
     pit_raw = list(pit_entry_pts) + [[-334.9, -14.1], [-329.3, 2.6]] + list(pit_exit_pts)
     pit_xy, pds, pit_tot = resample_polyline(pit_raw, 3.5, False)
-
-    def closest_seg(pt, poly, ys, closed=True):
-        bd = 1e9
-        bi = 0
-        bt = 0.0
-        m = len(poly) if closed else len(poly) - 1
-        for i in range(m):
-            a, b = poly[i], poly[(i + 1) % len(poly)]
-            dx, dn = b[0] - a[0], b[1] - a[1]
-            l2 = dx * dx + dn * dn or 1.0
-            t = max(0.0, min(1.0, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dn) / l2))
-            d = math.hypot(pt[0] - a[0] - dx * t, pt[1] - a[1] - dn * t)
-            if d < bd:
-                bd = d
-                bi = i
-                bt = t
-        return bd, bi, bt, ys[bi] * (1.0 - bt) + ys[(bi + 1) % len(poly)] * bt
 
     pit_y = []
     for k, (x, n) in enumerate(pit_xy):
@@ -479,39 +309,17 @@ def main():
     CELL = 40.0
 
     # Index non-tunnel track segments & tunnel core separately
-    t_bins = {}
-    tun_bins = {}
     tun_core_s = tun_start + 7
     tun_core_e = tun_end - 7
-    for i in range(n_pts):
-        a, b = track_xy[i], track_xy[(i + 1) % n_pts]
-        ya, yb = track_y[i], track_y[(i + 1) % n_pts]
-        in_tunnel = tun_core_s <= i <= tun_core_e
-        pad = 40.0 if in_tunnel else 76.0
-        x0, x1 = min(a[0], b[0]) - pad, max(a[0], b[0]) + pad
-        n0, n1 = min(a[1], b[1]) - pad, max(a[1], b[1]) + pad
-        target_bins = tun_bins if in_tunnel else t_bins
-        for jj in range(int(math.floor(n0 / CELL)), int(math.floor(n1 / CELL)) + 1):
-            for ii in range(int(math.floor(x0 / CELL)), int(math.floor(x1 / CELL)) + 1):
-                target_bins.setdefault((ii, jj), []).append((i, a, b, ya, yb))
-
-    def query_bins(x, n, bins):
-        cand = bins.get((int(math.floor(x / CELL)), int(math.floor(n / CELL))))
-        if not cand:
-            return None
-        bd = 1e9
-        by = 0.0
-        bi = 0
-        for i, a, b, ya, yb in cand:
-            dx, dn = b[0] - a[0], b[1] - a[1]
-            l2 = dx * dx + dn * dn or 1.0
-            t = max(0.0, min(1.0, ((x - a[0]) * dx + (n - a[1]) * dn) / l2))
-            d = math.hypot(x - a[0] - dx * t, n - a[1] - dn * t)
-            if d < bd:
-                bd = d
-                by = ya * (1.0 - t) + yb * t
-                bi = i
-        return bd, by, bi
+    t_bins = index_segs(
+        track_xy, track_y, closed=True, pad=76.0, cell=CELL,
+        pred=lambda i: not (tun_core_s <= i <= tun_core_e),
+    )
+    tun_bins = index_segs(
+        track_xy, track_y, closed=True, pad=40.0, cell=CELL,
+        pred=lambda i: tun_core_s <= i <= tun_core_e,
+    )
+    query_bins = lambda x, n, bins: query_bins_closest(x, n, bins, CELL)
 
     # Pre-index harbor/quay bounding box for fast coastal deck flattening (+2.2 m)
     # Quai Albert 1er / Piscine / Antoine 1er waterfront zone:
@@ -587,14 +395,6 @@ def main():
             assert math.isfinite(y)
             grid[idx_cell] = y
 
-    def ground_tri(x, n):
-        fx = max(0.0, min(W - 1.0001, (x - XMIN) / STEP))
-        fn = max(0.0, min(H - 1.0001, (n - NMIN) / STEP))
-        i, j = int(math.floor(fx)), int(math.floor(fn))
-        u, v = fx - i, fn - j
-        h00, h10, h01, h11 = grid[j * W + i], grid[j * W + i + 1], grid[(j + 1) * W + i], grid[(j + 1) * W + i + 1]
-        return (h00 + (h10 - h00) * u + (h01 - h00) * v) if (u + v <= 1.0) else (h11 + (h01 - h11) * (1.0 - u) + (h10 - h11) * (1.0 - v))
-
     # Bounded slope-relaxation pass before final track clamp (eliminates artificial DEM knife-edge cliffs near track)
     for _ in range(8):
         for j in range(1, H - 1):
@@ -624,7 +424,7 @@ def main():
             for off in (-9.0, -6.8, -4.5, -2.2, 0.0, 2.2, 4.5, 6.8, 9.0):
                 sx, sn = px + nx * off, pn + nn * off
                 max_g = yc + 0.02
-                gt = ground_tri(sx, sn)
+                gt = ground_tri(grid, sx, sn, XMIN, NMIN, STEP, W, H)
                 if gt > max_g:
                     fx = max(0.0, min(W - 1.0001, (sx - XMIN) / STEP))
                     fn = max(0.0, min(H - 1.0001, (sn - NMIN) / STEP))
@@ -642,12 +442,12 @@ def main():
         p = track_xy[k]
         yc = track_y[k]
         if (tun_start + 13) <= k <= (tun_end - 13):
-            clr = ground_tri(p[0], p[1]) - yc
+            clr = ground_tri(grid, p[0], p[1], XMIN, NMIN, STEP, W, H) - yc
             min_tun_clr = min(min_tun_clr, clr)
         elif k < tun_start - 1 or k > tun_end + 1:
             nx, nn = track_nor[k]
             for off in (-6.5, -3.25, 0.0, 3.25, 6.5):
-                c = (yc + 0.16) - ground_tri(p[0] + nx * off, p[1] + nn * off)
+                c = (yc + 0.16) - ground_tri(grid, p[0] + nx * off, p[1] + nn * off, XMIN, NMIN, STEP, W, H)
                 min_open_clr = min(min_open_clr, c)
 
     # 5. Extract OSM Landmarks, Piers, Buildings, Roads, Areas
@@ -809,18 +609,9 @@ def main():
                 })
 
     OUT.mkdir(parents=True, exist_ok=True)
-    write_json = lambda name, data: (OUT / name).write_text(
-        json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8'
-    )
+    write_json = lambda name, data: write_compact_json(OUT / name, data)
 
-    write_json('projection.json', {
-        'LAT0': LAT0,
-        'lon0': LON0,
-        'R': R,
-        'M': [-500, 25],
-        'r': [1, 0],
-        'd': [0, 1],
-    })
+    write_json('projection.json', PROJECTION.to_dict())
 
     write_json('terrain-data.json', {
         'xmin': XMIN,
@@ -835,20 +626,9 @@ def main():
 
     far_path = RAW / 'eudem25m_far.json.gz'
     if far_path.exists():
-        with gzip.open(far_path, 'rt', encoding='utf-8') as f:
-            far_dem = json.loads(f.read())
-        far_elev = [0 if v is None else int(round((float(v) - DATUM) * 10)) for v in far_dem['elev']]
-        write_json('far-terrain-data.json', {
-            'xmin': far_dem['xmin'],
-            'nmin': far_dem['nmin'],
-            'step': far_dem['step'],
-            'w': far_dem['w'],
-            'h': far_dem['h'],
-            'datum': DATUM,
-            'scale': 10,
-            'elev': far_elev,
-        })
-        print(f'Far terrain: {far_dem["w"]}x{far_dem["h"]} @ {far_dem["step"]}m')
+        far_payload = build_far_dem_payload(far_path, DATUM, null_as_zero=True)
+        write_json('far-terrain-data.json', far_payload)
+        print(f'Far terrain: {far_payload["w"]}x{far_payload["h"]} @ {far_payload["step"]}m')
 
     write_json('map-data.json', {
         'venue': [-1250, -1100, 1250, -1100, 1250, 1250, -1250, 1250],

@@ -6,11 +6,21 @@ Outputs:
   src/circuits/melbourne/projection.json
   src/circuits/melbourne/map-data.json
 """
-import gzip
 import json
 import math
-import xml.etree.ElementTree as ET
 from pathlib import Path
+
+from lib.osm_parser import build_rings, parse_building_height, parse_osm_gz
+from lib.proj import (
+    LocalProjection,
+    dist_to_polyline,
+    in_box,
+    line_intersection,
+    pip,
+    segments_intersect,
+    signed_area,
+    write_compact_json,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / 'tools' / 'osm-raw-melbourne'
@@ -20,12 +30,13 @@ OUT = ROOT / 'src' / 'circuits' / 'melbourne'
 
 # Projection aligned with src/satellite.js (-500 + (de - M[0]), 25 + (dn - M[1])).
 LAT0, LON0, R = -37.8497, 144.968, 6371000
-PROJECTION = dict(LAT0=LAT0, R=R, lon0=LON0, M=[-500, 25], r=[1, 0], d=[0, 1])
-KY = math.pi / 180 * R
-KX = KY * math.cos(math.radians(LAT0))
+PROJ = LocalProjection(LAT0, LON0, R)
+PROJECTION = PROJ.to_dict()
+project = PROJ.project_rounded
 
 # Venue scene bounding box [xmin, nmin, xmax, nmax] covering Albert Park & perimeter streets.
 XMIN, NMIN, XMAX, NMAX = -820.0, -880.0, 1180.0, 1585.0
+BOUNDS = (XMIN, NMIN, XMAX, NMAX)
 CIRCUIT_REL_ID = 280443
 LAKE_REL_ID = 346429
 PARK_WAY_ID = 15865305
@@ -77,129 +88,20 @@ BUILDING_OVERRIDES = {
 }
 
 
-def project(lon, lat):
-    return [round((lon - LON0) * KX, 2), round((lat - LAT0) * KY, 2)]
-
-
-def tags_of(el):
-    return {t.attrib['k']: t.attrib['v'] for t in el.findall('tag')}
-
-
 def in_bounds(x, n, margin=0.0):
-    return (XMIN - margin) <= x <= (XMAX + margin) and (NMIN - margin) <= n <= (NMAX + margin)
-
-
-def signed_area(poly):
-    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(poly, poly[1:] + poly[:1])) / 2.0
-
-
-def pip(pt, poly):
-    x, n = pt
-    inside = False
-    j = len(poly) - 1
-    for i in range(len(poly)):
-        xi, ni = poly[i]
-        xj, nj = poly[j]
-        if ((ni > n) != (nj > n)) and (x < (xj - xi) * (n - ni) / (nj - ni) + xi):
-            inside = not inside
-        j = i
-    return inside
-
-
-def seg_dist(pt, a, b):
-    dx, dn = b[0] - a[0], b[1] - a[1]
-    l2 = dx * dx + dn * dn
-    if l2 == 0:
-        return math.hypot(pt[0] - a[0], pt[1] - a[1])
-    t = max(0.0, min(1.0, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dn) / l2))
-    return math.hypot(pt[0] - a[0] - dx * t, pt[1] - a[1] - dn * t)
-
-
-def dist_to_polyline(pt, poly, closed=False):
-    pairs = zip(poly, poly[1:] + poly[:1]) if closed else zip(poly, poly[1:])
-    return min(seg_dist(pt, a, b) for a, b in pairs)
-
-
-def cross2(a, b, c):
-    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-
-
-def segments_intersect(a, b, c, d):
-    return cross2(a, b, c) * cross2(a, b, d) < 0 and cross2(c, d, a) * cross2(c, d, b) < 0
-
-
-def line_intersection(a, b, c, d):
-    x1, y1 = a; x2, y2 = b; x3, y3 = c; x4, y4 = d
-    denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
-    if abs(denom) < 1e-9:
-        return None
-    px = ((x1 * y2 - y1 * x2) * (x3 - x4) - (x1 - x2) * (x3 * y4 - y3 * x4)) / denom
-    py = ((x1 * y2 - y1 * x2) * (y3 - y4) - (y1 - y2) * (x3 * y4 - y3 * x4)) / denom
-    return [round(px, 2), round(py, 2)]
-
-
-def build_rings(way_seqs):
-    segs = [s[:] for s in way_seqs if len(s) >= 2]
-    rings = []
-    while segs:
-        ring = segs.pop(0)
-        guard = 0
-        while ring[0] != ring[-1] and guard < 500:
-            guard += 1
-            end = ring[-1]
-            idx = next((i for i, s in enumerate(segs) if s[0] == end or s[-1] == end), None)
-            if idx is None:
-                break
-            s = segs.pop(idx)
-            if s[-1] == end:
-                s = s[::-1]
-            ring.extend(s[1:])
-        if len(ring) >= 4 and ring[0] == ring[-1]:
-            rings.append(ring[:-1])
-    return rings
+    return in_box(x, n, BOUNDS, margin)
 
 
 def parse_height(t, area_m2):
-    raw_h = t.get('height', '').split(' ')[0].replace('m', '').strip()
-    if raw_h.replace('.', '', 1).isdigit():
-        return round(float(raw_h), 2)
-    raw_lv = t.get('building:levels', '').split(';')[0].strip()
-    if raw_lv.replace('.', '', 1).isdigit():
-        return round(float(raw_lv) * 3.4 + 0.8, 2)
-    btype = t.get('building', '') or t.get('building:part', '')
-    if btype in DEFAULT_HEIGHTS:
-        return DEFAULT_HEIGHTS[btype]
-    if area_m2 < 100:
-        return 4.2
-    if area_m2 < 500:
-        return 6.8
-    return 9.5
+    return parse_building_height(
+        t, area_m2, DEFAULT_HEIGHTS,
+        lv_mul=3.4, lv_add=0.8,
+        area_tiers=((100, 4.2), (500, 6.8), (float('inf'), 9.5)),
+    )
 
 
 def main():
-    with gzip.open(OSM_SOURCE, 'rb') as f:
-        osm = ET.parse(f).getroot()
-
-    nodes = {}
-    node_tags = {}
-    for el in osm.findall('node'):
-        nid = int(el.attrib['id'])
-        nodes[nid] = project(float(el.attrib['lon']), float(el.attrib['lat']))
-        t = tags_of(el)
-        if t:
-            node_tags[nid] = t
-
-    ways = {
-        int(el.attrib['id']): ([int(nd.attrib['ref']) for nd in el.findall('nd')], tags_of(el))
-        for el in osm.findall('way')
-    }
-    rels = {
-        int(el.attrib['id']): (
-            [(m.attrib['type'], int(m.attrib['ref']), m.attrib.get('role', '')) for m in el.findall('member')],
-            tags_of(el),
-        )
-        for el in osm.findall('relation')
-    }
+    nodes, node_tags, ways, rels = parse_osm_gz(OSM_SOURCE, project, with_node_tags=True)
 
     # 1. Track centerline (2022+ 14-turn clockwise Albert Park Grand Prix Circuit)
     gj = json.loads(CENTERLINE_SOURCE.read_text(encoding='utf-8'))
@@ -633,10 +535,7 @@ def main():
                         tree_rows.append({'id': wid, 'p': sub})
 
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / 'projection.json').write_text(
-        json.dumps(PROJECTION, ensure_ascii=False, separators=(',', ':')) + '\n',
-        encoding='utf-8',
-    )
+    write_compact_json(OUT / 'projection.json', PROJECTION)
     map_data = {
         'bounds': [XMIN, NMIN, XMAX, NMAX],
         'track': track,
@@ -655,10 +554,7 @@ def main():
         'treeRows': tree_rows,
         'woods': woods,
     }
-    (OUT / 'map-data.json').write_text(
-        json.dumps(map_data, ensure_ascii=False, separators=(',', ':')) + '\n',
-        encoding='utf-8',
-    )
+    write_compact_json(OUT / 'map-data.json', map_data)
 
     print(f'Track: {len(track)} pts, length={track_len:.2f} m (FIA 5278 m, diff={track_len - 5278.0:+.2f} m)')
     print(f'Pit: {len(pit)} pts, length={pit_len:.2f} m; garage={garage}')
