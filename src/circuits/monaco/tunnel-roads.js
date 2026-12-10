@@ -13,6 +13,7 @@ import { groundAt } from './terrain.js';
 function triangulateMultiPolyXZ(multiList, y = 0, uvScale = 0.04) {
   const pos = [];
   const uvs = [];
+  const nrm = [];
   const idx = [];
   for (const multi of multiList) {
     const outerRaw = multi[0];
@@ -32,6 +33,7 @@ function triangulateMultiPolyXZ(multiList, y = 0, uvScale = 0.04) {
     for (const pt of ptsAll) {
       pos.push(pt.x, y, -pt.y);
       uvs.push(pt.x * uvScale, pt.y * uvScale);
+      nrm.push(0, 1, 0);
     }
     // Note: in (x, z=-n), CCW in (x, n) gives clockwise in (x, z), so reverse winding for +Y normal
     for (const [a, b, c] of tris) {
@@ -39,16 +41,17 @@ function triangulateMultiPolyXZ(multiList, y = 0, uvScale = 0.04) {
       const pb = ptsAll[b];
       const pc = ptsAll[c];
       const cross = (pb.x - pa.x) * (pc.y - pa.y) - (pb.y - pa.y) * (pc.x - pa.x);
-      if (cross >= 0) idx.push(base + a, base + b, base + c);
+      if (Math.abs(cross) < 1e-6) continue;
+      if (cross > 0) idx.push(base + a, base + b, base + c);
       else idx.push(base + a, base + c, base + b);
     }
   }
   if (!idx.length) return null;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   g.setIndex(idx);
-  g.computeVertexNormals();
   return g;
 }
 
@@ -132,7 +135,11 @@ ${shader.fragmentShader.replace(
       vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
       float det = dot(sx, r1);
       vec2 dh = vec2(dFdx(hWave), dFdy(hWave));
-      normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2));
+      vec3 nPert = abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2);
+      float nMax = max(max(abs(nPert.x), abs(nPert.y)), abs(nPert.z));
+      if (abs(det) > 1e-12 && nMax > 1e-12) {
+        normal = normalize(nPert / nMax);
+      }
     }
   }`,
 ).replace(

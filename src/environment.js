@@ -44,16 +44,17 @@ void main(){
   vec3 sDir = normalize(sunDir);
   vec3 mDir = normalize(moonDir);
   float h = clamp(d.y * 1.15 + 0.04, 0.0, 1.0);
-  vec3 col = mix(bottom, top, pow(h, 0.55));
+  vec3 col = mix(bottom, top, pow(max(h, 1e-5), 0.55));
   float s = max(dot(d, sDir), 0.0);
 
   // 黄昏日落方向地平线暖红带
   vec3 sunsetTint = vec3(1.0, 0.48, 0.24);
-  col = mix(col, sunsetTint, duskAmt * (0.28 + 0.52 * pow(s, 3.0)) * exp(-max(d.y, 0.0) * 6.5));
+  col = mix(col, sunsetTint, duskAmt * (0.28 + 0.52 * s * s * s) * exp(-max(d.y, 0.0) * 6.5));
   col = mix(col, bottom * 1.06, exp(-abs(d.y) * 18.0) * 0.55);
 
   // 太阳圆盘、日晕与余晖
-  col += sunColor * (pow(s, 1800.0) * 6.0 + pow(s, 60.0) * 0.35 + pow(s, 6.0) * (0.08 + duskAmt * 0.14)) * sunAmt;
+  float sSafe = max(s, 1e-5);
+  col += sunColor * (pow(sSafe, 1800.0) * 6.0 + pow(sSafe, 60.0) * 0.35 + pow(sSafe, 6.0) * (0.08 + duskAmt * 0.14)) * sunAmt;
 
   // 带相位与月海明暗的月亮
   float mDot = dot(d, mDir);
@@ -75,7 +76,7 @@ void main(){
       phaseLit = smoothstep(-0.08, 0.16, dot(normalize(vec3(mx, my, mz)), lDir));
       maria = 0.84 + 0.16 * fbm(vec2(mx * 3.2 + 1.4, my * 3.2 + 2.7));
     }
-    vec3 moonHalo = vec3(0.76, 0.85, 1.0) * pow(max(mDot, 0.0), 140.0) * 0.24;
+    vec3 moonHalo = vec3(0.76, 0.85, 1.0) * pow(max(mDot, 1e-5), 140.0) * 0.24;
     vec3 moonDisc = vec3(0.95, 0.96, 1.0) * moonMask * phaseLit * maria * 1.4;
     col += (moonHalo + moonDisc) * moonAmt;
   }
@@ -85,7 +86,7 @@ void main(){
     vec2 cuv = d.xz / (d.y + 0.16) * 0.95 + vec2(uTime * 0.0055, uTime * 0.0022);
     float cl = smoothstep(0.45, 0.78, fbm(cuv));
     float fade = smoothstep(0.015, 0.22, d.y);
-    vec3 cc = mix(cloudColor, cloudLit, clamp(pow(s, 3.0) * 0.75 + 0.25, 0.0, 1.0));
+    vec3 cc = mix(cloudColor, cloudLit, clamp(s * s * s * 0.75 + 0.25, 0.0, 1.0));
     col = mix(col, cc, cl * fade * cloudAmt);
   }
 

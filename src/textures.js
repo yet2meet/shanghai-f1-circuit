@@ -165,7 +165,9 @@ float gdPuddle = 0.0;
       vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
       float det = dot(sx, r1);
       vec2 dh = vec2(dFdx(gdH), dFdy(gdH)) * fade;
-      normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2));
+      vec3 nPert = abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2);
+      float nMax = max(max(abs(nPert.x), abs(nPert.y)), abs(nPert.z));
+      if (abs(det) > 1e-12 && nMax > 1e-12) normal = normalize(nPert / nMax);
     }
     if (gdPuddle > 0.08 && uRain > 0.05 && vDist < 75.0) {
       vec2 ruv = vGWP * 0.55;
@@ -181,7 +183,9 @@ float gdPuddle = 0.0;
       vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
       float det = dot(sx, r1);
       vec2 dr = vec2(dFdx(ring), dFdy(ring)) * rFade;
-      normal = normalize(abs(det) * normal - sign(det) * (dr.x * r1 + dr.y * r2));
+      vec3 nPert = abs(det) * normal - sign(det) * (dr.x * r1 + dr.y * r2);
+      float nMax = max(max(abs(nPert.x), abs(nPert.y)), abs(nPert.z));
+      if (abs(det) > 1e-12 && nMax > 1e-12) normal = normalize(nPert / nMax);
     }
   }`);
   };
