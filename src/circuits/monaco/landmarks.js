@@ -883,34 +883,38 @@ function buildCasinoDistrict(scene, track, map, getGround) {
   const hedgeMat = floodlit(std('#2c5534', { roughness: 0.90 }, 0.16), 0.18);
   const floralMat = floodlit(std('#e9c2be', { roughness: 0.75 }, 0.32), 0.30);
   const mirrorChrome = lampMat('#e4ecf2', '#ffe9c4', 0.55, { roughness: 0.07, metalness: 0.92 });
-  // 广场环形铺装纹样 & 喷泉外围矮树篱花坛圈
+  // 广场环形铺装纹样 & 喷泉外围矮树篱花坛圈（各层垂直分离，杜绝共面 Z-fighting）
   fBatch.add(inlayMat, new THREE.RingGeometry(5.1, 8.2, 36).rotateX(-Math.PI / 2).translate(fStats.cx, fY + 0.02, -fStats.cn));
-  fBatch.add(darkPaveMat, new THREE.RingGeometry(8.2, 8.65, 36).rotateX(-Math.PI / 2).translate(fStats.cx, fY + 0.025, -fStats.cn));
-  fBatch.add(creamStone, new THREE.CylinderGeometry(5.45, 5.65, 0.34, 32).translate(fStats.cx, fY + 0.17, -fStats.cn));
-  fBatch.add(hedgeMat, new THREE.TorusGeometry(5.2, 0.30, 8, 32).rotateX(Math.PI / 2).translate(fStats.cx, fY + 0.36, -fStats.cn));
+  fBatch.add(darkPaveMat, new THREE.RingGeometry(8.2, 8.65, 36).rotateX(-Math.PI / 2).translate(fStats.cx, fY + 0.035, -fStats.cn));
+  fBatch.add(creamStone, new THREE.CylinderGeometry(5.45, 5.65, 0.30, 32).translate(fStats.cx, fY + 0.15, -fStats.cn));
+  fBatch.add(hedgeMat, new THREE.TorusGeometry(5.2, 0.28, 8, 32).rotateX(Math.PI / 2).translate(fStats.cx, fY + 0.40, -fStats.cn));
   for (let b = 0; b < 16; b++) {
     const ba = (b / 16) * TAU;
-    fBatch.add(floralMat, new THREE.DodecahedronGeometry(0.28, 0).scale(1.1, 0.55, 1.1).translate(
+    fBatch.add(floralMat, new THREE.DodecahedronGeometry(0.24, 0).scale(1.0, 0.55, 1.0).translate(
       fStats.cx + Math.cos(ba) * 5.2,
-      fY + 0.52,
+      fY + 0.68,
       -fStats.cn + Math.sin(ba) * 5.2,
     ));
   }
-  // 喷泉池壁与水池水面
-  fBatch.add(ashlarMat, new THREE.CylinderGeometry(fR + 0.35, fR + 0.50, 0.52, 32).translate(fStats.cx, fY + 0.26, -fStats.cn));
+  // 喷泉池底、外围池壁与独立高程水面圆盘（池底 0.34，水面 0.50，石缘 0.56，完全分离无共面闪烁）
+  fBatch.add(ashlarMat, new THREE.CylinderGeometry(fR + 0.25, fR + 0.40, 0.34, 32).translate(fStats.cx, fY + 0.17, -fStats.cn));
+  fBatch.add(ashlarMat, new THREE.CylinderGeometry(fR + 0.32, fR + 0.45, 0.56, 32, 1, true).translate(fStats.cx, fY + 0.28, -fStats.cn));
   fBatch.add(creamStone, new THREE.TorusGeometry(fR, 0.28, 10, 32).rotateX(Math.PI / 2).translate(fStats.cx, fY + 0.56, -fStats.cn));
   const poolWaterMat = lampMat('#267f9c', '#ffd996', 1.15, { roughness: 0.06, metalness: 0.52 });
-  fBatch.add(poolWaterMat, new THREE.CylinderGeometry(fR - 0.18, fR - 0.18, 0.16, 32).translate(fStats.cx, fY + 0.44, -fStats.cn));
-  fBatch.add(goldTrim, new THREE.TorusGeometry(2.35, 0.08, 8, 28).rotateX(Math.PI / 2).translate(fStats.cx, fY + 0.53, -fStats.cn));
-  // 天空之镜雕像底座与倾角镜面圆盘
-  fBatch.add(creamStone, new THREE.CylinderGeometry(0.75, 1.10, 0.95, 18).translate(fStats.cx, fY + 0.85, -fStats.cn));
-  fBatch.add(mirrorChrome, new THREE.CylinderGeometry(1.75, 1.45, 0.22, 24).rotateX(0.32).rotateY(0.6).translate(fStats.cx, fY + 1.50, -fStats.cn));
+  fBatch.add(poolWaterMat, new THREE.CircleGeometry(fR - 0.10, 36).rotateX(-Math.PI / 2).translate(fStats.cx, fY + 0.50, -fStats.cn));
+  fBatch.add(goldTrim, new THREE.TorusGeometry(2.35, 0.06, 8, 28).rotateX(Math.PI / 2).translate(fStats.cx, fY + 0.53, -fStats.cn));
+  // 天空之镜雕像底座与倾角镜面圆盘（静态雕塑居中，无穿模抽动水柱）
+  fBatch.add(creamStone, new THREE.CylinderGeometry(0.75, 1.10, 0.85, 18).translate(fStats.cx, fY + 0.78, -fStats.cn));
+  fBatch.add(mirrorChrome, new THREE.CylinderGeometry(1.75, 1.45, 0.22, 24).rotateX(0.32).rotateY(0.6).translate(fStats.cx, fY + 1.48, -fStats.cn));
   fBatch.flush();
 
-  const jetMat = lampMat('#d6f2ff', '#ffe2ad', 1.45, { transparent: true, opacity: 0.62, depthWrite: false });
-  const fountainJet = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.62, 0.9, 14, 1, true).translate(0, 0.45, 0), jetMat);
-  fountainJet.position.set(fStats.cx, fY + 1.45, -fStats.cn);
-  g.add(fountainJet);
+  const rippleMat = lampMat('#d6f2ff', '#ffe2ad', 1.25, { transparent: true, opacity: 0.48, depthWrite: false });
+  const fountainRipple = new THREE.Mesh(
+    new THREE.RingGeometry(1.35, 1.85, 28).rotateX(-Math.PI / 2),
+    rippleMat,
+  );
+  fountainRipple.position.set(fStats.cx, fY + 0.52, -fStats.cn);
+  g.add(fountainRipple);
 
   // ── C. Casino de Monte-Carlo 大赌场主楼 + 对齐前立面的古典凯旋门廊与双绿铜穹顶钟塔 ──
   const casPlazaY = plazaY;
@@ -961,8 +965,8 @@ function buildCasinoDistrict(scene, track, map, getGround) {
   const canopyGlass = lampMat('#7299b0', '#ffdfb0', 0.78, { transparent: true, opacity: 0.64, roughness: 0.14, metalness: 0.25 });
   const lampGlobeMat = lampMat('#fff6e2', '#ffe2a6', 2.0, { roughness: 0.15 });
 
-  // 入口前场铺装通道（从喷泉圆环直线连接大阶梯）与红毯迎宾道
-  pBatch.add(inlayMat, new THREE.PlaneGeometry(16.0, 25.0).rotateX(-Math.PI / 2).translate(0, 0.025, 20.5));
+  // 入口前场铺装通道（止于喷泉外圈之前，避免与喷泉圆环重合）与红毯迎宾道
+  pBatch.add(inlayMat, new THREE.PlaneGeometry(15.6, 20.0).rotateX(-Math.PI / 2).translate(0, 0.02, 18.5));
   pBatch.box(carpetMat, 0, 0.04, 10.6, 4.2, 0.05, 5.2);
 
   // 宏伟 4 级石灰岩迎宾大阶梯 + 两侧石雕栏板与门灯墩柱
@@ -1207,8 +1211,8 @@ function buildCasinoDistrict(scene, track, map, getGround) {
     casinoCenter: [casStats.cx, casStats.cn, casPlazaY + 20],
     update(dt) {
       fTime += dt;
-      const h = 3.2 + 0.6 * Math.sin(fTime * 2.4);
-      fountainJet.scale.set(1, h, 1);
+      const s = 1 + 0.025 * Math.sin(fTime * 1.4);
+      fountainRipple.scale.set(s, 1, s);
     },
   };
 }
