@@ -1,32 +1,29 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TIER, tint } from '../../palette.js';
 import { groundDetail } from '../../textures.js';
-import { V, std } from '../../util.js';
+import { std } from '../../util.js';
+import { safeMerge } from '../../geo-kit.js';
 import { buildGrandstands } from '../../grandstand-kit.js';
-import { curvedStandPlan } from '../../grandstand-curve.js';
+import {
+  applyArcCurve,
+  applyStandLayoutMeta,
+  buildGateIndex,
+  buildHospitalityStand,
+  polygonFrame,
+  STAND_TIER_COLORS,
+} from '../../stand-catalog-kit.js';
 import catalog from './stands-catalog.json';
 import layout from './stand-layout.json';
 
-export const GATES = Object.fromEntries(
-  catalog.event.gates.map(g => [g.id, { name: g.name, nameZh: g.nameZh, stands: g.stands }])
-);
+export const GATES = buildGateIndex(catalog.event.gates);
 
 const COLORS = {
-  red: TIER.premier,
-  orange: tint(TIER.gold, -0.05),
-  green: TIER.teal,
-  yellow: TIER.gold,
-  blue: TIER.blue,
+  ...STAND_TIER_COLORS,
   vip: TIER.vip,
   grass: TIER.grass,
 };
 
 const CATALOG_BY_CODE = new Map(catalog.stands.map(s => [s.code, s]));
-
-function shiftLightness(hex, delta) {
-  return `#${new THREE.Color(hex).offsetHSL(0, 0, delta).getHexString()}`;
-}
 
 function zoneSpec(zone, color, isGA = false) {
   const hasPrice = zone.price != null;
@@ -105,17 +102,7 @@ function makeSeatSpec(item) {
     spec.zones = { g: zoneSpec(cat.zones[0], color) };
   }
 
-  if (item.arc) {
-    const n = item.arc.length;
-    spec.curveOutline = [
-      Array.from({ length: n }, (_, i) => i),
-      Array.from({ length: n }, (_, i) => 2 * n - 1 - i),
-    ];
-    spec.regularSweep = true;
-    spec.depth = item.depth;
-    spec.curvePlan = curvedStandPlan(spec);
-  }
-  return spec;
+  return applyArcCurve(spec, item, { buildCurvePlan: true });
 }
 
 /** Return the 17 reserved grandstand specs (type: 'seats') for buildGrandstands. */
@@ -125,33 +112,9 @@ export function standPlans(track, map) {
   return layout.filter(item => item.type === 'seats').map(makeSeatSpec);
 }
 
-function polygonFrame(polygon, viewAt, baseY = 0, height = 4) {
-  const world = polygon.map(([x, n]) => V(x, n));
-  const center = world.reduce((acc, p) => acc.add(p), new THREE.Vector3()).multiplyScalar(1 / world.length);
-  let axis = new THREE.Vector3(1, 0, 0), longest = 0;
-  world.forEach((p, i) => {
-    const d = world[(i + 1) % world.length].clone().sub(p);
-    if (d.lengthSq() > longest) { longest = d.lengthSq(); axis = d.normalize(); }
-  });
-  let outward = new THREE.Vector3(-axis.z, 0, axis.x);
-  const target = V(viewAt[0], viewAt[1]);
-  if (outward.dot(center.clone().sub(target)) < 0) { axis.negate(); outward.negate(); }
-  const uVals = world.map(p => p.clone().sub(center).dot(axis));
-  const vVals = world.map(p => p.clone().sub(center).dot(outward));
-  const L = Math.max(...uVals) - Math.min(...uVals);
-  const D = Math.max(...vVals) - Math.min(...vVals);
-  const vMin = Math.min(...vVals);
-  const front = center.clone().addScaledVector(outward, vMin).setY(baseY);
-  const f = outward.clone().negate();
-  return { world, center: center.setY(baseY + height * 0.5), front, f, axis, L, D, H: height };
-}
-
 function buildPaddockClub(scene, item) {
   const cat = CATALOG_BY_CODE.get(item.code);
   const color = TIER.vip;
-  const baseY = item.baseY ?? 5.5;
-  const height = item.height ?? 5.0;
-  const { center, front, f, axis, L, D, H } = polygonFrame(item.polygon, item.target, baseY, height);
   const spec = {
     id: `AU-${item.code}`,
     code: item.code,
@@ -181,27 +144,13 @@ function buildPaddockClub(scene, item) {
     },
   };
   if (item.overviewEye) spec.overviewEye = item.overviewEye;
-
-  const hit = new THREE.Mesh(
-    new THREE.BoxGeometry(L, H + 1.5, D),
-    new THREE.MeshBasicMaterial({ visible: false })
-  );
-  hit.position.copy(center);
-  hit.rotation.y = Math.atan2(-axis.z, axis.x);
-  hit.userData.standId = spec.id;
-  scene.add(hit);
-
-  return {
-    stand: {
-      spec,
-      center,
-      labelPos: center.clone().setY(baseY + H + 7),
-      radius: Math.max(L, D) / 2 + 12,
-      L, D, H, f,
-      parts: [{ front, f, L, D, H, noLimits: true }],
-    },
-    hitbox: hit,
-  };
+  return buildHospitalityStand(scene, {
+    spec,
+    polygon: item.polygon,
+    target: item.target,
+    baseY: item.baseY ?? 5.5,
+    height: item.height ?? 5.0,
+  });
 }
 
 function buildParkPassGA(scene, item) {
@@ -313,12 +262,12 @@ function buildParkPassGA(scene, item) {
     );
   }
   if (propParts.post.length) {
-    const postMesh = new THREE.Mesh(mergeGeometries(propParts.post), postMat);
+    const postMesh = new THREE.Mesh(safeMerge(propParts.post, { dispose: true }), postMat);
     postMesh.castShadow = postMesh.receiveShadow = true;
     moundGroup.add(postMesh);
   }
   if (propParts.timber.length) {
-    const timberMesh = new THREE.Mesh(mergeGeometries(propParts.timber), timberMat);
+    const timberMesh = new THREE.Mesh(safeMerge(propParts.timber, { dispose: true }), timberMat);
     timberMesh.castShadow = timberMesh.receiveShadow = true;
     moundGroup.add(timberMesh);
   }
@@ -377,22 +326,16 @@ export function buildMelbourneStands(scene, track, map) {
   for (const s of seatStands) {
     const src = specById.get(s.spec.id);
     if (!src) continue;
-    s.spec.covered = src.covered;
-    s.spec.bench = src.bench;
-    if (src.overviewEye) s.spec.overviewEye = src.overviewEye;
-    if (src.seatingEye) s.spec.seatingEye = src.seatingEye;
-    if (src.roofBottom != null) s.spec.roofBottom = src.roofBottom;
-    if (src.blockMaxDist && s.blocks) {
-      for (const b of s.blocks) {
-        if (src.blockMaxDist[b.zone] != null) b.maxDist = src.blockMaxDist[b.zone];
-      }
-    }
-    if (s.spec.zones?.std && s.spec.zones?.prem) {
-      s.spec.zones = { std: s.spec.zones.std, prem: s.spec.zones.prem };
-      if (s.sectionBlocks) {
-        s.sectionBlocks = ['std', 'prem'].map(k => s.blocks.find(b => b.zone === k)).filter(Boolean);
-      }
-    }
+    applyStandLayoutMeta(s, {
+      covered: src.covered,
+      bench: src.bench,
+      overviewEye: src.overviewEye,
+      seatingEye: src.seatingEye,
+      roofBottom: src.roofBottom,
+      copyRoofBottom: false,
+      blockMaxDist: src.blockMaxDist,
+      zoneOrder: (s.spec.zones?.std && s.spec.zones?.prem) ? ['std', 'prem'] : null,
+    });
   }
 
   const standByCode = new Map(seatStands.map(s => [s.spec.code, s]));

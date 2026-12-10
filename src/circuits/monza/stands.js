@@ -1,6 +1,4 @@
-import { TIER, tint } from '../../palette.js';
-import { V } from '../../util.js';
-import { curvedStandPlan } from '../../grandstand-curve.js';
+import { applyArcCurve, STAND_TIER_COLORS } from '../../stand-catalog-kit.js';
 import layout from './stand-layout.json';
 
 export const GATES = {
@@ -39,7 +37,7 @@ const catalog = [
   ['35', 'Vedano', '韦达诺分区看台', 'blue', '35A 35B 35C'],
   ['GF', 'Gradinate Interno Parabolica', '阿尔博雷托弯内侧阶梯看台', 'orange'],
 ];
-const colors = { blue: TIER.blue, green: TIER.teal, red: TIER.premier, yellow: TIER.gold, orange: tint(TIER.gold, -0.05) };
+const colors = STAND_TIER_COLORS;
 const locations = {
   '1': ['起终点直道 · 正对维修区', 'Main straight · opposite pits'],
   GT: ['主直道 · 2 / 3 / 27–30 区', 'Main straight · Sections 2, 3, 27–30'],
@@ -154,13 +152,6 @@ export function standPlans(map) {
         }));
       }
     }
-    if (item.arc) {
-      const n = item.arc.length;
-      spec.curveOutline = [Array.from({ length: n }, (_, i) => i), Array.from({ length: n }, (_, i) => 2 * n - 1 - i)];
-      spec.regularSweep = true;
-      spec.depth = item.depth;
-      spec.curvePlan = curvedStandPlan(spec);
-    }
-    return spec;
+    return applyArcCurve(spec, item, { buildCurvePlan: true });
   });
 }

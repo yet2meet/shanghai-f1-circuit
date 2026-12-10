@@ -1,7 +1,148 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { TIER, tint } from './palette.js';
 import { buildGrandstands } from './grandstand-kit.js';
-import { floodlit, std } from './util.js';
+import { curvedStandPlan } from './grandstand-curve.js';
+import { V, floodlit, std } from './util.js';
+
+/** Standard tier color mapping shared by catalog-based stand modules. */
+export const STAND_TIER_COLORS = {
+  red: TIER.premier,
+  orange: tint(TIER.gold, -0.05),
+  green: TIER.teal,
+  yellow: TIER.gold,
+  blue: TIER.blue,
+};
+
+/** Build `{ [gate.id]: { name, nameZh, stands } }` lookup from catalog gates array. */
+export function buildGateIndex(gates) {
+  return Object.fromEntries(gates.map((g) => [g.id, { name: g.name, nameZh: g.nameZh, stands: g.stands }]));
+}
+
+/** Populate curved sweep outline (and optional curvePlan) onto a stand spec when item.arc is present. */
+export function applyArcCurve(spec, item, { buildCurvePlan = false } = {}) {
+  const poly = spec.polygon || item.polygon;
+  if (!item.arc || !poly || poly.length < item.arc.length * 2) return spec;
+  const m = item.arc.length;
+  const n = poly.length;
+  spec.depth = item.depth;
+  spec.regularSweep = true;
+  spec.curveOutline = [
+    Array.from({ length: m }, (_, i) => i),
+    Array.from({ length: n - m }, (_, i) => n - 1 - i),
+  ];
+  if (buildCurvePlan) spec.curvePlan = curvedStandPlan(spec);
+  return spec;
+}
+
+/** Compute oriented bounding frame and track-facing normal for a 2D stand/hospitality footprint. */
+export function polygonFrame(polygon, viewAt, baseY = 0, height = 4) {
+  const world = polygon.map(([x, n]) => V(x, n));
+  const center = world.reduce((acc, p) => acc.add(p), new THREE.Vector3()).multiplyScalar(1 / world.length);
+  let axis = new THREE.Vector3(1, 0, 0);
+  let longest = 0;
+  world.forEach((p, i) => {
+    const d = world[(i + 1) % world.length].clone().sub(p);
+    if (d.lengthSq() > longest) {
+      longest = d.lengthSq();
+      axis = d.normalize();
+    }
+  });
+  let outward = new THREE.Vector3(-axis.z, 0, axis.x);
+  const target = V(viewAt[0], viewAt[1]);
+  if (outward.dot(center.clone().sub(target)) < 0) {
+    axis.negate();
+    outward.negate();
+  }
+  const uVals = world.map((p) => p.clone().sub(center).dot(axis));
+  const vVals = world.map((p) => p.clone().sub(center).dot(outward));
+  const L = Math.max(...uVals) - Math.min(...uVals);
+  const D = Math.max(...vVals) - Math.min(...vVals);
+  const vMin = Math.min(...vVals);
+  const front = center.clone().addScaledVector(outward, vMin).setY(baseY);
+  const f = outward.clone().negate();
+  return { world, center: center.setY(baseY + height * 0.5), front, f, axis, L, D, H: height };
+}
+
+/** Build a hospitality stand entry with optional visual pavilion hook and invisible raycast hitbox. */
+export function buildHospitalityStand(scene, {
+  spec,
+  polygon,
+  target,
+  baseY = 0,
+  height = 5,
+  beforeHitbox = null,
+}) {
+  const frame = polygonFrame(polygon, target, baseY, height);
+  beforeHitbox?.(frame, spec);
+  const { center, front, f, axis, L, D, H } = frame;
+  const hitbox = new THREE.Mesh(
+    new THREE.BoxGeometry(L, H + 1.5, D),
+    new THREE.MeshBasicMaterial({ visible: false }),
+  );
+  hitbox.position.copy(center);
+  hitbox.rotation.y = Math.atan2(-axis.z, axis.x);
+  hitbox.userData.standId = spec.id;
+  scene.add(hitbox);
+
+  return {
+    stand: {
+      spec,
+      center,
+      labelPos: center.clone().setY(baseY + H + 7),
+      radius: Math.max(L, D) / 2 + 12,
+      L,
+      D,
+      H,
+      f,
+      parts: [{ front, f, L, D, H, noLimits: true }],
+    },
+    hitbox,
+  };
+}
+
+/** Apply layout overrides (eyes, dist limits, roofBottom, canonical zone ordering) to a built stand. */
+export function applyStandLayoutMeta(stand, {
+  covered,
+  bench,
+  overviewEye,
+  seatingEye,
+  blockMaxDist,
+  roofBottom,
+  copyRoofBottom = true,
+  zoneOrder = null,
+} = {}) {
+  if (covered !== undefined) stand.spec.covered = covered;
+  if (bench !== undefined) stand.spec.bench = bench;
+  if (overviewEye) stand.spec.overviewEye = overviewEye;
+  if (seatingEye) stand.spec.seatingEye = seatingEye;
+  if (blockMaxDist && stand.blocks) {
+    stand.spec.blockMaxDist = blockMaxDist;
+    for (const b of stand.blocks) {
+      if (blockMaxDist[b.zone] != null) b.maxDist = blockMaxDist[b.zone];
+    }
+  }
+  if (roofBottom != null && stand.spec.roofBottom == null) {
+    stand.spec.roofBottom = roofBottom;
+  } else if (copyRoofBottom && stand.spec.roofBottom == null) {
+    const rb = (stand.blocks || []).map((b) => b.roofBottom).find((v) => v != null);
+    if (rb != null) stand.spec.roofBottom = rb;
+  }
+  if (zoneOrder?.length) {
+    const ordered = {};
+    for (const k of zoneOrder) {
+      if (stand.spec.zones?.[k]) ordered[k] = stand.spec.zones[k];
+    }
+    if (Object.keys(ordered).length) {
+      stand.spec.zones = ordered;
+      if (stand.sectionBlocks) {
+        stand.sectionBlocks = Object.keys(ordered)
+          .map((k) => stand.blocks.find((b) => b.zone === k))
+          .filter(Boolean);
+      }
+    }
+  }
+}
 
 /**
  * Shared builder/metadata helper for catalog + layout-driven circuits
@@ -109,16 +250,7 @@ export function createStandCatalogHelper({
       zones: isGrouped ? { g: firstZone, ...zones } : { g: firstZone },
     };
 
-    if (item.arc && item.polygon?.length >= item.arc.length * 2) {
-      const m = item.arc.length;
-      const n = item.polygon.length;
-      spec.depth = item.depth;
-      spec.regularSweep = true;
-      spec.curveOutline = [
-        Array.from({ length: m }, (_, i) => i),
-        Array.from({ length: n - m }, (_, i) => n - 1 - i),
-      ];
-    }
+    applyArcCurve(spec, item);
 
     if (item.subsectionBounds?.length) {
       spec.subsectionBounds = item.subsectionBounds;
@@ -374,36 +506,17 @@ export function createStandCatalogHelper({
         s.spec.accessEn = acc.accessEn;
         s.spec.priceBasis = cat.priceBasis;
         s.spec.schematic = schematic;
-        if (preserveZoneOrder && s.spec.grouped && cat.zones.length > 1) {
-          const orderedZones = {};
-          for (const z of cat.zones) {
-            const k = zoneKeyForCatalogZone(cat.code, z.code);
-            if (s.spec.zones[k]) orderedZones[k] = s.spec.zones[k];
-          }
-          if (Object.keys(orderedZones).length) {
-            s.spec.zones = orderedZones;
-            if (s.sectionBlocks) {
-              s.sectionBlocks = Object.keys(orderedZones)
-                .map((k) => s.blocks.find((b) => b.zone === k))
-                .filter(Boolean);
-            }
-          }
-        }
       }
-      if (lay) {
-        if (lay.overviewEye) s.spec.overviewEye = lay.overviewEye;
-        if (lay.seatingEye) s.spec.seatingEye = lay.seatingEye;
-        if (lay.blockMaxDist) {
-          s.spec.blockMaxDist = lay.blockMaxDist;
-          for (const b of s.blocks || []) {
-            if (lay.blockMaxDist[b.zone] != null) b.maxDist = lay.blockMaxDist[b.zone];
-          }
-        }
-        if (!roofBottomOnlyWhenCatRoof || cat?.roof === true) {
-          const rb = (s.blocks || []).map((b) => b.roofBottom).find((v) => v != null);
-          if (rb != null && s.spec.roofBottom == null) s.spec.roofBottom = rb;
-        }
-      }
+      const zoneOrder = (preserveZoneOrder && s.spec.grouped && cat?.zones.length > 1)
+        ? cat.zones.map((z) => zoneKeyForCatalogZone(cat.code, z.code))
+        : null;
+      applyStandLayoutMeta(s, {
+        overviewEye: lay?.overviewEye,
+        seatingEye: lay?.seatingEye,
+        blockMaxDist: lay?.blockMaxDist,
+        copyRoofBottom: Boolean(lay && (!roofBottomOnlyWhenCatRoof || cat?.roof === true)),
+        zoneOrder,
+      });
       if (s.spec.grouped || !s.carpet || !s.carpet.isMesh) {
         buildGroupedCarpet(scene, s);
       }

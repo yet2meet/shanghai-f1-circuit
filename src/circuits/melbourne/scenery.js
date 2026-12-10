@@ -1,12 +1,32 @@
 import * as THREE from 'three';
-import clipping from 'polygon-clipping';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { asGround } from '../../osm.js';
 import { groundDetail } from '../../textures.js';
 import { canvasTex, floodlit, makePath, nightEmissives, ribbon, rng, std, V } from '../../util.js';
 import { meshBatch, sign } from '../../mesh-kit.js';
 import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../circuit-kit.js';
-import { ensureCCW, offsetUV, signedArea, splitCapsSides, wallUV } from '../../geo-kit.js';
+import {
+  distPointToPolyEdge,
+  ensureCCW,
+  ensureCW,
+  offsetUV,
+  polyCentroid,
+  safeMerge,
+  signedArea,
+  splitCapsSides,
+  wallUV,
+} from '../../geo-kit.js';
+import {
+  addInstancedLayer,
+  createPointSpacingGrid,
+  createSightlineZones,
+  flatPolys,
+  inSightlineZone,
+  makeGridWindowMat,
+  ribbonOutline,
+  safeDiff,
+  safeUnion,
+  validRing,
+} from '../../scenery-kit.js';
 import { buildCrossings, crossingWays } from './crossing.js';
 import standLayout from './stand-layout.json';
 
@@ -39,120 +59,6 @@ export const LANDMARKS = [
     view: [-160, 70, 180],
   },
 ];
-
-function ensureCW(poly) {
-  return signedArea(poly) > 0 ? [...poly].reverse() : poly;
-}
-
-function polygon(p, holes = []) {
-  return [p, ...holes];
-}
-
-function multiPoly(p, holes = []) {
-  return [polygon(p, holes)];
-}
-
-function validRing(ring) {
-  if (!Array.isArray(ring) || ring.length < 3) return false;
-  return Math.abs(signedArea(ring)) > 0.5;
-}
-
-function safeUnion(polys) {
-  const clean = polys.filter(poly => poly.length && validRing(poly[0]));
-  if (!clean.length) return [];
-  if (clean.length === 1) return [clean[0]];
-  // Chunk unions for numerical robustness and speed on large polygon sets
-  let acc = [clean[0]];
-  const CHUNK = 32;
-  for (let i = 1; i < clean.length; i += CHUNK) {
-    const slice = clean.slice(i, i + CHUNK);
-    try {
-      acc = clipping.union(acc, ...slice);
-    } catch {
-      for (const p of slice) {
-        try {
-          acc = clipping.union(acc, p);
-        } catch {
-          // Skip degenerate self-intersecting OSM sliver
-        }
-      }
-    }
-  }
-  return acc;
-}
-
-function safeDiff(subject, clipPolys) {
-  if (!subject.length || !clipPolys.length) return subject;
-  try {
-    return clipping.difference(subject, ...clipPolys);
-  } catch {
-    let cur = subject;
-    for (const c of clipPolys) {
-      try {
-        cur = clipping.difference(cur, c);
-      } catch {
-        // Skip problematic clip sliver
-      }
-    }
-    return cur;
-  }
-}
-
-function shapes(polygons) {
-  const toVecs = ring => ring.map(([x, n]) => new THREE.Vector2(x, n));
-  const out = [];
-  for (const [outline, ...holes] of polygons) {
-    if (!validRing(outline)) continue;
-    const shape = new THREE.Shape(toVecs(ensureCCW(outline)));
-    shape.holes = holes.filter(validRing).map(h => new THREE.Path(toVecs(ensureCW(h))));
-    out.push(shape);
-  }
-  return out;
-}
-
-function flat(parent, polys, y, material, order, name) {
-  const s = shapes(polys);
-  if (!s.length) return null;
-  const geo = new THREE.ShapeGeometry(s, 2).rotateX(-Math.PI / 2).translate(0, y, 0);
-  const mesh = new THREE.Mesh(geo, material);
-  mesh.name = name;
-  parent.add(asGround(mesh, order));
-  return mesh;
-}
-
-function ribbonOutline(path, half, from = 0, to = path.N - 1) {
-  const side = signVal => path.pts.slice(from, to + 1).map((p, j) => {
-    const q = p.clone().addScaledVector(path.nor[from + j], half * signVal);
-    return [Math.round(q.x * 1000) / 1000, Math.round(-q.z * 1000) / 1000];
-  });
-  return [...side(1), ...side(-1).reverse()];
-}
-
-function centroid(p) {
-  let x = 0;
-  let n = 0;
-  for (const pt of p) {
-    x += pt[0];
-    n += pt[1];
-  }
-  return [x / p.length, n / p.length];
-}
-
-function distSeg2D(pt, a, b) {
-  const dx = b[0] - a[0];
-  const dn = b[1] - a[1];
-  const l2 = dx * dx + dn * dn || 1;
-  const t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dn) / l2));
-  return Math.hypot(pt[0] - a[0] - dx * t, pt[1] - a[1] - dn * t);
-}
-
-function distRingEdge(pt, ring) {
-  let bd = Infinity;
-  for (let i = 0; i < ring.length; i++) {
-    bd = Math.min(bd, distSeg2D(pt, ring[i], ring[(i + 1) % ring.length]));
-  }
-  return bd;
-}
 
 function buildLakeAndPiers(root, map) {
   const lakeGroup = new THREE.Group();
@@ -208,19 +114,20 @@ function buildLakeAndPiers(root, map) {
     // For CCW outer and CW holes, -nor points toward land
     bankGeos.push(ribbon(path, { offA: 0.25, offB: -2.35, y: 0.036, uv: 8 }));
   }
-  const bankMesh = new THREE.Mesh(mergeGeometries(bankGeos), bankMat);
+  const bankMesh = new THREE.Mesh(safeMerge(bankGeos, { dispose: true }), bankMat);
   bankMesh.name = 'albert-park-lake-shoreline';
   lakeGroup.add(asGround(bankMesh, -4.7));
 
   // Island grass turf inside each of the 3 lake holes (Gunn Island, Mud Island, SW islet)
   const islandMat = groundDetail(std('#739d56', { side: THREE.DoubleSide }, 0.14), 'grass', { size: 3.5, k: 0.36 });
-  const islandMesh = flat(
+  const islandMesh = flatPolys(
     lakeGroup,
     holes.map(h => [ensureCCW(h)]),
     0.044,
     islandMat,
     -4.2,
     'albert-park-lake-islands',
+    { normalizeWinding: true },
   );
 
   // Lakefront piers / jetties (7 mapped timber piers)
@@ -297,19 +204,19 @@ function buildAreas(root, map) {
     if (!a.p || !validRing(a.p)) continue;
     if (!byKind.has(a.k)) byKind.set(a.k, []);
     const holes = (a.holes ?? []).filter(validRing).map(ensureCW);
-    byKind.get(a.k).push(polygon(ensureCCW(a.p), holes));
+    byKind.get(a.k).push([ensureCCW(a.p), ...holes]);
   }
 
   const areaCounts = {};
   for (const [kind, color, y, order, detail, mergeUnion] of AREA_LAYERS) {
     const raw = byKind.get(kind);
     if (!raw?.length) continue;
-    const polys = mergeUnion ? safeUnion(raw) : raw;
+    const polys = mergeUnion ? safeUnion(raw, 32) : raw;
     let mat = std(color, { side: THREE.DoubleSide }, kind === 'water' ? 0.12 : 0.14);
     if (detail) {
       mat = groundDetail(mat, detail, detail === 'grass' ? { size: 3.6, k: 0.35 } : detail === 'gravel' ? { size: 2.5, k: 0.30 } : { size: 4, k: 0.28 });
     }
-    flat(areaGroup, polys, y, mat, order, `melbourne-area-${kind}`);
+    flatPolys(areaGroup, polys, y, mat, order, `melbourne-area-${kind}`, { normalizeWinding: true });
     areaCounts[kind] = raw.length;
   }
 
@@ -362,7 +269,7 @@ function buildAreas(root, map) {
     pitchGroup.quaternion.setFromRotationMatrix(
       new THREE.Matrix4().makeBasis(uDir, new THREE.Vector3(0, 1, 0), vDir),
     );
-    const pitchLines = new THREE.Mesh(mergeGeometries(lineGeos), chalk);
+    const pitchLines = new THREE.Mesh(safeMerge(lineGeos, { dispose: true }), chalk);
     pitchLines.name = 'lakeside-pitch-markings';
     pitchGroup.add(asGround(pitchLines, -5.3));
     areaGroup.add(pitchGroup);
@@ -375,7 +282,7 @@ function buildAreas(root, map) {
     const flagMat = std('#d82e2a', { side: THREE.DoubleSide }, 0.35);
     const gBatch = meshBatch(areaGroup);
     for (const green of greens) {
-      const [gx, gn] = centroid(green.p);
+      const [gx, gn] = polyCentroid(green.p);
       gBatch.add(poleMat, new THREE.CylinderGeometry(0.03, 0.03, 2.3, 6).translate(gx, 1.15, -gn));
       gBatch.add(flagMat, new THREE.BoxGeometry(0.55, 0.34, 0.03).translate(gx + 0.27, 2.10, -gn));
     }
@@ -383,46 +290,6 @@ function buildAreas(root, map) {
   }
 
   return { areaCounts, golfGreenPins: greens.length };
-}
-
-function makeFacadeMaterial(wallColor, glassColor, litColors, repeatW, repeatH, opts = {}) {
-  const day = canvasTex(128, 256, (c, w, h) => {
-    c.fillStyle = wallColor;
-    c.fillRect(0, 0, w, h);
-    for (let j = 0; j < 8; j++) {
-      for (let i = 0; i < 4; i++) {
-        c.fillStyle = glassColor;
-        c.fillRect(i * 32 + 4, j * 32 + 7, 24, 18);
-      }
-    }
-  });
-  const lit = canvasTex(128, 256, (c, w, h) => {
-    c.fillStyle = '#000';
-    c.fillRect(0, 0, w, h);
-    const r = rng(opts.seed || 771);
-    for (let j = 0; j < 8; j++) {
-      const rowOn = opts.rowProb === undefined || r() < opts.rowProb;
-      for (let i = 0; i < 4; i++) {
-        if (!rowOn || r() > (opts.litProb ?? 0.42)) continue;
-        c.fillStyle = litColors[Math.floor(r() * litColors.length)];
-        c.fillRect(i * 32 + 4, j * 32 + 7, 24, 18);
-      }
-    }
-  });
-  for (const t of [day, lit]) {
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(1 / repeatW, 1 / repeatH);
-  }
-  const m = floodlit(new THREE.MeshStandardMaterial({
-    map: day,
-    emissive: '#ffffff',
-    emissiveMap: lit,
-    emissiveIntensity: 0,
-    roughness: opts.roughness ?? 0.55,
-    metalness: opts.metalness ?? 0.25,
-  }), opts.glow ?? 0.14);
-  nightEmissives.push({ m, max: 1.05 });
-  return m;
 }
 
 function buildLakesideGrandstand(b, pitchCenter, MAT, root, isMainStand) {
@@ -620,14 +487,14 @@ function buildBuildings(scene, map, track, pitAt, raceAt) {
     msacWall: std('#dce2e8', { roughness: 0.55, metalness: 0.18 }, 0.22),
     clubWall: std('#e2d7c2', { roughness: 0.76 }, 0.20),
     boathouseWall: std('#f0ede4', { roughness: 0.72 }, 0.22),
-    carparkWall: makeFacadeMaterial('#8b9097', '#262b30', ['#ffd9a0', '#cfe0ff'], 6.4, 3.0, { seed: 589, litProb: 0.22, roughness: 0.8 }),
+    carparkWall: makeGridWindowMat('#8b9097', '#262b30', ['#ffd9a0', '#cfe0ff'], 6.4, 3.0, { seed: 589, litProb: 0.22, roughness: 0.8 }),
     resiWarm: std('#d5cab9', { roughness: 0.82 }, 0.16),
     resiStone: std('#c7bfb3', { roughness: 0.84 }, 0.16),
     commercial: std('#bfc4ca', { roughness: 0.72 }, 0.18),
-    skylineOffice: makeFacadeMaterial('#9aa6b3', '#3b5975', ['#e6efff', '#fff4dc', '#d6e4ff'], 7.2, 26.5, { seed: 101, rowProb: 0.55, litProb: 0.85 }),
-    skylineApt: makeFacadeMaterial('#cbd1d8', '#526b80', ['#ffd9a0', '#ffe6bd', '#fff1d6'], 7.2, 26.5, { seed: 202, litProb: 0.36 }),
-    skylineHotel: makeFacadeMaterial('#b8c0c8', '#415d72', ['#ffe2b0', '#fff0d0', '#ffd49a'], 7.2, 26.5, { seed: 303, litProb: 0.52 }),
-    skylineDark: makeFacadeMaterial('#7b8590', '#2b4359', ['#dfeaff', '#ffe6bd'], 7.2, 26.5, { seed: 404, litProb: 0.40 }),
+    skylineOffice: makeGridWindowMat('#9aa6b3', '#3b5975', ['#e6efff', '#fff4dc', '#d6e4ff'], 7.2, 26.5, { seed: 101, rowProb: 0.55, litProb: 0.85 }),
+    skylineApt: makeGridWindowMat('#cbd1d8', '#526b80', ['#ffd9a0', '#ffe6bd', '#fff1d6'], 7.2, 26.5, { seed: 202, litProb: 0.36 }),
+    skylineHotel: makeGridWindowMat('#b8c0c8', '#415d72', ['#ffe2b0', '#fff0d0', '#ffd49a'], 7.2, 26.5, { seed: 303, litProb: 0.52 }),
+    skylineDark: makeGridWindowMat('#7b8590', '#2b4359', ['#dfeaff', '#ffe6bd'], 7.2, 26.5, { seed: 404, litProb: 0.40 }),
   };
 
   const MSAC_IDS = new Set([154881920, 321791693, 321791694, 321791696, 321791822, 1021617864]);
@@ -657,7 +524,7 @@ function buildBuildings(scene, map, track, pitAt, raceAt) {
       continue;
     }
 
-    const [cx, cn] = centroid(b.p);
+    const [cx, cn] = polyCentroid(b.p);
     // Skip any building overlapping map.garage footprint
     if (contains(map.garage, cx, cn) || b.p.some(([x, n]) => contains(map.garage, x, n))) {
       skippedGarage++;
@@ -788,7 +655,7 @@ function buildBuildings(scene, map, track, pitAt, raceAt) {
   }
 
   for (const [mat, list] of bucket) {
-    const mesh = new THREE.Mesh(mergeGeometries(list), mat);
+    const mesh = new THREE.Mesh(safeMerge(list, { dispose: true }), mat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     root.add(mesh);
@@ -802,7 +669,7 @@ function buildBuildings(scene, map, track, pitAt, raceAt) {
   for (const item of landmarksToSign) {
     const b = renderedBuildings.find(x => x.id === item.id);
     if (!b) continue;
-    const [cx, cn] = centroid(b.p);
+    const [cx, cn] = polyCentroid(b.p);
     const board = sign(item.text, item.w, 1.15, item.bg);
     board.position.set(cx, (b.h ?? 10) + 1.1, -cn);
     root.add(board);
@@ -894,7 +761,7 @@ function buildRoadNetworkAndGates(scene, map, track, pitAt, raceAt, crossing) {
     const path = makePath(sampleLine(road.p, 4.0));
     const half = Math.max(0.9, (road.w || (isWalk ? 2.4 : 7.0)) / 2);
     surfaceLines.push(...path.pts, null);
-    level[bucketKey].push(polygon(ribbonOutline(path, half)));
+    level[bucketKey].push([ribbonOutline(path, half)]);
 
     // Tie road ends with junction disks
     for (const pt of [road.p[0], road.p[road.p.length - 1]]) {
@@ -904,7 +771,7 @@ function buildRoadNetworkAndGates(scene, map, track, pitAt, raceAt, crossing) {
         const a = (i * Math.PI) / 4;
         return [pt[0] + half * 0.94 * Math.cos(a), pt[1] + half * 0.94 * Math.sin(a)];
       });
-      level[bucketKey].push(polygon(disk));
+      level[bucketKey].push([disk]);
     }
 
     const clearPoint = (i, margin) => {
@@ -946,7 +813,7 @@ function buildRoadNetworkAndGates(scene, map, track, pitAt, raceAt, crossing) {
       const a = (i * Math.PI * 2) / 12;
       return [gate.p[0] + r * Math.cos(a), gate.p[1] + r * Math.sin(a)];
     });
-    level.walk.push(polygon(plaza));
+    level.walk.push([plaza]);
   }
 
   // Build exclusion corridors for track, pit lane, and lake water so flat paving never crosses track/pit/water
@@ -964,26 +831,26 @@ function buildRoadNetworkAndGates(scene, map, track, pitAt, raceAt, crossing) {
   const innerTrackRing = ensureCW(rightSide);
   trackPoly.push([outerTrackRing, innerTrackRing]);
 
-  const lakeMask = [polygon(ensureCCW(map.lake.outer), (map.lake.holes ?? []).map(ensureCW))];
+  const lakeMask = [[ensureCCW(map.lake.outer), ...(map.lake.holes ?? []).map(ensureCW)]];
 
   const exclusions = [...trackPoly, lakeMask];
-  const arterialUnion = safeDiff(safeUnion(level.arterial), exclusions);
-  const serviceRawUnion = safeDiff(safeUnion(level.service), exclusions);
+  const arterialUnion = safeDiff(safeUnion(level.arterial, 32), exclusions);
+  const serviceRawUnion = safeDiff(safeUnion(level.service, 32), exclusions);
   const serviceUnion = arterialUnion.length ? safeDiff(serviceRawUnion, arterialUnion) : serviceRawUnion;
-  const walkRawUnion = safeDiff(safeUnion(level.walk), exclusions);
+  const walkRawUnion = safeDiff(safeUnion(level.walk, 32), exclusions);
   const driveMask = [...arterialUnion, ...serviceUnion];
   const walkUnion = driveMask.length ? safeDiff(walkRawUnion, driveMask) : walkRawUnion;
 
-  flat(root, arterialUnion, SURFACE, arterialMat, -2.22, 'melbourne-arterial-pavement');
-  flat(root, serviceUnion, SURFACE, serviceMat, -2.20, 'melbourne-service-pavement');
-  flat(root, walkUnion, SURFACE, walkMat, -2.15, 'melbourne-walk-pavement');
+  flatPolys(root, arterialUnion, SURFACE, arterialMat, -2.22, 'melbourne-arterial-pavement', { normalizeWinding: true });
+  flatPolys(root, serviceUnion, SURFACE, serviceMat, -2.20, 'melbourne-service-pavement', { normalizeWinding: true });
+  flatPolys(root, walkUnion, SURFACE, walkMat, -2.15, 'melbourne-walk-pavement', { normalizeWinding: true });
   if (edgeGeos.length) {
-    const edgeMesh = new THREE.Mesh(mergeGeometries(edgeGeos), edgeMat);
+    const edgeMesh = new THREE.Mesh(safeMerge(edgeGeos, { dispose: true }), edgeMat);
     edgeMesh.name = 'melbourne-road-edges';
     root.add(asGround(edgeMesh, -2.08));
   }
   if (dashGeos.length) {
-    const dashMesh = new THREE.Mesh(mergeGeometries(dashGeos), dashMat);
+    const dashMesh = new THREE.Mesh(safeMerge(dashGeos, { dispose: true }), dashMat);
     dashMesh.name = 'melbourne-road-dashes';
     root.add(asGround(dashMesh, -2.05));
   }
@@ -1071,7 +938,7 @@ function buildTrees(scene, map, track, pitAt, raceAt, roadAt, usedBuildings, bri
     for (let i = 0; i < target * 3; i++) {
       const x = mix(x0, x1, rand());
       const n = mix(n0, n1, rand());
-      if (contains(hole, x, n) && distRingEdge([x, n], hole) >= 3.5) {
+      if (contains(hole, x, n) && distPointToPolyEdge(x, n, hole) >= 3.5) {
         candidates.push({ x, n, scale: 1.05, source: 'island' });
       }
     }
@@ -1113,56 +980,21 @@ function buildTrees(scene, map, track, pitAt, raceAt, roadAt, usedBuildings, bri
   const bridgeAt = indexPath(bridgeLines, false, 10);
 
   const [bx0, bn0, bx1, bn1] = map.bounds ?? [-820, -880, 1180, 1450];
-  const standExclusionZones = standLayout
-    .filter(item => (item.type === 'seats' || item.type === 'grass') && item.polygon?.length >= 3 && item.target)
-    .map((item) => {
-      const [cx, cn] = centroid(item.polygon);
-      const dx = item.target[0] - cx;
-      const dn = item.target[1] - cn;
-      const dLen = Math.hypot(dx, dn) || 1;
-      const fwd = [dx / dLen, dn / dLen];
-      const side = [-fwd[1], fwd[0]];
-      const sVals = item.polygon.map(([px, pn]) => (px - cx) * side[0] + (pn - cn) * side[1]);
-      const fVals = item.polygon.map(([px, pn]) => (px - cx) * fwd[0] + (pn - cn) * fwd[1]);
-      const fMax = Math.max(...fVals);
-      const targetFwd = (item.target[0] - cx) * fwd[0] + (item.target[1] - cn) * fwd[1];
-      const frontClear = Math.max(24, Math.min(36, targetFwd - fMax + 10));
-      return {
-        poly: item.polygon,
-        cx,
-        cn,
-        fwd,
-        side,
-        sMin: Math.min(...sVals) - 8.0,
-        sMax: Math.max(...sVals) + 8.0,
-        fMin: Math.min(...fVals) - 6.5,
-        fMax: fMax + frontClear,
-      };
-    });
+  const standExclusionZones = createSightlineZones(standLayout, {
+    sidePad: 8.0,
+    backPad: 6.5,
+    frontMin: 24,
+    frontMax: 36,
+    frontPad: 10,
+    filter: item => (item.type === 'seats' || item.type === 'grass') && item.polygon?.length >= 3 && item.target,
+  });
   const lakeOuter = map.lake.outer;
   const lakeHoles = map.lake.holes ?? [];
   const isLakeWater = (x, n) => contains(lakeOuter, x, n) && !lakeHoles.some(h => contains(h, x, n));
-  const nearLakeShore = (x, n) => distRingEdge([x, n], lakeOuter) < 3.0 || lakeHoles.some(h => distRingEdge([x, n], h) < 3.0);
+  const nearLakeShore = (x, n) => distPointToPolyEdge(x, n, lakeOuter) < 3.0 || lakeHoles.some(h => distPointToPolyEdge(x, n, h) < 3.0);
 
   // Grid hash for minimum 5.0 m tree spacing
-  const CELL = 5.0;
-  const grid = new Map();
-  const hasNeighbor = (x, n) => {
-    const gx = Math.floor(x / CELL);
-    const gn = Math.floor(n / CELL);
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dn = -1; dn <= 1; dn++) {
-        const list = grid.get(`${gx + dx},${gn + dn}`);
-        if (list && list.some(([ox, on]) => Math.hypot(ox - x, on - n) < CELL)) return true;
-      }
-    }
-    return false;
-  };
-  const markGrid = (x, n) => {
-    const key = `${Math.floor(x / CELL)},${Math.floor(n / CELL)}`;
-    if (!grid.has(key)) grid.set(key, []);
-    grid.get(key).push([x, n]);
-  };
+  const spacingGrid = createPointSpacingGrid(5.0);
 
   const kept = [];
   const counts = {
@@ -1227,15 +1059,7 @@ function buildTrees(scene, map, track, pitAt, raceAt, roadAt, usedBuildings, bri
       continue;
     }
 
-    const nearStand = standExclusionZones.some((sz) => {
-      if (contains(sz.poly, x, n) || distRingEdge([x, n], sz.poly) < 6.5) return true;
-      const rx = x - sz.cx;
-      const rn = n - sz.cn;
-      const sProj = rx * sz.side[0] + rn * sz.side[1];
-      const fProj = rx * sz.fwd[0] + rn * sz.fwd[1];
-      return sProj >= sz.sMin && sProj <= sz.sMax && fProj >= sz.fMin && fProj <= sz.fMax;
-    });
-    if (nearStand) {
+    if (inSightlineZone(standExclusionZones, x, n, 6.5, distPointToPolyEdge)) {
       counts.filteredStand++;
       continue;
     }
@@ -1245,12 +1069,12 @@ function buildTrees(scene, map, track, pitAt, raceAt, roadAt, usedBuildings, bri
       continue;
     }
 
-    if (hasNeighbor(x, n)) {
+    if (spacingGrid.hasNeighbor(x, n)) {
       counts.filteredSpacing++;
       continue;
     }
 
-    markGrid(x, n);
+    spacingGrid.mark(x, n);
     const h = mix(7.5, 15.5, rand()) * scale;
     const radius = h * mix(0.22, 0.34, rand());
     kept.push({ x, z, h, radius });
@@ -1258,29 +1082,31 @@ function buildTrees(scene, map, track, pitAt, raceAt, roadAt, usedBuildings, bri
   }
 
   if (kept.length) {
-    const trunks = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.16, 0.30, 1, 5),
-      std('#6a5b48', {}, 0.10),
-      kept.length,
-    );
-    trunks.name = 'melbourne-tree-trunks';
-    const canopy = new THREE.InstancedMesh(
-      new THREE.IcosahedronGeometry(1, 1),
-      std('#ffffff', { roughness: 0.90 }, 0.12),
-      kept.length,
-    );
-    canopy.name = 'melbourne-tree-canopy';
     const palette = ['#48683d', '#527545', '#5e804b', '#415d39', '#678852'];
-    const matrix = new THREE.Matrix4();
-    const color = new THREE.Color();
-
-    kept.forEach(({ x, z, h, radius }, i) => {
-      trunks.setMatrixAt(i, matrix.makeScale(1, h * 0.62, 1).setPosition(x, h * 0.31, z));
-      canopy.setMatrixAt(i, matrix.makeScale(radius, h * 0.44, radius * 0.95).setPosition(x, h * 0.66, z));
-      canopy.setColorAt(i, color.set(palette[Math.floor(rand() * palette.length)]));
+    addInstancedLayer(scene, {
+      name: 'melbourne-tree-trunks',
+      geometry: new THREE.CylinderGeometry(0.16, 0.30, 1, 5),
+      material: std('#6a5b48', {}, 0.10),
+      items: kept,
+      setMatrix: ({ x, z, h }, d) => {
+        d.position.set(x, h * 0.31, z);
+        d.scale.set(1, h * 0.62, 1);
+        d.updateMatrix();
+      },
     });
-    canopy.receiveShadow = true;
-    scene.add(trunks, canopy);
+    addInstancedLayer(scene, {
+      name: 'melbourne-tree-canopy',
+      geometry: new THREE.IcosahedronGeometry(1, 1),
+      material: std('#ffffff', { roughness: 0.90 }, 0.12),
+      items: kept,
+      receiveShadow: true,
+      setMatrix: ({ x, z, h, radius }, d) => {
+        d.position.set(x, h * 0.66, z);
+        d.scale.set(radius, h * 0.44, radius * 0.95);
+        d.updateMatrix();
+      },
+      setColor: (_, c) => c.set(palette[Math.floor(rand() * palette.length)]),
+    });
   }
 
   return counts;

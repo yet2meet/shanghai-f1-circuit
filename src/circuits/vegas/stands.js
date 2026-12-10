@@ -1,17 +1,10 @@
 import * as THREE from 'three';
-import { TIER, tint } from '../../palette.js';
-import { lampMat, std, V } from '../../util.js';
+import { TIER } from '../../palette.js';
+import { lampMat, std } from '../../util.js';
 import { buildGrandstands } from '../../grandstand-kit.js';
+import { buildHospitalityStand, STAND_TIER_COLORS } from '../../stand-catalog-kit.js';
 import catalog from './stands-catalog.json';
 import layout from './stand-layout.json';
-
-const COLORS = {
-  red: TIER.premier,
-  orange: tint(TIER.gold, -0.05),
-  green: TIER.teal,
-  yellow: TIER.gold,
-  blue: TIER.blue,
-};
 
 const CATALOG_BY_CODE = new Map(catalog.stands.map(s => [s.code, s]));
 
@@ -39,7 +32,7 @@ function zoneSpec(cat, sectionKey, color) {
 function makeSeatSpec(item) {
   const catKey = item.family || item.code;
   const cat = CATALOG_BY_CODE.get(catKey);
-  const color = cat.kind === 'hospitality' ? TIER.vip : (COLORS[cat.color] ?? COLORS.blue);
+  const color = cat.kind === 'hospitality' ? TIER.vip : (STAND_TIER_COLORS[cat.color] ?? STAND_TIER_COLORS.blue);
   const sec = cat.sections?.[item.code];
   const spec = {
     id: `LV-${item.code}`,
@@ -80,33 +73,10 @@ function makeSeatSpec(item) {
   return spec;
 }
 
-function polygonFrame(polygon, viewAt, baseY = 0, height = 4) {
-  const world = polygon.map(([x, n]) => V(x, n));
-  const center = world.reduce((acc, p) => acc.add(p), new THREE.Vector3()).multiplyScalar(1 / world.length);
-  let axis = new THREE.Vector3(1, 0, 0), longest = 0;
-  world.forEach((p, i) => {
-    const d = world[(i + 1) % world.length].clone().sub(p);
-    if (d.lengthSq() > longest) { longest = d.lengthSq(); axis = d.normalize(); }
-  });
-  let outward = new THREE.Vector3(-axis.z, 0, axis.x);
-  const target = V(viewAt[0], viewAt[1]);
-  if (outward.dot(center.clone().sub(target)) < 0) { axis.negate(); outward.negate(); }
-  const uVals = world.map(p => p.clone().sub(center).dot(axis));
-  const vVals = world.map(p => p.clone().sub(center).dot(outward));
-  const L = Math.max(...uVals) - Math.min(...uVals);
-  const D = Math.max(...vVals) - Math.min(...vVals);
-  const vMin = Math.min(...vVals);
-  const front = center.clone().addScaledVector(outward, vMin).setY(baseY);
-  const f = outward.clone().negate();
-  return { center: center.setY(baseY + height * 0.5), front, f, axis, L, D, H: height };
-}
-
 function buildHospitality(scene, item) {
   const cat = CATALOG_BY_CODE.get(item.code);
-  const color = cat.kind === 'hospitality' ? TIER.vip : (COLORS[cat.color] ?? COLORS.blue);
+  const color = cat.kind === 'hospitality' ? TIER.vip : (STAND_TIER_COLORS[cat.color] ?? STAND_TIER_COLORS.blue);
   const baseY = item.baseY ?? 0;
-  const height = item.height ?? 5.5;
-  const { center, front, f, axis, L, D, H } = polygonFrame(item.polygon, item.target, baseY, height);
   const spec = {
     id: `LV-${item.code}`,
     code: item.code,
@@ -124,48 +94,35 @@ function buildHospitality(scene, item) {
     descEn: cat.descEn,
     zones: { p: zoneSpec(cat, item.code, color) },
   };
-
-  // For Bellagio Fountain Club (ground-level Strip terrace), build an illuminated luxury glass pavilion
-  if (item.code === 'BEL') {
-    const pav = new THREE.Group();
-    pav.name = 'vegas-bellagio-club';
-    pav.position.set(center.x, baseY, center.z);
-    pav.rotation.y = Math.atan2(-axis.z, axis.x);
-    const frameMat = std('#232730', { roughness: 0.45, metalness: 0.4 }, 0.42);
-    const glowGlass = lampMat('#3e556b', '#ffe0a8', 0.78, { roughness: 0.2, metalness: 0.35 });
-    const trimGold = lampMat('#d6b676', '#ffe3a8', 1.25, { roughness: 0.3 });
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(L, 0.45, D), frameMat);
-    deck.position.y = 0.22;
-    const upper = new THREE.Mesh(new THREE.BoxGeometry(L - 0.8, H - 1.2, D - 0.8), glowGlass);
-    upper.position.y = H * 0.5;
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(L + 0.8, 0.45, D + 1.2), frameMat);
-    roof.position.y = H - 0.22;
-    const fascia = new THREE.Mesh(new THREE.BoxGeometry(L + 0.9, 0.22, D + 1.3), trimGold);
-    fascia.position.y = H + 0.05;
-    pav.add(deck, upper, roof, fascia);
-    scene.add(pav);
-  }
-
-  const hit = new THREE.Mesh(
-    new THREE.BoxGeometry(L, H + 1.5, D),
-    new THREE.MeshBasicMaterial({ visible: false }),
-  );
-  hit.position.copy(center);
-  hit.rotation.y = Math.atan2(-axis.z, axis.x);
-  hit.userData.standId = spec.id;
-  scene.add(hit);
-
-  return {
-    stand: {
-      spec,
-      center,
-      labelPos: center.clone().setY(baseY + H + 7),
-      radius: Math.max(L, D) / 2 + 12,
-      L, D, H, f,
-      parts: [{ front, f, L, D, H, noLimits: true }],
-    },
-    hitbox: hit,
-  };
+  return buildHospitalityStand(scene, {
+    spec,
+    polygon: item.polygon,
+    target: item.target,
+    baseY,
+    height: item.height ?? 5.5,
+    // For Bellagio Fountain Club (ground-level Strip terrace), build an illuminated luxury glass pavilion
+    beforeHitbox: item.code === 'BEL'
+      ? ({ center, axis, L, D, H }) => {
+        const pav = new THREE.Group();
+        pav.name = 'vegas-bellagio-club';
+        pav.position.set(center.x, baseY, center.z);
+        pav.rotation.y = Math.atan2(-axis.z, axis.x);
+        const frameMat = std('#232730', { roughness: 0.45, metalness: 0.4 }, 0.42);
+        const glowGlass = lampMat('#3e556b', '#ffe0a8', 0.78, { roughness: 0.2, metalness: 0.35 });
+        const trimGold = lampMat('#d6b676', '#ffe3a8', 1.25, { roughness: 0.3 });
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(L, 0.45, D), frameMat);
+        deck.position.y = 0.22;
+        const upper = new THREE.Mesh(new THREE.BoxGeometry(L - 0.8, H - 1.2, D - 0.8), glowGlass);
+        upper.position.y = H * 0.5;
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(L + 0.8, 0.45, D + 1.2), frameMat);
+        roof.position.y = H - 0.22;
+        const fascia = new THREE.Mesh(new THREE.BoxGeometry(L + 0.9, 0.22, D + 1.3), trimGold);
+        fascia.position.y = H + 0.05;
+        pav.add(deck, upper, roof, fascia);
+        scene.add(pav);
+      }
+      : null,
+  });
 }
 
 export function buildVegasStands(scene, track) {

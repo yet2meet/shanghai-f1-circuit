@@ -72,6 +72,17 @@ export function ensureCCW(poly) {
   return signedArea(poly) < 0 ? [...poly].reverse() : poly;
 }
 
+export function ensureCW(poly) {
+  return signedArea(poly) > 0 ? [...poly].reverse() : poly;
+}
+
+export function shapeFromPoly(poly) {
+  const s = new THREE.Shape();
+  poly.forEach(([x, n], i) => (i ? s.lineTo(x, n) : s.moveTo(x, n)));
+  s.closePath();
+  return s;
+}
+
 export function cleanPoly(raw, minArea = 4.0) {
   const pts = toPairs(raw);
   if (pts.length < 3) return null;

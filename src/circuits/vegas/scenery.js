@@ -2,9 +2,24 @@ import * as THREE from 'three';
 import { createProceduralFacade, drawFacadeGrid } from '../../facade-shader.js';
 import { asGround } from '../../osm.js';
 import { groundDetail } from '../../textures.js';
-import { canvasTex, lampMat, night, rng, std, V } from '../../util.js';
+import { lampMat, night, rng, std, V } from '../../util.js';
 import { contains, indexPath } from '../../circuit-kit.js';
-import { offsetUV, polyAreaAbs as polyArea, safeMerge, signedArea, splitCapsSides, wallUV } from '../../geo-kit.js';
+import {
+  bounds,
+  offsetUV,
+  polyAreaAbs as polyArea,
+  safeMerge,
+  shapeFromPoly,
+  splitCapsSides,
+  wallUV,
+} from '../../geo-kit.js';
+import {
+  addInstancedLayer,
+  addPerimeterBand,
+  buildGlowSprites,
+  buildPalmCrownGeo,
+  makeRadialGlowTexture,
+} from '../../scenery-kit.js';
 
 export const LANDMARKS = [
   {
@@ -36,22 +51,6 @@ export const LANDMARKS = [
     view: [-320, 125, 220],
   },
 ];
-
-function shapeFromPoly(poly) {
-  const s = new THREE.Shape();
-  poly.forEach(([x, n], i) => (i ? s.lineTo(x, n) : s.moveTo(x, n)));
-  s.closePath();
-  return s;
-}
-
-function polyBbox(poly) {
-  let x0 = Infinity, n0 = Infinity, x1 = -Infinity, n1 = -Infinity;
-  for (const [x, n] of poly) {
-    x0 = Math.min(x0, x); x1 = Math.max(x1, x);
-    n0 = Math.min(n0, n); n1 = Math.max(n1, n);
-  }
-  return [x0, n0, x1, n1];
-}
 
 /**
  * Create 6 architectural facade materials using the shared procedural facade shader.
@@ -304,24 +303,6 @@ function pickNeonKey(b, cx, rand) {
   return 'warm_white';
 }
 
-function addPerimeterBand(list, poly, yCenter, bandH, thick) {
-  const ccw = signedArea(poly) >= 0;
-  for (let i = 0; i < poly.length; i++) {
-    const a = poly[i], b = poly[(i + 1) % poly.length];
-    const dx = b[0] - a[0], dn = b[1] - a[1];
-    const len = Math.hypot(dx, dn);
-    if (len < 3.5) continue;
-    const outX = ccw ? dn / len : -dn / len;
-    const outN = ccw ? -dx / len : dx / len;
-    const mx = (a[0] + b[0]) * 0.5 + outX * 0.25;
-    const mz = -((a[1] + b[1]) * 0.5 + outN * 0.25);
-    const box = new THREE.BoxGeometry(len, bandH, thick);
-    box.rotateY(Math.atan2(dn, dx));
-    box.translate(mx, yCenter, mz);
-    list.push(box);
-  }
-}
-
 function buildBuildings(scene, map, farEmissives) {
   const g = new THREE.Group();
   g.name = 'vegas-buildings';
@@ -384,7 +365,7 @@ function buildBuildings(scene, map, farEmissives) {
     }
 
     // Illuminated Vegas parapet crowns and Strip casino podium marquee bands
-    const [x0, n0, x1, n1] = polyBbox(b.p);
+    const [x0, n0, x1, n1] = bounds(b.p);
     const cx = (x0 + x1) * 0.5;
     if (b.r !== 'parking') {
       const neonKey = pickNeonKey(b, cx, rand);
@@ -430,7 +411,7 @@ function buildBuildings(scene, map, farEmissives) {
 function makeSpatialBlocker(track, map, standKeepOuts) {
   const trackAt = indexPath(track.pts, true, 32);
   const bldgs = (map.buildings ?? []).map(b => {
-    const [x0, n0, x1, n1] = polyBbox(b.p);
+    const [x0, n0, x1, n1] = bounds(b.p);
     return { p: b.p, x0, x1, n0, n1 };
   });
   const segDist = (x, n, a, b) => {
@@ -479,45 +460,27 @@ function buildStripPalms(scene, track, spatial, rand) {
   }
   if (!spots.length) return;
 
-  const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 1.0, 6).translate(0, 0.5, 0);
-  const fronds = [];
-  for (let k = 0; k < 7; k++) {
-    const a = (k / 7) * Math.PI * 2;
-    const f = new THREE.ConeGeometry(0.85, 2.6, 4);
-    f.rotateZ(Math.PI * 0.42);
-    f.rotateY(a);
-    f.translate(Math.cos(a) * 1.1, 0, -Math.sin(a) * 1.1);
-    fronds.push(f);
-  }
-  const crownGeo = safeMerge(fronds);
-
-  const trunkMat = std('#6f5c49', { roughness: 0.9 }, 0.28);
-  const crownMat = std('#4d7d47', { roughness: 0.85 }, 0.36);
-  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, spots.length);
-  const crowns = new THREE.InstancedMesh(crownGeo, crownMat, spots.length);
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const s = new THREE.Vector3();
-  const pos = new THREE.Vector3();
-
-  spots.forEach(([x, n, h], idx) => {
-    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * Math.PI * 2);
-    m.compose(pos.set(x, 0, -n), q, s.set(1, h, 1));
-    trunks.setMatrixAt(idx, m);
-    m.compose(pos.set(x, h, -n), q, s.set(1, 1, 1));
-    crowns.setMatrixAt(idx, m);
+  const palms = spots.map(([x, n, h]) => ({ x, n, h, yaw: rand() * Math.PI * 2 }));
+  addInstancedLayer(scene, {
+    geometry: new THREE.CylinderGeometry(0.18, 0.28, 1.0, 6).translate(0, 0.5, 0),
+    material: std('#6f5c49', { roughness: 0.9 }, 0.28),
+    items: palms,
+    setMatrix: ({ x, n, h, yaw }, d) => {
+      d.position.set(x, 0, -n);
+      d.rotation.set(0, yaw, 0);
+      d.scale.set(1, h, 1);
+      d.updateMatrix();
+    },
   });
-  scene.add(trunks, crowns);
-}
-
-function makeGlowTex() {
-  return canvasTex(64, 64, (c) => {
-    const grd = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-    grd.addColorStop(0, 'rgba(255,255,255,1)');
-    grd.addColorStop(0.28, 'rgba(255,244,214,0.58)');
-    grd.addColorStop(1, 'rgba(255,240,200,0)');
-    c.fillStyle = grd;
-    c.fillRect(0, 0, 64, 64);
+  addInstancedLayer(scene, {
+    geometry: buildPalmCrownGeo('fan'),
+    material: std('#4d7d47', { roughness: 0.85 }, 0.36),
+    items: palms,
+    setMatrix: ({ x, n, h, yaw }, d) => {
+      d.position.set(x, h, -n);
+      d.rotation.set(0, yaw, 0);
+      d.updateMatrix();
+    },
   });
 }
 
@@ -560,68 +523,69 @@ function buildVegasLights(scene, track, spatial, farEmissives) {
   }
 
   const poleMat = std('#343a46', { metalness: 0.55, roughness: 0.45 }, 0.25);
-  const up = new THREE.Vector3(0, 1, 0);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3();
   const glows = [];
-  const glowTex = makeGlowTex();
+  const glowTex = makeRadialGlowTexture();
 
   if (floodSpots.length) {
     const mastH = 16.5;
-    const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.26, mastH, 6), poleMat, floodSpots.length);
-    const headGeo = new THREE.BoxGeometry(3.4, 0.72, 0.65).translate(0, 0, 0.75);
+    addInstancedLayer(scene, {
+      geometry: new THREE.CylinderGeometry(0.16, 0.26, mastH, 6),
+      material: poleMat,
+      items: floodSpots,
+      castShadow: true,
+      setMatrix: ([x, n], d) => {
+        d.position.set(x, mastH * 0.5, -n);
+        d.updateMatrix();
+      },
+    });
     const floodHeadMat = lampMat('#ffffff', '#fff6e0', 4.2);
     farEmissives.push({ m: floodHeadMat, near: 4.2, far: 0.90 });
-    const heads = new THREE.InstancedMesh(headGeo, floodHeadMat, floodSpots.length);
-    const gp = [];
-    floodSpots.forEach(([x, n, yaw], idx) => {
-      q.identity();
-      m.compose(pos.set(x, mastH * 0.5, -n), q, s);
-      poles.setMatrixAt(idx, m);
-      q.setFromAxisAngle(up, yaw);
-      m.compose(pos.set(x, mastH, -n), q, s);
-      heads.setMatrixAt(idx, m);
-      gp.push(x, mastH, -n);
+    addInstancedLayer(scene, {
+      geometry: new THREE.BoxGeometry(3.4, 0.72, 0.65).translate(0, 0, 0.75),
+      material: floodHeadMat,
+      items: floodSpots,
+      setMatrix: ([x, n, yaw], d) => {
+        d.position.set(x, mastH, -n);
+        d.rotation.set(0, yaw, 0);
+        d.updateMatrix();
+      },
     });
-    poles.castShadow = true;
-    scene.add(poles, heads);
-    const gg = new THREE.BufferGeometry();
-    gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3));
-    const floodGlow = new THREE.Points(gg, new THREE.PointsMaterial({
-      map: glowTex, size: 30, sizeAttenuation: true, transparent: true, opacity: 0,
-      blending: THREE.AdditiveBlending, depthWrite: false, color: '#fff4dc', fog: false,
+    glows.push(buildGlowSprites(scene, {
+      positions: floodSpots.flatMap(([x, n]) => [x, mastH, -n]),
+      map: glowTex,
+      size: 30,
+      color: '#fff4dc',
     }));
-    scene.add(floodGlow);
-    glows.push(floodGlow);
   }
 
   if (stripSpots.length) {
     const lampH = 8.5;
-    const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.16, lampH, 6), poleMat, stripSpots.length);
+    addInstancedLayer(scene, {
+      geometry: new THREE.CylinderGeometry(0.11, 0.16, lampH, 6),
+      material: poleMat,
+      items: stripSpots,
+      setMatrix: ([x, n], d) => {
+        d.position.set(x, lampH * 0.5, -n);
+        d.updateMatrix();
+      },
+    });
     const stripGlobeMat = lampMat('#fff2d6', '#ffcb72', 3.2);
     farEmissives.push({ m: stripGlobeMat, near: 3.2, far: 0.88 });
-    const globes = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.55, 8, 6),
-      stripGlobeMat,
-      stripSpots.length,
-    );
-    const gp = [];
-    q.identity();
-    stripSpots.forEach(([x, n], idx) => {
-      m.compose(pos.set(x, lampH * 0.5, -n), q, s);
-      poles.setMatrixAt(idx, m);
-      m.compose(pos.set(x, lampH + 0.1, -n), q, s);
-      globes.setMatrixAt(idx, m);
-      gp.push(x, lampH + 0.1, -n);
+    addInstancedLayer(scene, {
+      geometry: new THREE.SphereGeometry(0.55, 8, 6),
+      material: stripGlobeMat,
+      items: stripSpots,
+      setMatrix: ([x, n], d) => {
+        d.position.set(x, lampH + 0.1, -n);
+        d.updateMatrix();
+      },
     });
-    scene.add(poles, globes);
-    const gg = new THREE.BufferGeometry();
-    gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3));
-    const stripGlow = new THREE.Points(gg, new THREE.PointsMaterial({
-      map: glowTex, size: 18, sizeAttenuation: true, transparent: true, opacity: 0,
-      blending: THREE.AdditiveBlending, depthWrite: false, color: '#d8a658', fog: false,
+    glows.push(buildGlowSprites(scene, {
+      positions: stripSpots.flatMap(([x, n]) => [x, lampH + 0.1, -n]),
+      map: glowTex,
+      size: 18,
+      color: '#d8a658',
     }));
-    scene.add(stripGlow);
-    glows.push(stripGlow);
   }
 
   return glows;

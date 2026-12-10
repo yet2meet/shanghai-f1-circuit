@@ -9,7 +9,6 @@ import {
   cleanPoly,
   computeOBB,
   distPointToPolyEdge,
-  distToSegSq2D,
   isConvexPoly,
   polyAreaAbs,
   polyCentroid,
@@ -17,16 +16,29 @@ import {
   safeMerge,
   sampleGroundRange,
   samplePolyPoints,
-  scaleBoxUVs,
   toPairs,
 } from '../../geo-kit.js';
 import { buildBuildingVolume } from '../../building-kit.js';
 import { meshBatch } from '../../mesh-kit.js';
-import { canvasTex, floodlit, lampMat, night, nightEmissives, rng, std, V } from '../../util.js';
+import {
+  addFlatRoofCap,
+  addFootprintHippedRoof,
+  addInstancedLayer,
+  addOBBGableRoof,
+  buildCurvedPalmTrunkGeo,
+  buildNightGlowPoints,
+  buildPalmCrownGeo,
+  createLitCanvasMaterial,
+  createPointSpacingGrid,
+  createSegmentGrid,
+  createSightlineZones,
+  inSightlineZone,
+  makeFlatRoofMat,
+  makeTileRoofMat,
+} from '../../scenery-kit.js';
+import { floodlit, lampMat, rng, std, V } from '../../util.js';
 import { groundAt as defaultGroundAt } from './terrain.js';
 import defaultStandLayout from './stand-layout.json';
-
-const mix = THREE.MathUtils.lerp;
 
 const LANDMARK_POLY_KEYS = [
   'casino',
@@ -45,200 +57,6 @@ const LANDMARK_POLY_KEYS = [
 
 const UTILITY_KINDS = new Set(['roof', 'shed', 'garage', 'kiosk', 'toilets', 'tent', 'greenhouse', 'parking']);
 const TOWER_KINDS = new Set(['apartments', 'office', 'hotel', 'commercial']);
-
-function addOBBGableRoof(batch, roofMat, trimMat, obb, roofY, ridgeH, chimney = false) {
-  const len = obb.len + 0.85;
-  const span = obb.span + 0.85;
-  const half = span * 0.5;
-  const slopeLen = Math.hypot(half, ridgeH);
-  const slopeAng = Math.atan2(ridgeH, half);
-  const yaw = Math.atan2(obb.un, obb.ux);
-  const mBase = new THREE.Matrix4()
-    .makeTranslation(obb.cx, roofY, -obb.cn)
-    .multiply(new THREE.Matrix4().makeRotationY(yaw));
-
-  for (const side of [-1, 1]) {
-    const plane = scaleBoxUVs(new THREE.BoxGeometry(len, 0.16, slopeLen), len / 2.6, slopeLen / 2.6);
-    const m = mBase.clone()
-      .multiply(new THREE.Matrix4().makeTranslation(0, ridgeH * 0.5, -side * half * 0.5))
-      .multiply(new THREE.Matrix4().makeRotationX(side * slopeAng));
-    batch.add(roofMat, plane.applyMatrix4(m));
-
-    const fascia = new THREE.BoxGeometry(len + 0.06, 0.22, 0.14)
-      .translate(0, -0.05, -side * (half - 0.04));
-    batch.add(trimMat, fascia.applyMatrix4(mBase));
-  }
-
-  batch.add(trimMat, new THREE.BoxGeometry(len + 0.1, 0.2, 0.3)
-    .translate(0, ridgeH + 0.06, 0)
-    .applyMatrix4(mBase));
-
-  const xh = obb.len * 0.5;
-  const zh = obb.span * 0.5;
-  const gPos = [
-    xh, -0.05, zh,
-    xh, -0.05, -zh,
-    xh, ridgeH + 0.02, 0,
-    -xh, -0.05, -zh,
-    -xh, -0.05, zh,
-    -xh, ridgeH + 0.02, 0,
-  ];
-  const gUvs = [
-    0, 0, zh / 4, 0, zh / 8, (ridgeH + 0.07) / 6,
-    0, 0, zh / 4, 0, zh / 8, (ridgeH + 0.07) / 6,
-  ];
-  const gableGeo = new THREE.BufferGeometry();
-  gableGeo.setAttribute('position', new THREE.Float32BufferAttribute(gPos, 3));
-  gableGeo.setAttribute('uv', new THREE.Float32BufferAttribute(gUvs, 2));
-  gableGeo.computeVertexNormals();
-  batch.add(trimMat, gableGeo.applyMatrix4(mBase));
-
-  if (chimney && obb.len >= 6 && obb.span >= 5) {
-    const chH = ridgeH * 0.5 + 0.95;
-    const chX = obb.len * 0.22;
-    const chZ = -obb.span * 0.16;
-    batch.add(trimMat, new THREE.BoxGeometry(0.66, chH, 0.66)
-      .translate(chX, ridgeH * 0.42 + chH * 0.5, chZ)
-      .applyMatrix4(mBase));
-    batch.add(roofMat, new THREE.BoxGeometry(0.84, 0.14, 0.84)
-      .translate(chX, ridgeH * 0.42 + chH + 0.06, chZ)
-      .applyMatrix4(mBase));
-  }
-}
-
-function addFootprintHippedRoof(batch, roofMat, trimMat, poly, roofY, ridgeH, chimney = false) {
-  const n = poly.length;
-  const [cx, cn] = polyCentroid(poly);
-  const [x0, n0, x1, n1] = bounds(poly);
-  const inset = Math.min(3.2, Math.min(x1 - x0, n1 - n0) * 0.26);
-
-  const eavePts = poly.map(([x, nn]) => {
-    const d = Math.hypot(x - cx, nn - cn) || 1;
-    return [x + ((x - cx) / d) * 0.48, nn + ((nn - cn) / d) * 0.48];
-  });
-  const topPts = poly.map(([x, nn]) => {
-    const d = Math.hypot(x - cx, nn - cn) || 1;
-    const f = Math.max(0.24, 1 - inset / d);
-    return [cx + (x - cx) * f, cn + (nn - cn) * f];
-  });
-
-  const pos = [];
-  const uvs = [];
-  const idx = [];
-  const trimPos = [];
-  const trimUvs = [];
-  const trimIdx = [];
-
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    const [ax, an] = eavePts[i];
-    const [bx, bn] = eavePts[j];
-    const [cxT, cnT] = topPts[j];
-    const [dxT, dnT] = topPts[i];
-    const edgeLen = Math.hypot(bx - ax, bn - an);
-    const slopeLen = Math.hypot((cxT + dxT - ax - bx) * 0.5, (cnT + dnT - an - bn) * 0.5, ridgeH);
-    const base = pos.length / 3;
-    pos.push(
-      ax, roofY - 0.08, -an,
-      bx, roofY - 0.08, -bn,
-      cxT, roofY + ridgeH, -cnT,
-      dxT, roofY + ridgeH, -dnT,
-    );
-    uvs.push(0, 0, edgeLen / 2.6, 0, edgeLen / 2.6, slopeLen / 2.6, 0, slopeLen / 2.6);
-    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
-
-    const tBase = trimPos.length / 3;
-    trimPos.push(
-      ax, roofY - 0.25, -an,
-      bx, roofY - 0.25, -bn,
-      bx, roofY - 0.04, -bn,
-      ax, roofY - 0.04, -an,
-    );
-    trimUvs.push(0, 0, edgeLen / 2, 0, edgeLen / 2, 1, 0, 1);
-    trimIdx.push(tBase, tBase + 1, tBase + 2, tBase, tBase + 2, tBase + 3);
-  }
-
-  const contour = topPts.map(([x, nn]) => new THREE.Vector2(x, nn));
-  const tris = THREE.ShapeUtils.triangulateShape(contour, []);
-  if (tris.length) {
-    const topBase = pos.length / 3;
-    for (const [x, nn] of topPts) {
-      pos.push(x, roofY + ridgeH, -nn);
-      uvs.push(x / 2.6, nn / 2.6);
-    }
-    for (const [a, b, c] of tris) idx.push(topBase + a, topBase + b, topBase + c);
-  }
-
-  if (idx.length) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    batch.add(roofMat, g);
-  }
-  if (trimIdx.length) {
-    const tg = new THREE.BufferGeometry();
-    tg.setAttribute('position', new THREE.Float32BufferAttribute(trimPos, 3));
-    tg.setAttribute('uv', new THREE.Float32BufferAttribute(trimUvs, 2));
-    tg.setIndex(trimIdx);
-    tg.computeVertexNormals();
-    batch.add(trimMat, tg);
-  }
-
-  if (chimney) {
-    const chH = 1.25;
-    batch.add(trimMat, new THREE.BoxGeometry(0.68, chH, 0.68).translate(cx + 0.7, roofY + ridgeH + chH * 0.35, -cn + 0.5));
-    batch.add(roofMat, new THREE.BoxGeometry(0.84, 0.14, 0.84).translate(cx + 0.7, roofY + ridgeH + chH * 0.85 + 0.06, -cn + 0.5));
-  }
-}
-
-function addFlatRoofCap(batch, roofMat, trimMat, poly, roofY, addPenthouse = false, obb = null, area = 0) {
-  const contour = poly.map(([x, n]) => new THREE.Vector2(x, n));
-  const tris = THREE.ShapeUtils.triangulateShape(contour, []);
-  if (tris.length) {
-    const pos = [];
-    const uvs = [];
-    const idx = [];
-    for (const [x, n] of poly) {
-      pos.push(x, roofY, -n);
-      uvs.push(x / 5.5, n / 5.5);
-    }
-    for (const [a, b, c] of tris) idx.push(a, b, c);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    batch.add(roofMat, g);
-  }
-
-  for (let i = 0; i < poly.length; i++) {
-    const [ax, an] = poly[i];
-    const [bx, bn] = poly[(i + 1) % poly.length];
-    const len = Math.hypot(bx - ax, bn - an);
-    if (len < 0.9) continue;
-    const yaw = Math.atan2(bn - an, bx - ax);
-    const coping = new THREE.BoxGeometry(len + 0.14, 0.32, 0.28)
-      .rotateY(yaw)
-      .translate((ax + bx) * 0.5, roofY + 0.12, -(an + bn) * 0.5);
-    batch.add(trimMat, coping);
-  }
-
-  if (addPenthouse && obb && area >= 180 && obb.len >= 9 && obb.span >= 7) {
-    const pw = Math.min(obb.len * 0.42, 8.5);
-    const pd = Math.min(obb.span * 0.42, 6.2);
-    const ph = 2.1;
-    const yaw = Math.atan2(obb.un, obb.ux);
-    const m = new THREE.Matrix4()
-      .makeTranslation(obb.cx, roofY + ph * 0.5, -obb.cn)
-      .multiply(new THREE.Matrix4().makeRotationY(yaw));
-    batch.add(trimMat, new THREE.BoxGeometry(pw, ph, pd).applyMatrix4(m));
-    batch.add(roofMat, scaleBoxUVs(new THREE.BoxGeometry(pw + 0.35, 0.18, pd + 0.35), 1, 1)
-      .translate(0, ph * 0.5 + 0.08, 0)
-      .applyMatrix4(m));
-  }
-}
 
 /**
  * Traditional Mediterranean stucco facade with Provençal louvered shutters,
@@ -346,17 +164,13 @@ function makeMedFacadeMat({
     }
   };
 
-  const mapTex = canvasTex(512, 512, (c, w, h) => drawSet(c, w, h, false), [1, 1]);
-  const litTex = canvasTex(512, 512, (c, w, h) => drawSet(c, w, h, true), [1, 1]);
-  const mat = floodlit(new THREE.MeshStandardMaterial({
-    map: mapTex,
-    emissive: '#ffffff',
-    emissiveMap: litTex,
-    emissiveIntensity: 0,
+  return createLitCanvasMaterial({
+    drawDay: (c, w, h) => drawSet(c, w, h, false),
+    drawLit: (c, w, h) => drawSet(c, w, h, true),
     roughness: 0.84,
-  }), 0.18);
-  nightEmissives.push({ m: mat, max: 1.38 });
-  return mat;
+    flood: 0.18,
+    maxEmissive: 1.38,
+  });
 }
 
 /**
@@ -444,69 +258,14 @@ function makeTowerFacadeMat({
     }
   };
 
-  const mapTex = canvasTex(512, 512, (c, w, h) => drawSet(c, w, h, false), [1, 1]);
-  const litTex = canvasTex(512, 512, (c, w, h) => drawSet(c, w, h, true), [1, 1]);
-  const mat = floodlit(new THREE.MeshStandardMaterial({
-    map: mapTex,
-    emissive: '#ffffff',
-    emissiveMap: litTex,
-    emissiveIntensity: 0,
+  return createLitCanvasMaterial({
+    drawDay: (c, w, h) => drawSet(c, w, h, false),
+    drawLit: (c, w, h) => drawSet(c, w, h, true),
     roughness: 0.62,
     metalness: 0.14,
-  }), 0.22);
-  nightEmissives.push({ m: mat, max: 1.48 });
-  return mat;
-}
-
-function makeTerracottaRoofMat() {
-  const tex = canvasTex(256, 256, (c, w, h) => {
-    c.fillStyle = '#b45d43';
-    c.fillRect(0, 0, w, h);
-    const r = rng(202605);
-    const rows = 14;
-    const cols = 12;
-    const rh = h / rows;
-    const cw = w / cols;
-    for (let row = 0; row < rows; row++) {
-      const off = (row % 2) * (cw * 0.5);
-      for (let col = -1; col <= cols; col++) {
-        const x = col * cw + off;
-        const y = row * rh;
-        c.fillStyle = r() < 0.34 ? '#8f412c' : r() < 0.72 ? '#ba6348' : '#cf7a59';
-        c.globalAlpha = 0.42;
-        c.fillRect(x + 1, y + 1, cw - 2, rh - 2);
-        c.globalAlpha = 1;
-        c.fillStyle = 'rgba(0,0,0,0.22)';
-        c.fillRect(x, y + rh - 2, cw, 2);
-        c.fillStyle = 'rgba(0,0,0,0.12)';
-        c.fillRect(x, y, 1.5, rh);
-      }
-    }
-  }, [1, 1]);
-  return floodlit(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.84, metalness: 0.02 }), 0.18);
-}
-
-function makeFlatRoofMat() {
-  const tex = canvasTex(256, 256, (c, w, h) => {
-    c.fillStyle = '#c1bab0';
-    c.fillRect(0, 0, w, h);
-    const r = rng(202607);
-    for (let i = 0; i < 1800; i++) {
-      c.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.045)' : 'rgba(255,255,255,0.05)';
-      c.fillRect(r() * w, r() * h, 3, 3);
-    }
-    c.strokeStyle = 'rgba(80,76,70,0.16)';
-    c.lineWidth = 1;
-    for (let k = 0; k <= w; k += 32) {
-      c.beginPath();
-      c.moveTo(k, 0);
-      c.lineTo(k, h);
-      c.moveTo(0, k);
-      c.lineTo(w, k);
-      c.stroke();
-    }
-  }, [1, 1]);
-  return floodlit(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.88 }), 0.16);
+    flood: 0.22,
+    maxEmissive: 1.48,
+  });
 }
 
 function createSpatialContext(track, map, groundAt, standLayout) {
@@ -575,7 +334,17 @@ function buildMonacoBuildings(sceneryGroup, track, map, ctx) {
   const batch = meshBatch(sceneryGroup, { castShadow: true, receiveShadow: true });
 
   // 12 shared building materials (12 Draw Calls total after meshBatch.flush())
-  const terracottaRoofMat = makeTerracottaRoofMat();
+  const terracottaRoofMat = makeTileRoofMat({
+    baseHex: '#b45d43',
+    darkHex: '#8f412c',
+    lightHex: '#cf7a59',
+    seed: 202605,
+    alpha: 0.42,
+    pDark: 0.34,
+    pBase: 0.72,
+    roughness: 0.84,
+    metalness: 0.02,
+  });
   const flatRoofMat = makeFlatRoofMat();
   const trimMat = floodlit(std('#e0d8c9', { roughness: 0.85 }), 0.18);
 
@@ -790,19 +559,23 @@ function buildMonacoBuildings(sceneryGroup, track, map, ctx) {
       ridge = Math.min(3.4, Math.max(1.1, minSpan * (isSacred ? 0.36 : 0.22)));
       const addChimney = !isSacred && br() < 0.45;
       if (compactness >= 0.76) {
-        addOBBGableRoof(batch, terracottaRoofMat, trimMat, obb, eaveY, ridge, addChimney);
+        addOBBGableRoof(batch, { roof: terracottaRoofMat, trim: trimMat }, obb, eaveY, ridge, { chimney: addChimney });
       } else if (compactness >= 0.64 && minSpan >= 4.2 && isConvexPoly(poly)) {
-        addFootprintHippedRoof(batch, terracottaRoofMat, trimMat, poly, eaveY, ridge, addChimney);
+        addFootprintHippedRoof(batch, { roof: terracottaRoofMat, trim: trimMat }, poly, eaveY, ridge, { chimney: addChimney });
       } else {
         ridge = 0;
-        addFlatRoofCap(batch, flatRoofMat, trimMat, poly, eaveY);
+        addFlatRoofCap(batch, { roof: flatRoofMat, trim: trimMat }, poly, eaveY);
       }
       if (isSacred) {
         batch.add(trimMat, new THREE.BoxGeometry(1.1, 2.5, 1.1).translate(cx, eaveY + ridge + 1.0, cz));
         batch.add(terracottaRoofMat, new THREE.ConeGeometry(0.9, 2.3, 4).rotateY(Math.PI * 0.25).translate(cx, eaveY + ridge + 3.4, cz));
       }
     } else {
-      addFlatRoofCap(batch, flatRoofMat, trimMat, poly, eaveY, isTower && hEff >= 26, obb, area);
+      addFlatRoofCap(batch, { roof: flatRoofMat, trim: trimMat }, poly, eaveY, {
+        addPenthouse: isTower && hEff >= 26,
+        obb,
+        area,
+      });
     }
 
     camBuildings.push({
@@ -815,77 +588,6 @@ function buildMonacoBuildings(sceneryGroup, track, map, ctx) {
 
   batch.flush();
   return { camBuildings, buildingCount, skipped };
-}
-
-function createSightlineZones(standLayout) {
-  const zones = [];
-  for (const s of standLayout || []) {
-    if (!s.polygon?.length || !s.target) continue;
-    const poly = cleanPoly(s.polygon, 1);
-    if (!poly) continue;
-    const [cx, cn] = polyCentroid(poly);
-    const dx = s.target[0] - cx;
-    const dn = s.target[1] - cn;
-    const len = Math.hypot(dx, dn) || 1;
-    const fwd = [dx / len, dn / len];
-    const side = [-fwd[1], fwd[0]];
-    const sVals = poly.map(([px, pn]) => (px - cx) * side[0] + (pn - cn) * side[1]);
-    const fVals = poly.map(([px, pn]) => (px - cx) * fwd[0] + (pn - cn) * fwd[1]);
-    const fMax = Math.max(...fVals);
-    const targetFwd = (s.target[0] - cx) * fwd[0] + (s.target[1] - cn) * fwd[1];
-    const frontClear = Math.max(22, Math.min(44, targetFwd - fMax + 10));
-    zones.push({
-      poly,
-      cx,
-      cn,
-      fwd,
-      side,
-      sMin: Math.min(...sVals) - 6.0,
-      sMax: Math.max(...sVals) + 6.0,
-      fMin: Math.min(...fVals) - 5.0,
-      fMax: fMax + frontClear,
-    });
-  }
-  return zones;
-}
-
-function buildCurvedPalmTrunkGeo() {
-  const parts = [];
-  const segs = 6;
-  for (let s = 0; s < segs; s++) {
-    const t0 = s / segs;
-    const t1 = (s + 1) / segs;
-    const r0 = mix(0.28, 0.14, t0);
-    const r1 = mix(0.28, 0.14, t1);
-    const x0 = Math.pow(t0, 1.8) * 0.85;
-    const x1 = Math.pow(t1, 1.8) * 0.85;
-    const y0 = t0;
-    const y1 = t1;
-    const segLen = Math.hypot(x1 - x0, y1 - y0);
-    const cyl = new THREE.CylinderGeometry(r1, r0, segLen * 1.08, 6);
-    cyl.rotateZ(-Math.atan2(x1 - x0, y1 - y0));
-    cyl.translate((x0 + x1) * 0.5, (y0 + y1) * 0.5, 0);
-    parts.push(cyl);
-  }
-  return safeMerge(parts);
-}
-
-function buildPalmCrownGeo() {
-  const fronds = [];
-  const count = 10;
-  for (let k = 0; k < count; k++) {
-    const a = (k / count) * Math.PI * 2 + (k % 2) * 0.12;
-    const tilt = k % 2 === 0 ? 0.92 : 0.68;
-    const len = k % 2 === 0 ? 2.9 : 2.4;
-    const f = new THREE.ConeGeometry(0.58, len, 4);
-    f.scale(0.42, 1.0, 1.15);
-    f.translate(0, len * 0.42, 0);
-    f.rotateZ(-tilt);
-    f.rotateY(a);
-    fronds.push(f);
-  }
-  fronds.push(new THREE.DodecahedronGeometry(0.45, 0).translate(0, 0.25, 0));
-  return safeMerge(fronds);
 }
 
 /**
@@ -905,34 +607,7 @@ function buildMediterraneanTrees(sceneryGroup, track, map, ctx, standLayout, ren
       roadSegs.push([r.p[i][0], -r.p[i][1], r.p[i + 1][0], -r.p[i + 1][1], hw]);
     }
   }
-
-  const segGrid = new Map();
-  const cellS = 32;
-  const sKey = (ix, iz) => `${ix}|${iz}`;
-  for (const seg of roadSegs) {
-    const pad = seg[4];
-    const x0 = Math.floor((Math.min(seg[0], seg[2]) - pad) / cellS);
-    const x1 = Math.floor((Math.max(seg[0], seg[2]) + pad) / cellS);
-    const z0 = Math.floor((Math.min(seg[1], seg[3]) - pad) / cellS);
-    const z1 = Math.floor((Math.max(seg[1], seg[3]) + pad) / cellS);
-    for (let ix = x0; ix <= x1; ix++) {
-      for (let iz = z0; iz <= z1; iz++) {
-        const k = sKey(ix, iz);
-        if (!segGrid.has(k)) segGrid.set(k, []);
-        segGrid.get(k).push(seg);
-      }
-    }
-  }
-
-  const nearRoad = (x, z, extraPad = 0) => {
-    const arr = segGrid.get(sKey(Math.floor(x / cellS), Math.floor(z / cellS)));
-    if (!arr) return false;
-    for (const seg of arr) {
-      const thresh = Math.max(0.5, seg[4] + extraPad);
-      if (distToSegSq2D(x, z, seg[0], seg[1], seg[2], seg[3]) < thresh * thresh) return true;
-    }
-    return false;
-  };
+  const roadGrid = createSegmentGrid(roadSegs, 32);
 
   const blockedPolys = [];
   for (const b of renderedBuildings || map.buildings || []) {
@@ -989,39 +664,12 @@ function buildMediterraneanTrees(sceneryGroup, track, map, ctx, standLayout, ren
     ) {
       return true;
     }
-    if (nearRoad(x, z, roadExtraPad)) return true;
-
-    for (const sz of sightZones) {
-      if (contains(sz.poly, x, n) || distPointToPolyEdge(x, n, sz.poly) < 4.5) return true;
-      const rx = x - sz.cx;
-      const rn = n - sz.cn;
-      const sProj = rx * sz.side[0] + rn * sz.side[1];
-      const fProj = rx * sz.fwd[0] + rn * sz.fwd[1];
-      if (sProj >= sz.sMin && sProj <= sz.sMax && fProj >= sz.fMin && fProj <= sz.fMax) return true;
-    }
-    return false;
+    if (roadGrid.near(x, z, roadExtraPad)) return true;
+    return inSightlineZone(sightZones, x, n, 4.5, distPointToPolyEdge);
   };
 
   // Spatial grid to prevent tree-on-tree overlap
-  const CELL = 5.2;
-  const grid = new Map();
-  const hasNeighbor = (x, n, minDist = 4.6) => {
-    const gx = Math.floor(x / CELL);
-    const gn = Math.floor(n / CELL);
-    const min2 = minDist * minDist;
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dn = -1; dn <= 1; dn++) {
-        const list = grid.get(`${gx + dx}|${gn + dn}`);
-        if (list && list.some(([ox, on]) => (ox - x) ** 2 + (on - n) ** 2 < min2)) return true;
-      }
-    }
-    return false;
-  };
-  const markGrid = (x, n) => {
-    const k = `${Math.floor(x / CELL)}|${Math.floor(n / CELL)}`;
-    if (!grid.has(k)) grid.set(k, []);
-    grid.get(k).push([x, n]);
-  };
+  const spacing = createPointSpacingGrid(5.2);
 
   const r = rng(20260524);
   const forestIdx = polygonIndex(forestPolys);
@@ -1055,13 +703,13 @@ function buildMediterraneanTrees(sceneryGroup, track, map, ctx, standLayout, ren
         : (dTrack < 420 ? 0.86 : dTrack < 780 ? 0.54 : 0.25);
       if (r() > keepProb) continue;
 
-      if (hasNeighbor(px, pn, inGrass ? 5.6 : 5.0)) continue;
+      if (spacing.hasNeighbor(px, pn, inGrass ? 5.6 : 5.0)) continue;
       if (isBlockedPoint(px, pn, 0)) continue;
 
       const py = ctx.groundAt(px, pz) - 0.25;
       const yaw = r() * Math.PI * 2;
       const tint = r();
-      markGrid(px, pn);
+      spacing.mark(px, pn);
 
       const nearCoastOrCasino = py < 72 && px > -550 && px < 700 && pn > -680 && pn < 850;
       if (inGrass && nearCoastOrCasino) {
@@ -1114,9 +762,9 @@ function buildMediterraneanTrees(sceneryGroup, track, map, ctx, standLayout, ren
         const px = p.x + nx * side * off;
         const pz = p.z + nz * side * off;
         const pn = -pz;
-        if (hasNeighbor(px, pn, 8.5)) continue;
+        if (spacing.hasNeighbor(px, pn, 8.5)) continue;
         if (isBlockedPoint(px, pn, -1.3)) continue;
-        markGrid(px, pn);
+        spacing.mark(px, pn);
         palms.push({
           px,
           py: ctx.groundAt(px, pz) - 0.18,
@@ -1141,9 +789,9 @@ function buildMediterraneanTrees(sceneryGroup, track, map, ctx, standLayout, ren
       const pz = -pn;
       const gy = ctx.groundAt(px, pz);
       if (gy < 12 || gy > 62) continue;
-      if (hasNeighbor(px, pn, 6.2)) continue;
+      if (spacing.hasNeighbor(px, pn, 6.2)) continue;
       if (isBlockedPoint(px, pn, 0.5)) continue;
-      markGrid(px, pn);
+      spacing.mark(px, pn);
       const py = gy - 0.25;
       const yaw = r() * Math.PI * 2;
       const tint = r();
@@ -1167,157 +815,116 @@ function buildMediterraneanTrees(sceneryGroup, track, map, ctx, standLayout, ren
   const palmTrunkMat = floodlit(std('#765a40', { roughness: 0.92 }), 0.16);
   const palmFoliageMat = floodlit(std('#ffffff', { roughness: 0.82 }), 0.24);
 
-  const dummy = new THREE.Object3D();
-  const cTmp = new THREE.Color();
-
   // Shared conifer/olive trunks (InstancedMesh #1)
   if (trunkCount > 0) {
-    const trunkGeo = new THREE.CylinderGeometry(0.14, 0.28, 1.0, 6).translate(0, 0.5, 0);
-    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, trunkCount);
-    trunks.name = 'monaco-tree-trunks';
-    trunks.castShadow = false;
-    trunks.receiveShadow = false;
-    let idx = 0;
-    for (const t of cypresses) {
-      dummy.position.set(t.px, t.py, t.pz);
-      dummy.rotation.set(0, t.yaw, 0);
-      dummy.scale.set(t.scale * 0.85, t.scale * 2.4, t.scale * 0.85);
-      dummy.updateMatrix();
-      trunks.setMatrixAt(idx++, dummy.matrix);
-    }
-    for (const t of pines) {
-      dummy.position.set(t.px, t.py, t.pz);
-      dummy.rotation.set(0, t.yaw, 0);
-      dummy.scale.set(t.scale * 1.1, t.scale * 5.6, t.scale * 1.1);
-      dummy.updateMatrix();
-      trunks.setMatrixAt(idx++, dummy.matrix);
-    }
-    for (const t of olives) {
-      dummy.position.set(t.px, t.py, t.pz);
-      dummy.rotation.set(0, t.yaw, 0);
-      dummy.scale.set(t.scale * 1.0, t.scale * 3.0, t.scale * 1.0);
-      dummy.updateMatrix();
-      trunks.setMatrixAt(idx++, dummy.matrix);
-    }
-    trunks.instanceMatrix.needsUpdate = true;
-    sceneryGroup.add(trunks);
+    const trunkItems = [
+      ...cypresses.map((t) => ({ ...t, sx: t.scale * 0.85, sy: t.scale * 2.4 })),
+      ...pines.map((t) => ({ ...t, sx: t.scale * 1.1, sy: t.scale * 5.6 })),
+      ...olives.map((t) => ({ ...t, sx: t.scale * 1.0, sy: t.scale * 3.0 })),
+    ];
+    addInstancedLayer(sceneryGroup, {
+      name: 'monaco-tree-trunks',
+      geometry: new THREE.CylinderGeometry(0.14, 0.28, 1.0, 6).translate(0, 0.5, 0),
+      material: trunkMat,
+      items: trunkItems,
+      setMatrix: (t, dummy) => {
+        dummy.position.set(t.px, t.py, t.pz);
+        dummy.rotation.set(0, t.yaw, 0);
+        dummy.scale.set(t.sx, t.sy, t.sx);
+        dummy.updateMatrix();
+      },
+    });
   }
 
-  // Mediterranean Cypress spires (InstancedMesh #2)
-  if (cypresses.length > 0) {
-    const cypGeo = safeMerge([
+  const cypPalette = ['#1d3e23', '#244829', '#19351e', '#2b532f'];
+  addInstancedLayer(sceneryGroup, {
+    name: 'monaco-cypress-canopy',
+    geometry: safeMerge([
       new THREE.ConeGeometry(1.05, 4.2, 7).translate(0, 3.6, 0),
       new THREE.ConeGeometry(0.88, 4.6, 7).translate(0, 6.2, 0),
       new THREE.ConeGeometry(0.55, 3.8, 7).translate(0, 8.8, 0),
-    ]);
-    const cypMesh = new THREE.InstancedMesh(cypGeo, foliageMat, cypresses.length);
-    cypMesh.name = 'monaco-cypress-canopy';
-    cypMesh.castShadow = false;
-    cypMesh.receiveShadow = true;
-    const cypPalette = ['#1d3e23', '#244829', '#19351e', '#2b532f'];
-    cypresses.forEach((t, i) => {
+    ]),
+    material: foliageMat,
+    items: cypresses,
+    receiveShadow: true,
+    setMatrix: (t, dummy) => {
       dummy.position.set(t.px, t.py, t.pz);
       dummy.rotation.set(0, t.yaw, 0);
       dummy.scale.set(t.scale, t.scale * (0.95 + t.tint * 0.25), t.scale);
       dummy.updateMatrix();
-      cypMesh.setMatrixAt(i, dummy.matrix);
-      cTmp.set(cypPalette[(t.tint * cypPalette.length) | 0]).convertSRGBToLinear();
-      cypMesh.setColorAt(i, cTmp);
-    });
-    cypMesh.instanceMatrix.needsUpdate = true;
-    if (cypMesh.instanceColor) cypMesh.instanceColor.needsUpdate = true;
-    sceneryGroup.add(cypMesh);
-  }
+    },
+    setColor: (t, cTmp) => cTmp.set(cypPalette[(t.tint * cypPalette.length) | 0]).convertSRGBToLinear(),
+  });
 
-  // Mediterranean Umbrella Pines (InstancedMesh #3)
-  if (pines.length > 0) {
-    const pineGeo = safeMerge([
+  const pinePalette = ['#395d35', '#446b3b', '#2e4e2a', '#4f7443'];
+  addInstancedLayer(sceneryGroup, {
+    name: 'monaco-umbrella-pine-canopy',
+    geometry: safeMerge([
       new THREE.CylinderGeometry(1.9, 2.7, 1.4, 8).translate(0, 5.8, 0),
       new THREE.DodecahedronGeometry(2.35, 1).scale(1.15, 0.45, 1.15).translate(0, 6.7, 0),
-    ]);
-    const pineMesh = new THREE.InstancedMesh(pineGeo, foliageMat, pines.length);
-    pineMesh.name = 'monaco-umbrella-pine-canopy';
-    pineMesh.castShadow = false;
-    pineMesh.receiveShadow = true;
-    const pinePalette = ['#395d35', '#446b3b', '#2e4e2a', '#4f7443'];
-    pines.forEach((t, i) => {
+    ]),
+    material: foliageMat,
+    items: pines,
+    receiveShadow: true,
+    setMatrix: (t, dummy) => {
       dummy.position.set(t.px, t.py, t.pz);
       dummy.rotation.set(0, t.yaw, 0);
       dummy.scale.setScalar(t.scale);
       dummy.updateMatrix();
-      pineMesh.setMatrixAt(i, dummy.matrix);
-      cTmp.set(pinePalette[(t.tint * pinePalette.length) | 0]).convertSRGBToLinear();
-      pineMesh.setColorAt(i, cTmp);
-    });
-    pineMesh.instanceMatrix.needsUpdate = true;
-    if (pineMesh.instanceColor) pineMesh.instanceColor.needsUpdate = true;
-    sceneryGroup.add(pineMesh);
-  }
+    },
+    setColor: (t, cTmp) => cTmp.set(pinePalette[(t.tint * pinePalette.length) | 0]).convertSRGBToLinear(),
+  });
 
-  // Olive / Laurel broadleaf (InstancedMesh #4)
-  if (olives.length > 0) {
-    const oliveGeo = safeMerge([
+  const olivePalette = ['#577445', '#648252', '#4c673d', '#6f8b5b'];
+  addInstancedLayer(sceneryGroup, {
+    name: 'monaco-olive-canopy',
+    geometry: safeMerge([
       new THREE.DodecahedronGeometry(1.9, 1).scale(1.1, 0.8, 1.1).translate(0, 4.2, 0),
       new THREE.DodecahedronGeometry(1.35, 1).translate(0.45, 5.2, -0.3),
-    ]);
-    const oliveMesh = new THREE.InstancedMesh(oliveGeo, foliageMat, olives.length);
-    oliveMesh.name = 'monaco-olive-canopy';
-    oliveMesh.castShadow = false;
-    oliveMesh.receiveShadow = true;
-    const olivePalette = ['#577445', '#648252', '#4c673d', '#6f8b5b'];
-    olives.forEach((t, i) => {
+    ]),
+    material: foliageMat,
+    items: olives,
+    receiveShadow: true,
+    setMatrix: (t, dummy) => {
       dummy.position.set(t.px, t.py, t.pz);
       dummy.rotation.set(0, t.yaw, 0);
       dummy.scale.setScalar(t.scale);
       dummy.updateMatrix();
-      oliveMesh.setMatrixAt(i, dummy.matrix);
-      cTmp.set(olivePalette[(t.tint * olivePalette.length) | 0]).convertSRGBToLinear();
-      oliveMesh.setColorAt(i, cTmp);
-    });
-    oliveMesh.instanceMatrix.needsUpdate = true;
-    if (oliveMesh.instanceColor) oliveMesh.instanceColor.needsUpdate = true;
-    sceneryGroup.add(oliveMesh);
-  }
+    },
+    setColor: (t, cTmp) => cTmp.set(olivePalette[(t.tint * olivePalette.length) | 0]).convertSRGBToLinear(),
+  });
 
-  // Coastal Date Palms: curved trunk + pinnate feather crown (InstancedMesh #5 & #6)
   if (palms.length > 0) {
-    const palmTrunkGeo = buildCurvedPalmTrunkGeo();
-    const palmCrownGeo = buildPalmCrownGeo();
-    const palmTrunks = new THREE.InstancedMesh(palmTrunkGeo, palmTrunkMat, palms.length);
-    palmTrunks.name = 'monaco-palm-trunks';
-    palmTrunks.castShadow = false;
-    palmTrunks.receiveShadow = false;
-
-    const palmCrowns = new THREE.InstancedMesh(palmCrownGeo, palmFoliageMat, palms.length);
-    palmCrowns.name = 'monaco-palm-crowns';
-    palmCrowns.castShadow = false;
-    palmCrowns.receiveShadow = true;
-
     const palmPalette = ['#3f6e33', '#4d7d3a', '#355f2c', '#5a8742'];
-    palms.forEach((t, i) => {
-      dummy.position.set(t.px, t.py, t.pz);
-      dummy.rotation.set(0, t.yaw, 0);
-      dummy.scale.set(t.lean, t.h, t.lean);
-      dummy.updateMatrix();
-      palmTrunks.setMatrixAt(i, dummy.matrix);
-
-      // Trunk apex shifts by local (+0.85 * lean, h, 0) rotated by yaw around Y
-      const tipOffX = Math.cos(t.yaw) * 0.85 * t.lean;
-      const tipOffZ = -Math.sin(t.yaw) * 0.85 * t.lean;
-      const cScale = 0.85 + (t.h - 6.5) * 0.06;
-      dummy.position.set(t.px + tipOffX, t.py + t.h - 0.15, t.pz + tipOffZ);
-      dummy.rotation.set(0, t.yaw, 0);
-      dummy.scale.setScalar(cScale);
-      dummy.updateMatrix();
-      palmCrowns.setMatrixAt(i, dummy.matrix);
-
-      cTmp.set(palmPalette[(t.tint * palmPalette.length) | 0]).convertSRGBToLinear();
-      palmCrowns.setColorAt(i, cTmp);
+    addInstancedLayer(sceneryGroup, {
+      name: 'monaco-palm-trunks',
+      geometry: buildCurvedPalmTrunkGeo(),
+      material: palmTrunkMat,
+      items: palms,
+      setMatrix: (t, dummy) => {
+        dummy.position.set(t.px, t.py, t.pz);
+        dummy.rotation.set(0, t.yaw, 0);
+        dummy.scale.set(t.lean, t.h, t.lean);
+        dummy.updateMatrix();
+      },
     });
-    palmTrunks.instanceMatrix.needsUpdate = true;
-    palmCrowns.instanceMatrix.needsUpdate = true;
-    if (palmCrowns.instanceColor) palmCrowns.instanceColor.needsUpdate = true;
-    sceneryGroup.add(palmTrunks, palmCrowns);
+    addInstancedLayer(sceneryGroup, {
+      name: 'monaco-palm-crowns',
+      geometry: buildPalmCrownGeo('date'),
+      material: palmFoliageMat,
+      items: palms,
+      receiveShadow: true,
+      setMatrix: (t, dummy) => {
+        // Trunk apex shifts by local (+0.85 * lean, h, 0) rotated by yaw around Y
+        const tipOffX = Math.cos(t.yaw) * 0.85 * t.lean;
+        const tipOffZ = -Math.sin(t.yaw) * 0.85 * t.lean;
+        dummy.position.set(t.px + tipOffX, t.py + t.h - 0.15, t.pz + tipOffZ);
+        dummy.rotation.set(0, t.yaw, 0);
+        dummy.scale.setScalar(0.85 + (t.h - 6.5) * 0.06);
+        dummy.updateMatrix();
+      },
+      setColor: (t, cTmp) => cTmp.set(palmPalette[(t.tint * palmPalette.length) | 0]).convertSRGBToLinear(),
+    });
   }
 
   return {
@@ -1420,39 +1027,37 @@ function buildMonacoNightLights(sceneryGroup, track, map, ctx, standLayout) {
     const poleMat = floodlit(std('#343a42', { metalness: 0.55, roughness: 0.45 }), 0.22);
     const globeMat = lampMat('#fff3d6', '#ffd27d', 3.4);
 
-    const poles = new THREE.InstancedMesh(poleGeo, poleMat, lampSpots.length);
-    poles.name = 'monaco-streetlamp-poles';
-    poles.castShadow = false;
-    poles.receiveShadow = false;
-
-    const globes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 7, 5), globeMat, lampSpots.length);
-    globes.name = 'monaco-streetlamp-globes';
-    globes.castShadow = false;
-
-    const dummy = new THREE.Object3D();
-    lampSpots.forEach((lp, i) => {
-      dummy.position.set(lp.x, lp.y - 0.15, lp.z);
-      dummy.rotation.set(0, lp.yaw, 0);
-      dummy.scale.setScalar(1);
-      dummy.updateMatrix();
-      poles.setMatrixAt(i, dummy.matrix);
-
-      const gx = lp.x + Math.sin(lp.yaw) * 0.7;
-      const gz = lp.z + Math.cos(lp.yaw) * 0.7;
-      const gy = lp.y + poleH - 0.2;
-      dummy.position.set(gx, gy, gz);
-      dummy.rotation.set(0, 0, 0);
-      dummy.updateMatrix();
-      globes.setMatrixAt(i, dummy.matrix);
-
-      glowPos.push(gx, gy, gz);
-      cTmp.set('#ffd98f');
-      glowCols.push(cTmp.r, cTmp.g, cTmp.b);
-      glowSizes.push(13.5);
+    addInstancedLayer(sceneryGroup, {
+      name: 'monaco-streetlamp-poles',
+      geometry: poleGeo,
+      material: poleMat,
+      items: lampSpots,
+      setMatrix: (lp, dummy) => {
+        dummy.position.set(lp.x, lp.y - 0.15, lp.z);
+        dummy.rotation.set(0, lp.yaw, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+      },
     });
-    poles.instanceMatrix.needsUpdate = true;
-    globes.instanceMatrix.needsUpdate = true;
-    sceneryGroup.add(poles, globes);
+    addInstancedLayer(sceneryGroup, {
+      name: 'monaco-streetlamp-globes',
+      geometry: new THREE.SphereGeometry(0.3, 7, 5),
+      material: globeMat,
+      items: lampSpots,
+      setMatrix: (lp, dummy) => {
+        const gx = lp.x + Math.sin(lp.yaw) * 0.7;
+        const gz = lp.z + Math.cos(lp.yaw) * 0.7;
+        const gy = lp.y + poleH - 0.2;
+        dummy.position.set(gx, gy, gz);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        glowPos.push(gx, gy, gz);
+        cTmp.set('#ffd98f');
+        glowCols.push(cTmp.r, cTmp.g, cTmp.b);
+        glowSizes.push(13.5);
+      },
+    });
   }
 
   // Hillside street & coastal terrace warm twinkle accents tracing Monaco's mountain amphitheater
@@ -1477,52 +1082,12 @@ function buildMonacoNightLights(sceneryGroup, track, map, ctx, standLayout) {
     glowSizes.push(gy > 45 ? 14.5 : 11.5);
   }
 
-  if (glowPos.length > 0) {
-    const gg = new THREE.BufferGeometry();
-    gg.setAttribute('position', new THREE.Float32BufferAttribute(glowPos, 3));
-    gg.setAttribute('aColor', new THREE.Float32BufferAttribute(glowCols, 3));
-    gg.setAttribute('aSize', new THREE.Float32BufferAttribute(glowSizes, 1));
-    const glowMat = new THREE.ShaderMaterial({
-      uniforms: { uNight: night },
-      vertexShader: `
-        attribute vec3 aColor;
-        attribute float aSize;
-        uniform float uNight;
-        varying vec3 vCol;
-        void main() {
-          vCol = aColor;
-          if (uNight <= 0.005) {
-            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-            gl_PointSize = 0.0;
-            return;
-          }
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_Position = projectionMatrix * mv;
-          gl_PointSize = clamp(aSize * (520.0 / max(24.0, -mv.z)), 2.0, 38.0);
-        }
-      `,
-      fragmentShader: `
-        uniform float uNight;
-        varying vec3 vCol;
-        void main() {
-          if (uNight <= 0.005) discard;
-          vec2 c = gl_PointCoord - vec2(0.5);
-          float r2 = dot(c, c);
-          if (r2 > 0.25) discard;
-          float falloff = exp(-r2 * 18.0) * (1.0 - smoothstep(0.14, 0.25, r2));
-          gl_FragColor = vec4(vCol * uNight * falloff * 0.82, falloff * uNight);
-        }
-      `,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      fog: false,
-    });
-    const points = new THREE.Points(gg, glowMat);
-    points.name = 'monaco-night-glow-points';
-    points.frustumCulled = false;
-    sceneryGroup.add(points);
-  }
+  buildNightGlowPoints(sceneryGroup, {
+    name: 'monaco-night-glow-points',
+    positions: glowPos,
+    colors: glowCols,
+    sizes: glowSizes,
+  });
 
   return { lampCount: lampSpots.length, glowPointCount: glowSizes.length };
 }

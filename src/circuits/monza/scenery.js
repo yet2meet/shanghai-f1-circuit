@@ -1,10 +1,18 @@
 import * as THREE from 'three';
 import clipping from 'polygon-clipping';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { asGround } from '../../osm.js';
 import { groundDetail } from '../../textures.js';
 import { makePath, ribbon, rng, std, V, wall } from '../../util.js';
 import { buildFootprints } from '../../building-kit.js';
+import { ensureCCW, ensureCW, safeMerge } from '../../geo-kit.js';
+import {
+  addInstancedLayer,
+  flatPolys,
+  ribbonOutline,
+  safeDiff,
+  safeUnion,
+  shapesFromPolys,
+} from '../../scenery-kit.js';
 import { meshBatch, sign } from '../../mesh-kit.js';
 import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../circuit-kit.js';
 import { GATES } from './stands.js';
@@ -16,69 +24,8 @@ const DECK_Y = 5.65;
 const mix = THREE.MathUtils.lerp;
 const ramp = THREE.MathUtils.smoothstep;
 
-function polygon(p) {
-  return [[p]];
-}
-
-function ribbonOutline(path, half, from = 0, to = path.N - 1) {
-  const side = sign => path.pts.slice(from, to + 1).map((p, j) => {
-    const q = p.clone().addScaledVector(path.nor[from + j], half * sign);
-    return [Math.round(q.x * 1000) / 1000, Math.round(-q.z * 1000) / 1000];
-  });
-  return [...side(1), ...side(-1).reverse()];
-}
-
-function shapes(polygons) {
-  const points = p => p.map(([x, n]) => new THREE.Vector2(x, n));
-  return polygons.map(([outline, ...holes]) => {
-    const shape = new THREE.Shape(points(outline));
-    shape.holes = holes.map(h => new THREE.Path(points(h)));
-    return shape;
-  });
-}
-
-function flat(parent, polys, y, material, order, name) {
-  if (!polys.length) return;
-  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shapes(polys)).rotateX(-Math.PI / 2).translate(0, y, 0), material);
-  mesh.name = name;
-  parent.add(asGround(mesh, order));
-}
-
-function signedArea(poly) {
-  let a = 0;
-  for (let i = 0; i < poly.length; i++) {
-    const [x1, n1] = poly[i];
-    const [x2, n2] = poly[(i + 1) % poly.length];
-    a += x1 * n2 - x2 * n1;
-  }
-  return a / 2;
-}
-
-const ensureCCW = poly => signedArea(poly) < 0 ? [...poly].reverse() : poly;
-const ensureCW = poly => signedArea(poly) > 0 ? [...poly].reverse() : poly;
-
-function safeUnion(polys) {
-  const clean = polys.filter(p => Array.isArray(p) && p.length && p[0]?.[0]?.length >= 3);
-  if (!clean.length) return [];
-  let acc = clean[0];
-  for (let i = 1; i < clean.length; i += 24) {
-    const slice = clean.slice(i, i + 24);
-    try { acc = clipping.union(acc, ...slice); } catch {
-      for (const p of slice) try { acc = clipping.union(acc, p); } catch {}
-    }
-  }
-  return acc;
-}
-
-function safeDiff(subject, clips) {
-  const validClips = clips.filter(c => Array.isArray(c) && c.length);
-  if (!subject.length || !validClips.length) return subject;
-  try { return clipping.difference(subject, ...validClips); } catch {
-    let cur = subject;
-    for (const c of validClips) try { cur = clipping.difference(cur, c); } catch {}
-    return cur;
-  }
-}
+const polygon = (p) => [[p]];
+const flat = (parent, polys, y, material, order, name) => flatPolys(parent, polys, y, material, order, name, { curveSegments: 12 });
 
 function roadSurfaces(scene, map, track) {
   const root = new THREE.Group();
@@ -213,7 +160,7 @@ function roadSurfaces(scene, map, track) {
   flat(root, pavement, SURFACE, drive, -2.2, 'monza-drive-pavement');
   flat(root, paths, SURFACE, walk, -2.15, 'monza-walk-pavement');
   if (markGeos.length) {
-    const markMesh = new THREE.Mesh(mergeGeometries(markGeos, false), markMat);
+    const markMesh = new THREE.Mesh(safeMerge(markGeos, { dispose: true }), markMat);
     markMesh.name = 'monza-road-markings';
     root.add(asGround(markMesh, -2.05));
   }
@@ -223,7 +170,7 @@ function roadSurfaces(scene, map, track) {
 }
 
 function trees(scene, land, raceAt, pitAt, banking, buildingsAt, standEdgeAt, roadAt) {
-  const rand = rng(451206), matrix = new THREE.Matrix4(), color = new THREE.Color();
+  const rand = rng(451206);
   const points = [];
   for (const area of land.filter(a => a.kind === 'wood')) {
     const [x0, n0, x1, n1] = bounds(area.p);
@@ -237,18 +184,29 @@ function trees(scene, land, raceAt, pitAt, banking, buildingsAt, standEdgeAt, ro
       points.push({ x, z, h, radius });
     }
   }
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.31, 1, 5),
-    std('#6b5d49', {}, 0.10), points.length);
-  const canopy = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1),
-    std('#fff', {}, 0.12), points.length);
   const palette = ['#405e3a', '#496b3d', '#55794a', '#60834b', '#537550'];
-  points.forEach(({ x, z, h, radius }, i) => {
-    trunks.setMatrixAt(i, matrix.makeScale(1, h * 0.68, 1).setPosition(x, h * 0.34, z));
-    canopy.setMatrixAt(i, matrix.makeScale(radius, h * 0.42, radius * 0.97).setPosition(x, h * 0.66, z));
-    canopy.setColorAt(i, color.set(palette[Math.floor(rand() * palette.length)]));
+  addInstancedLayer(scene, {
+    geometry: new THREE.CylinderGeometry(0.15, 0.31, 1, 5),
+    material: std('#6b5d49', {}, 0.10),
+    items: points,
+    setMatrix: ({ x, z, h }, d) => {
+      d.position.set(x, h * 0.34, z);
+      d.scale.set(1, h * 0.68, 1);
+      d.updateMatrix();
+    },
   });
-  canopy.receiveShadow = true;
-  scene.add(trunks, canopy);
+  addInstancedLayer(scene, {
+    geometry: new THREE.IcosahedronGeometry(1, 1),
+    material: std('#fff', {}, 0.12),
+    items: points,
+    receiveShadow: true,
+    setMatrix: ({ x, z, h, radius }, d) => {
+      d.position.set(x, h * 0.66, z);
+      d.scale.set(radius, h * 0.42, radius * 0.97);
+      d.updateMatrix();
+    },
+    setColor: (_, c) => c.set(palette[Math.floor(rand() * palette.length)]),
+  });
 }
 
 function infieldCover(track, ovalEdge) {
@@ -316,5 +274,5 @@ export function groundWithPortals(ground, cuts) {
   if (!cuts.length) return;
   const board = polygon([[-7000, -7000], [7000, -7000], [7000, 7000], [-7000, 7000]]);
   ground.geometry.dispose();
-  ground.geometry = new THREE.ShapeGeometry(shapes(clipping.difference(board, cuts)));
+  ground.geometry = new THREE.ShapeGeometry(shapesFromPolys(clipping.difference(board, cuts)));
 }

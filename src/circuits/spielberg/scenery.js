@@ -3,16 +3,24 @@
 // Driving Center dynamic tracks, waters, helipad, Landhotel Schönberghof, 475 slope-grounded buildings,
 // Gates A–F portals, and shadow-free InstancedMesh Styrian conifer/mixed woodland.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { asGround } from '../../osm.js';
 import { drawFacadeGrid } from '../../facade-shader.js';
 import { groundDetail } from '../../textures.js';
-import { canvasTex, floodlit, lampMat, nightEmissives, ribbon, rng, std, V } from '../../util.js';
+import { canvasTex, floodlit, lampMat, ribbon, rng, std, V } from '../../util.js';
 import { meshBatch, sign } from '../../mesh-kit.js';
 import { bounds, contains, indexPath, polygonIndex, sampleLine } from '../../circuit-kit.js';
-import { computeOBB, ensureCCW, polyAreaAbs, scaleBoxUVs, toPairs } from '../../geo-kit.js';
+import { computeOBB, distToSegSq2D, polyAreaAbs, safeMerge, toPairs } from '../../geo-kit.js';
 import { buildSegmentedRibbon, getOsmGroup, terrainPolyGeo } from '../../roads-kit.js';
 import { buildBuildingVolume } from '../../building-kit.js';
+import {
+  addFlatRoofCap,
+  addFootprintHippedRoof,
+  addInstancedLayer,
+  addOBBGableRoof,
+  createLitCanvasMaterial,
+  createSegmentGrid,
+  makeTileRoofMat,
+} from '../../scenery-kit.js';
 import { groundAt } from './terrain.js';
 import standLayout from './stand-layout.json';
 
@@ -33,20 +41,7 @@ const GATE_COLORS = {
   green: '#3a8764',
 };
 
-const smoothstep = (a, b, x) => {
-  const t = THREE.MathUtils.clamp((x - a) / (b - a || 1), 0, 1);
-  return t * t * (3 - 2 * t);
-};
-
-function distToSegSq(px, pz, ax, az, bx, bz) {
-  const dx = bx - ax;
-  const dz = bz - az;
-  const l2 = dx * dx + dz * dz || 1;
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2));
-  const rx = px - (ax + dx * t);
-  const rz = pz - (az + dz * t);
-  return rx * rx + rz * rz;
-}
+const smoothstep = THREE.MathUtils.smoothstep;
 
 function buildAustrianFlagRunoffs(osmGroup, track) {
   const flagTex = canvasTex(512, 512, (c, w, h) => {
@@ -126,9 +121,7 @@ function buildAustrianFlagRunoffs(osmGroup, track) {
   }
 
   if (geos.length) {
-    const merged = mergeGeometries(geos, false);
-    geos.forEach((g) => g.dispose());
-    const mesh = new THREE.Mesh(merged, mat);
+    const mesh = new THREE.Mesh(safeMerge(geos, { dispose: true }), mat);
     mesh.name = 'spielberg-austrian-flag-runoffs';
     osmGroup.add(asGround(mesh, -1.32));
   }
@@ -148,10 +141,8 @@ function buildWatersAndParking(osmGroup, map) {
     if (g) waterGeos.push(g);
   }
   if (waterGeos.length) {
-    const merged = mergeGeometries(waterGeos, false);
-    waterGeos.forEach((g) => g.dispose());
     const mesh = new THREE.Mesh(
-      merged,
+      safeMerge(waterGeos, { dispose: true }),
       floodlit(std('#2d5c6c', { roughness: 0.22, metalness: 0.34, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 0.18),
     );
     mesh.name = 'spielberg-waters';
@@ -165,10 +156,8 @@ function buildWatersAndParking(osmGroup, map) {
     if (g) parkGeos.push(g);
   }
   if (parkGeos.length) {
-    const merged = mergeGeometries(parkGeos, false);
-    parkGeos.forEach((g) => g.dispose());
     const mesh = new THREE.Mesh(
-      merged,
+      safeMerge(parkGeos, { dispose: true }),
       groundDetail(floodlit(std('#565b62', { roughness: 0.94, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 0.22), 'asphalt', { size: 4, k: 0.45, mk: 0.14 }),
     );
     mesh.name = 'spielberg-parking';
@@ -385,22 +374,18 @@ function buildRoadsAndDrivingCenter(osmGroup, sceneryGroup, map, track, trackInd
     }
   }
   if (dcGeos.length) {
-    const merged = mergeGeometries(dcGeos, false);
-    dcGeos.forEach((g) => g.dispose());
     const mat = groundDetail(
       floodlit(std('#535962', { roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 0.32),
       'asphalt',
       { size: 3, k: 0.52, mk: 0.12 },
     );
-    const mesh = new THREE.Mesh(merged, mat);
+    const mesh = new THREE.Mesh(safeMerge(dcGeos, { dispose: true }), mat);
     mesh.name = 'spielberg-driving-center';
     osmGroup.add(asGround(mesh, -3.6));
   }
   if (dcEdgeGeos.length) {
-    const merged = mergeGeometries(dcEdgeGeos, false);
-    dcEdgeGeos.forEach((g) => g.dispose());
     const mat = floodlit(std('#eef0f2', { roughness: 0.82, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 0.36);
-    const mesh = new THREE.Mesh(merged, mat);
+    const mesh = new THREE.Mesh(safeMerge(dcEdgeGeos, { dispose: true }), mat);
     mesh.name = 'spielberg-driving-center-edges';
     osmGroup.add(asGround(mesh, -3.4));
   }
@@ -473,22 +458,18 @@ function buildRoadsAndDrivingCenter(osmGroup, sceneryGroup, map, track, trackInd
   for (const [key, name, col, detailKind, order] of roadDefs) {
     const geos = buckets[key];
     if (!geos.length) continue;
-    const merged = mergeGeometries(geos, false);
-    geos.forEach((g) => g.dispose());
     const mat = groundDetail(
       floodlit(std(col, { roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 0.26),
       detailKind,
       { size: 3.5, k: 0.32, mk: 0.08 },
     );
-    const m = new THREE.Mesh(merged, mat);
+    const m = new THREE.Mesh(safeMerge(geos, { dispose: true }), mat);
     m.name = name;
     osmGroup.add(asGround(m, order));
   }
   if (buckets.markings.length) {
-    const merged = mergeGeometries(buckets.markings, false);
-    buckets.markings.forEach((g) => g.dispose());
     const mat = floodlit(std('#eef0f2', { roughness: 0.82, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 0.38);
-    const m = new THREE.Mesh(merged, mat);
+    const m = new THREE.Mesh(safeMerge(buckets.markings, { dispose: true }), mat);
     m.name = 'spielberg-road-markings';
     osmGroup.add(asGround(m, -2.15));
   }
@@ -556,219 +537,6 @@ function buildHelipad(osmGroup, sceneryGroup, map) {
   bBatch.flush();
 }
 
-/** OBB-aligned pitched gable roof with closed gables, eaves fascia, ridge cap, chimney & optional dormer. */
-function addOBBGableRoof(batch, roofMat, gableMat, trimMat, chimneyMat, chimneyCapMat, obb, roofY, ridgeH, opts = {}) {
-  const len = obb.len + 0.95;
-  const span = obb.span + 0.95;
-  const half = span * 0.5;
-  const slopeLen = Math.hypot(half, ridgeH);
-  const slopeAng = Math.atan2(ridgeH, half);
-  const yaw = Math.atan2(obb.un, obb.ux);
-  const mBase = new THREE.Matrix4()
-    .makeTranslation(obb.cx, roofY, -obb.cn)
-    .multiply(new THREE.Matrix4().makeRotationY(yaw));
-
-  for (const side of [-1, 1]) {
-    const plane = scaleBoxUVs(new THREE.BoxGeometry(len, 0.16, slopeLen), len / 2.6, slopeLen / 2.6);
-    const m = mBase.clone()
-      .multiply(new THREE.Matrix4().makeTranslation(0, ridgeH * 0.5, -side * half * 0.5))
-      .multiply(new THREE.Matrix4().makeRotationX(side * slopeAng));
-    batch.add(roofMat, plane.applyMatrix4(m));
-
-    // Eave fascia trim strip along each roof slope edge
-    const fascia = new THREE.BoxGeometry(len + 0.06, 0.22, 0.12)
-      .translate(0, -0.05, -side * (half - 0.04));
-    batch.add(trimMat, fascia.applyMatrix4(mBase));
-  }
-
-  // Ridge cap beam along peak
-  batch.add(trimMat, new THREE.BoxGeometry(len + 0.12, 0.22, 0.34)
-    .translate(0, ridgeH + 0.06, 0)
-    .applyMatrix4(mBase));
-
-  // Closed triangular gable end walls (strict outward winding)
-  const xh = obb.len * 0.5;
-  const zh = obb.span * 0.5;
-  const gPos = [
-    // +X gable
-    xh, -0.05, zh,
-    xh, -0.05, -zh,
-    xh, ridgeH + 0.02, 0,
-    // -X gable
-    -xh, -0.05, -zh,
-    -xh, -0.05, zh,
-    -xh, ridgeH + 0.02, 0,
-  ];
-  const gUvs = [
-    0, 0, zh / 4.2, 0, zh / 8.4, (ridgeH + 0.07) / 6,
-    0, 0, zh / 4.2, 0, zh / 8.4, (ridgeH + 0.07) / 6,
-  ];
-  const gableGeo = new THREE.BufferGeometry();
-  gableGeo.setAttribute('position', new THREE.Float32BufferAttribute(gPos, 3));
-  gableGeo.setAttribute('uv', new THREE.Float32BufferAttribute(gUvs, 2));
-  gableGeo.computeVertexNormals();
-  batch.add(gableMat, gableGeo.applyMatrix4(mBase));
-
-  // Bargeboard trim along both gable rakes
-  const rakeLen = Math.hypot(zh + 0.45, ridgeH);
-  const rakeAng = Math.atan2(ridgeH, zh + 0.45);
-  for (const xSide of [-1, 1]) {
-    for (const zSide of [-1, 1]) {
-      const barge = new THREE.BoxGeometry(0.18, 0.22, rakeLen);
-      const bm = mBase.clone()
-        .multiply(new THREE.Matrix4().makeTranslation(xSide * (len * 0.5 - 0.08), ridgeH * 0.5, -zSide * (half * 0.5)))
-        .multiply(new THREE.Matrix4().makeRotationX(zSide * rakeAng));
-      batch.add(trimMat, barge.applyMatrix4(bm));
-    }
-  }
-
-  // Chimney stack + cap
-  if (opts.chimney) {
-    const chH = ridgeH * 0.55 + 1.0;
-    const chX = obb.len * 0.22;
-    const chZ = -obb.span * 0.16;
-    batch.add(chimneyMat, new THREE.BoxGeometry(0.68, chH, 0.68)
-      .translate(chX, ridgeH * 0.42 + chH * 0.5, chZ)
-      .applyMatrix4(mBase));
-    batch.add(chimneyCapMat, new THREE.BoxGeometry(0.84, 0.14, 0.84)
-      .translate(chX, ridgeH * 0.42 + chH + 0.06, chZ)
-      .applyMatrix4(mBase));
-  }
-
-  // Optional protruding roof dormer (老虎窗)
-  if (opts.dormer && obb.len >= 9.5 && obb.span >= 6.2) {
-    const dSide = opts.dormerSide ?? 1;
-    const dOffZ = dSide * (half * 0.46);
-    const dY = ridgeH * 0.44;
-    batch.add(gableMat, new THREE.BoxGeometry(2.1, 1.25, 1.85)
-      .translate(0, dY + 0.48, dOffZ)
-      .applyMatrix4(mBase));
-    batch.add(roofMat, scaleBoxUVs(new THREE.BoxGeometry(2.45, 0.16, 2.25), 1, 1)
-      .translate(0, dY + 1.15, dOffZ)
-      .applyMatrix4(mBase));
-  }
-}
-
-/** Footprint-matched sloped hipped roof with overhanging eave fascia and optional chimney. */
-function addFootprintHippedRoof(batch, roofMat, trimMat, chimneyMat, chimneyCapMat, poly, roofY, ridgeH, opts = {}) {
-  const ccw = ensureCCW(poly);
-  const n = ccw.length;
-  let cx = 0, cn = 0;
-  for (const [x, nn] of ccw) {
-    cx += x;
-    cn += nn;
-  }
-  cx /= n;
-  cn /= n;
-
-  const [x0, n0, x1, n1] = bounds(ccw);
-  const inset = Math.min(3.2, Math.min(x1 - x0, n1 - n0) * 0.25);
-  const eavePts = ccw.map(([x, nn]) => {
-    const d = Math.hypot(x - cx, nn - cn) || 1;
-    return [x + (x - cx) / d * 0.55, nn + (nn - cn) / d * 0.55];
-  });
-  const topPts = ccw.map(([x, nn]) => {
-    const d = Math.hypot(x - cx, nn - cn) || 1;
-    const f = Math.max(0.22, 1 - inset / d);
-    return [cx + (x - cx) * f, cn + (nn - cn) * f];
-  });
-
-  const pos = [];
-  const uvs = [];
-  const idx = [];
-  const trimPos = [];
-  const trimUvs = [];
-  const trimIdx = [];
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    const [ax, an] = eavePts[i];
-    const [bx, bn] = eavePts[j];
-    const [cxT, cnT] = topPts[j];
-    const [dxT, dnT] = topPts[i];
-    const edgeLen = Math.hypot(bx - ax, bn - an);
-    const slopeLen = Math.hypot((cxT + dxT - ax - bx) * 0.5, (cnT + dnT - an - bn) * 0.5, ridgeH);
-    const base = pos.length / 3;
-    pos.push(
-      ax, roofY - 0.08, -an,
-      bx, roofY - 0.08, -bn,
-      cxT, roofY + ridgeH, -cnT,
-      dxT, roofY + ridgeH, -dnT,
-    );
-    uvs.push(0, 0, edgeLen / 2.6, 0, edgeLen / 2.6, slopeLen / 2.6, 0, slopeLen / 2.6);
-    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
-
-    // Eave fascia skirt
-    const tBase = trimPos.length / 3;
-    trimPos.push(
-      ax, roofY - 0.26, -an,
-      bx, roofY - 0.26, -bn,
-      bx, roofY - 0.04, -bn,
-      ax, roofY - 0.04, -an,
-    );
-    trimUvs.push(0, 0, edgeLen / 2, 0, edgeLen / 2, 1, 0, 1);
-    trimIdx.push(tBase, tBase + 1, tBase + 2, tBase, tBase + 2, tBase + 3);
-  }
-  const contour = topPts.map(([x, nn]) => new THREE.Vector2(x, nn));
-  const tris = THREE.ShapeUtils.triangulateShape(contour, []);
-  const topBase = pos.length / 3;
-  for (const [x, nn] of topPts) {
-    pos.push(x, roofY + ridgeH, -nn);
-    uvs.push(x / 2.6, nn / 2.6);
-  }
-  for (const [a, b, c] of tris) idx.push(topBase + a, topBase + b, topBase + c);
-
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  batch.add(roofMat, g);
-
-  const tg = new THREE.BufferGeometry();
-  tg.setAttribute('position', new THREE.Float32BufferAttribute(trimPos, 3));
-  tg.setAttribute('uv', new THREE.Float32BufferAttribute(trimUvs, 2));
-  tg.setIndex(trimIdx);
-  tg.computeVertexNormals();
-  batch.add(trimMat, tg);
-
-  if (opts.chimney) {
-    const chH = 1.35;
-    batch.add(chimneyMat, new THREE.BoxGeometry(0.7, chH, 0.7).translate(cx + 0.8, roofY + ridgeH + chH * 0.35, -cn + 0.6));
-    batch.add(chimneyCapMat, new THREE.BoxGeometry(0.86, 0.14, 0.86).translate(cx + 0.8, roofY + ridgeH + chH * 0.85 + 0.06, -cn + 0.6));
-  }
-}
-
-/** Add a flat roof slab with coping parapet around non-pitched building footprints. */
-function addFlatRoofCap(batch, roofMat, trimMat, poly, roofY) {
-  const ccw = ensureCCW(poly);
-  const contour = ccw.map(([x, n]) => new THREE.Vector2(x, n));
-  const tris = THREE.ShapeUtils.triangulateShape(contour, []);
-  const pos = [], uvs = [], idx = [];
-  for (const [x, n] of ccw) {
-    pos.push(x, roofY, -n);
-    uvs.push(x / 4, n / 4);
-  }
-  for (const [a, b, c] of tris) idx.push(a, b, c);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  batch.add(roofMat, g);
-
-  for (let i = 0; i < ccw.length; i++) {
-    const [ax, an] = ccw[i];
-    const [bx, bn] = ccw[(i + 1) % ccw.length];
-    const len = Math.hypot(bx - ax, bn - an);
-    if (len < 0.8) continue;
-    const yaw = Math.atan2(bn - an, bx - ax);
-    const coping = new THREE.BoxGeometry(len + 0.16, 0.28, 0.26)
-      .rotateY(yaw)
-      .translate((ax + bx) * 0.5, roofY + 0.08, -(an + bn) * 0.5);
-    batch.add(trimMat, coping);
-  }
-}
-
 /** Protruding Styrian alpine wooden balcony with balustrade and planter box. */
 function addAlpineBalcony(batch, trimMat, flowerBoxMat, obb, balconyY, side = 1) {
   const w = Math.min(obb.len * 0.64, 7.6);
@@ -794,47 +562,6 @@ function addAlpineBalcony(batch, trimMat, flowerBoxMat, obb, balconyY, side = 1)
 
 function buildHotelAndBuildings(sceneryGroup, map, track, trackIndex, pitIndex) {
   const camBuildings = [];
-
-  const makeTileRoofMat = (baseHex, darkHex, lightHex, mode = 'clay', seed = 101) => {
-    const tex = canvasTex(256, 256, (c, w, h) => {
-      c.fillStyle = baseHex;
-      c.fillRect(0, 0, w, h);
-      const r = rng(seed);
-      if (mode === 'seam') {
-        const cols = 12, cw = w / cols;
-        for (let i = 0; i < cols; i++) {
-          c.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.06)';
-          c.fillRect(i * cw, 0, cw, h);
-          c.fillStyle = darkHex;
-          c.fillRect(i * cw, 0, 2, h);
-          c.fillStyle = lightHex;
-          c.fillRect(i * cw + 2, 0, 1, h);
-        }
-      } else {
-        const rows = 14, cols = 12, rh = h / rows, cw = w / cols;
-        for (let row = 0; row < rows; row++) {
-          const off = (row % 2) * (cw * 0.5);
-          for (let col = -1; col <= cols; col++) {
-            const x = col * cw + off;
-            const y = row * rh;
-            c.fillStyle = r() < 0.35 ? darkHex : r() < 0.7 ? baseHex : lightHex;
-            c.globalAlpha = 0.32;
-            c.fillRect(x + 1, y + 1, cw - 2, rh - 2);
-            c.globalAlpha = 1;
-            c.fillStyle = 'rgba(0,0,0,0.22)';
-            c.fillRect(x, y + rh - 2, cw, 2);
-            c.fillStyle = 'rgba(0,0,0,0.12)';
-            c.fillRect(x, y, 1.5, rh);
-          }
-        }
-      }
-    }, [1, 1]);
-    return floodlit(new THREE.MeshStandardMaterial({
-      map: tex,
-      roughness: mode === 'seam' ? 0.74 : 0.83,
-      metalness: mode === 'seam' ? 0.14 : 0.02,
-    }), 0.18);
-  };
 
   const makeAlpineFacadeMat = ({
     wall, upperTimber = null, trim = '#f0ece3', shutter = '#3c5943',
@@ -942,24 +669,20 @@ function buildHotelAndBuildings(sceneryGroup, map, track, trackIndex, pitIndex) 
       }
     };
 
-    const mapTex = canvasTex(512, 512, (c, w, h) => drawSet(c, w, h, false), [1, 1]);
-    const litTex = canvasTex(512, 512, (c, w, h) => drawSet(c, w, h, true), [1, 1]);
-    const mat = floodlit(new THREE.MeshStandardMaterial({
-      map: mapTex,
-      emissive: '#ffffff',
-      emissiveMap: litTex,
-      emissiveIntensity: 0,
+    return createLitCanvasMaterial({
+      drawDay: (c, w, h) => drawSet(c, w, h, false),
+      drawLit: (c, w, h) => drawSet(c, w, h, true),
       roughness: 0.82,
-    }), 0.18);
-    nightEmissives.push({ m: mat, max: 1.35 });
-    return mat;
+      flood: 0.18,
+      maxEmissive: 1.35,
+    });
   };
 
   // Shared materials
   const plinthMat = floodlit(std('#76736c', { roughness: 0.92 }), 0.14);
-  const terracottaRoofMat = makeTileRoofMat('#964935', '#6b3122', '#ad5d45', 'clay', 201);
-  const brownTileRoofMat = makeTileRoofMat('#674333', '#492d21', '#7d5340', 'clay', 202);
-  const slateRoofMat = makeTileRoofMat('#47505c', '#313842', '#5b6675', 'seam', 203);
+  const terracottaRoofMat = makeTileRoofMat({ baseHex: '#964935', darkHex: '#6b3122', lightHex: '#ad5d45', mode: 'clay', seed: 201 });
+  const brownTileRoofMat = makeTileRoofMat({ baseHex: '#674333', darkHex: '#492d21', lightHex: '#7d5340', mode: 'clay', seed: 202 });
+  const slateRoofMat = makeTileRoofMat({ baseHex: '#47505c', darkHex: '#313842', lightHex: '#5b6675', mode: 'seam', seed: 203 });
   const eaveTrimMat = floodlit(std('#4c3726', { roughness: 0.85 }), 0.16);
   const chimneyMat = floodlit(std('#d5cdbd', { roughness: 0.9 }), 0.16);
   const chimneyCapMat = floodlit(std('#394048', { roughness: 0.72 }), 0.14);
@@ -1037,9 +760,9 @@ function buildHotelAndBuildings(sceneryGroup, map, track, trackIndex, pitIndex) 
   }, [1, 1]);
   const garageMat = floodlit(new THREE.MeshStandardMaterial({ map: garageTex, roughness: 0.82 }), 0.18);
 
-  // Hotel facade canvas texture + warm night emissive map
-  const drawHotelSet = (c, w, h, emissiveOnly) => {
-    if (emissiveOnly) {
+  const hotelMat = createLitCanvasMaterial({
+    drawDay: (c, w, h) => drawFacadeGrid(c, w, h, '#efe7d8', '#735133', '#49667d', '#cfc4b2', 4, 4),
+    drawLit: (c, w, h) => {
       c.fillStyle = '#000000';
       c.fillRect(0, 0, w, h);
       const r = rng(777);
@@ -1052,19 +775,15 @@ function buildHotelAndBuildings(sceneryGroup, map, track, trackIndex, pitIndex) 
           }
         }
       }
-    } else {
-      drawFacadeGrid(c, w, h, '#efe7d8', '#735133', '#49667d', '#cfc4b2', 4, 4);
-    }
-  };
-  const hotelTex = canvasTex(512, 512, (c, w, h) => drawHotelSet(c, w, h, false), [1, 1]);
-  const hotelLitTex = canvasTex(512, 512, (c, w, h) => drawHotelSet(c, w, h, true), [1, 1]);
-  const hotelMat = floodlit(new THREE.MeshStandardMaterial({
-    map: hotelTex, emissive: '#ffffff', emissiveMap: hotelLitTex, emissiveIntensity: 0, roughness: 0.76,
-  }), 0.25);
-  nightEmissives.push({ m: hotelMat, max: 1.45 });
+    },
+    roughness: 0.76,
+    flood: 0.25,
+    maxEmissive: 1.45,
+  });
 
-  const drawCommSet = (c, w, h, emissiveOnly) => {
-    if (emissiveOnly) {
+  const commercialMat = createLitCanvasMaterial({
+    drawDay: (c, w, h) => drawFacadeGrid(c, w, h, '#d7dce2', '#959ca6', '#547086', '#afb6bf', 3, 5),
+    drawLit: (c, w, h) => {
       c.fillStyle = '#000000';
       c.fillRect(0, 0, w, h);
       const r = rng(888);
@@ -1077,18 +796,23 @@ function buildHotelAndBuildings(sceneryGroup, map, track, trackIndex, pitIndex) 
           }
         }
       }
-    } else {
-      drawFacadeGrid(c, w, h, '#d7dce2', '#959ca6', '#547086', '#afb6bf', 3, 5);
-    }
-  };
-  const commercialTex = canvasTex(512, 512, (c, w, h) => drawCommSet(c, w, h, false), [1, 1]);
-  const commercialLitTex = canvasTex(512, 512, (c, w, h) => drawCommSet(c, w, h, true), [1, 1]);
-  const commercialMat = floodlit(new THREE.MeshStandardMaterial({
-    map: commercialTex, emissive: '#ffffff', emissiveMap: commercialLitTex, emissiveIntensity: 0, roughness: 0.74,
-  }), 0.22);
-  nightEmissives.push({ m: commercialMat, max: 1.2 });
+    },
+    roughness: 0.74,
+    flood: 0.22,
+    maxEmissive: 1.2,
+  });
 
   const batch = meshBatch(sceneryGroup, { castShadow: true, receiveShadow: true });
+  const hippedOpts = {
+    normalizeWinding: true,
+    eaveOut: 0.55,
+    insetFrac: 0.25,
+    minTopFrac: 0.22,
+    trimDrop: 0.26,
+    chimneyHeight: 1.35,
+    chimneyOffX: 0.8,
+    chimneyOffN: 0.6,
+  };
 
   // 1. Landhotel Schönberghof (155581853) above T3–T4 north ridge
   let hotelBox = null;
@@ -1113,7 +837,9 @@ function buildHotelAndBuildings(sceneryGroup, map, track, trackIndex, pitIndex) 
     const eaveY = terraceY + 7.6;
     batch.add(plinthMat, buildBuildingVolume(hp, floorY, terraceY, 10, 6));
     batch.add(hotelMat, buildBuildingVolume(hp, terraceY - 0.08, eaveY, 12, 8.2, false));
-    addFootprintHippedRoof(batch, terracottaRoofMat, eaveTrimMat, chimneyMat, chimneyCapMat, hp, eaveY, 2.8, { chimney: true });
+    addFootprintHippedRoof(batch, {
+      roof: terracottaRoofMat, trim: eaveTrimMat, chimney: chimneyMat, chimneyCap: chimneyCapMat,
+    }, hp, eaveY, 2.8, { ...hippedOpts, chimney: true });
 
     // South-facing alpine wooden balcony overlooking T3–T4
     const hObb = computeOBB(hp);
@@ -1226,8 +952,19 @@ function buildHotelAndBuildings(sceneryGroup, map, track, trackIndex, pitIndex) 
     if (hasPitched) {
       const isResidential = kind === 'yes' || kind === 'house' || kind === 'detached' || kind === 'apartments';
       if (nearRect) {
-        addOBBGableRoof(batch, roofMat, gableMat, eaveTrimMat, chimneyMat, chimneyCapMat, obb, eaveY, ridge, {
+        addOBBGableRoof(batch, {
+          roof: roofMat, trim: eaveTrimMat, gable: gableMat, chimney: chimneyMat, chimneyCap: chimneyCapMat,
+        }, obb, eaveY, ridge, {
+          overhang: 0.95,
+          gableUvDiv: 4.2,
+          bargeboards: true,
           chimney: isResidential && addChimney,
+          chimneyMinLen: 0,
+          chimneyMinSpan: 0,
+          chimneySize: 0.68,
+          chimneyCapSize: 0.84,
+          chimneyHeightScale: 0.55,
+          chimneyHeightBase: 1.0,
           dormer: isResidential && addDormer,
           dormerSide: br() < 0.5 ? 1 : -1,
         });
@@ -1235,16 +972,24 @@ function buildHotelAndBuildings(sceneryGroup, map, track, trackIndex, pitIndex) 
           addAlpineBalcony(batch, eaveTrimMat, flowerBoxMat, obb, plinthTop + hVal * 0.52, br() < 0.5 ? 1 : -1);
         }
       } else {
-        addFootprintHippedRoof(batch, roofMat, eaveTrimMat, chimneyMat, chimneyCapMat, p, eaveY, ridge, {
-          chimney: isResidential && addChimney,
-        });
+        addFootprintHippedRoof(batch, {
+          roof: roofMat, trim: eaveTrimMat, chimney: chimneyMat, chimneyCap: chimneyCapMat,
+        }, p, eaveY, ridge, { ...hippedOpts, chimney: isResidential && addChimney });
       }
       if (kind === 'chapel') {
         batch.add(gablePlasterMat, new THREE.BoxGeometry(0.95, 2.2, 0.95).translate(cx, eaveY + ridge + 0.9, cz));
         batch.add(slateRoofMat, new THREE.ConeGeometry(0.78, 2.1, 4).rotateY(Math.PI * 0.25).translate(cx, eaveY + ridge + 3.0, cz));
       }
     } else {
-      addFlatRoofCap(batch, slateRoofMat, eaveTrimMat, p, eaveY);
+      addFlatRoofCap(batch, { roof: slateRoofMat, trim: eaveTrimMat }, p, eaveY, {
+        normalizeWinding: true,
+        uvScale: 4,
+        minEdge: 0.8,
+        copingLenPad: 0.16,
+        copingH: 0.28,
+        copingW: 0.26,
+        copingY: 0.08,
+      });
     }
 
     camBuildings.push({ p: p.flat(), m: 0, h: eaveY + ridge });
@@ -1271,7 +1016,7 @@ function buildGates(sceneryGroup, map) {
       for (let i = 0; i < r.p.length - 1; i++) {
         const [ax, an] = r.p[i];
         const [bx, bn] = r.p[i + 1];
-        const d2 = distToSegSq(gx, gz, ax, -an, bx, -bn);
+        const d2 = distToSegSq2D(gx, gz, ax, -an, bx, -bn);
         if (d2 < bestD2) {
           bestD2 = d2;
           yaw = Math.atan2(bx - ax, -(bn - an));
@@ -1319,11 +1064,6 @@ function buildForestTrees(sceneryGroup, map, track, trackIndex, pitIndex) {
   const forestPolys = (map.areas || []).filter((a) => a.kind === 'forest');
   if (!forestPolys.length) return { totalTrees: 0 };
 
-  const roadIndex = indexPath(
-    (map.roads || []).flatMap((r) => sampleLine(r.p, 6)),
-    false,
-    24,
-  );
   // Build fast segment list for roads and driving center
   const roadSegs = [];
   for (const r of map.roads || []) {
@@ -1369,33 +1109,7 @@ function buildForestTrees(sceneryGroup, map, track, trackIndex, pitIndex) {
     return [sx, sz, tx, tz, 24];
   });
 
-  // Grid hash for fast segment queries (32m buckets)
-  const segGrid = new Map();
-  const sCell = 32;
-  const sKey = (ix, iz) => `${ix}|${iz}`;
-  for (const seg of [...roadSegs, ...dcSegs, ...sightCorridors]) {
-    const pad = seg[4];
-    const x0 = Math.floor((Math.min(seg[0], seg[2]) - pad) / sCell);
-    const x1 = Math.floor((Math.max(seg[0], seg[2]) + pad) / sCell);
-    const z0 = Math.floor((Math.min(seg[1], seg[3]) - pad) / sCell);
-    const z1 = Math.floor((Math.max(seg[1], seg[3]) + pad) / sCell);
-    for (let ix = x0; ix <= x1; ix++) {
-      for (let iz = z0; iz <= z1; iz++) {
-        const k = sKey(ix, iz);
-        if (!segGrid.has(k)) segGrid.set(k, []);
-        segGrid.get(k).push(seg);
-      }
-    }
-  }
-
-  const nearSeg = (x, z) => {
-    const arr = segGrid.get(sKey(Math.floor(x / sCell), Math.floor(z / sCell)));
-    if (!arr) return false;
-    for (const seg of arr) {
-      if (distToSegSq(x, z, seg[0], seg[1], seg[2], seg[3]) < seg[4] * seg[4]) return true;
-    }
-    return false;
-  };
+  const segGrid = createSegmentGrid([...roadSegs, ...dcSegs, ...sightCorridors], 32);
 
   const bull = map.landmarks?.bull;
   const gatesWorld = ACTIVE_GATES.map((g) => [g.p[0], -g.p[1]]);
@@ -1429,7 +1143,7 @@ function buildForestTrees(sceneryGroup, map, track, trackIndex, pitIndex) {
       if (bull && Math.hypot(px - bull[0], pn - bull[1]) < 18) continue;
       if (gatesWorld.some(([ax, az]) => Math.hypot(px - ax, pz - az) < 10)) continue;
       if (blockedIndex(px, pn)) continue;
-      if (nearSeg(px, pz)) continue;
+      if (segGrid.near(px, pz)) continue;
 
       // Also check 3m clearance around perimeter of blocked areas by simple jitter test
       if (
@@ -1459,82 +1173,61 @@ function buildForestTrees(sceneryGroup, map, track, trackIndex, pitIndex) {
 
   // Geometries: shared trunk, layered Styrian spruce crown, rounded alpine beech/larch crown
   const trunkGeo = new THREE.CylinderGeometry(0.14, 0.34, 4.4, 6).translate(0, 2.2, 0);
-  const spruceGeo = mergeGeometries([
+  const spruceGeo = safeMerge([
     new THREE.ConeGeometry(2.3, 4.4, 7).translate(0, 4.6, 0),
     new THREE.ConeGeometry(1.85, 4.0, 7).translate(0, 7.1, 0),
     new THREE.ConeGeometry(1.25, 3.4, 7).translate(0, 9.4, 0),
   ]);
-  const broadGeo = mergeGeometries([
+  const broadGeo = safeMerge([
     new THREE.DodecahedronGeometry(2.35, 1).scale(1.05, 0.85, 1.05).translate(0, 6.2, 0),
     new THREE.DodecahedronGeometry(1.65, 1).translate(0.55, 7.8, -0.35),
   ]);
 
   const trunkMat = floodlit(std('#59412e', { roughness: 0.96 }), 0.14);
   const canopyMat = floodlit(std('#ffffff', { roughness: 0.9 }), 0.22);
-
-  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
-  trunks.name = 'spielberg-tree-trunks';
-  trunks.castShadow = false;
-  trunks.receiveShadow = false;
-
-  const spruceCanopy = new THREE.InstancedMesh(spruceGeo, canopyMat, Math.max(1, spruceList.length));
-  spruceCanopy.name = 'spielberg-tree-spruce';
-  spruceCanopy.castShadow = false;
-  spruceCanopy.receiveShadow = true;
-
-  const broadleafCanopy = new THREE.InstancedMesh(broadGeo, canopyMat, Math.max(1, broadList.length));
-  broadleafCanopy.name = 'spielberg-tree-broadleaf';
-  broadleafCanopy.castShadow = false;
-  broadleafCanopy.receiveShadow = true;
-
-  const dummy = new THREE.Object3D();
-  const cTmp = new THREE.Color();
-
-  placements.forEach((t, i) => {
-    dummy.position.set(t.px, t.py, t.pz);
-    dummy.rotation.set(0, t.yaw, 0);
-    dummy.scale.setScalar(t.scale);
-    dummy.updateMatrix();
-    trunks.setMatrixAt(i, dummy.matrix);
-  });
-
   const sprucePalette = ['#204328', '#274d2c', '#2e5832', '#1d3b23', '#355f35'];
-  spruceList.forEach((t, i) => {
-    dummy.position.set(t.px, t.py, t.pz);
-    dummy.rotation.set(0, t.yaw, 0);
-    dummy.scale.set(t.scale, t.scale * (0.95 + t.tint * 0.2), t.scale);
-    dummy.updateMatrix();
-    spruceCanopy.setMatrixAt(i, dummy.matrix);
-    cTmp.set(sprucePalette[(t.tint * sprucePalette.length) | 0]).convertSRGBToLinear();
-    spruceCanopy.setColorAt(i, cTmp);
-  });
-
   const broadPalette = ['#426b36', '#50793c', '#61803f', '#3c6134'];
-  broadList.forEach((t, i) => {
-    dummy.position.set(t.px, t.py, t.pz);
-    dummy.rotation.set(0, t.yaw, 0);
-    dummy.scale.setScalar(t.scale);
-    dummy.updateMatrix();
-    broadleafCanopy.setMatrixAt(i, dummy.matrix);
-    cTmp.set(broadPalette[(t.tint * broadPalette.length) | 0]).convertSRGBToLinear();
-    broadleafCanopy.setColorAt(i, cTmp);
+
+  addInstancedLayer(sceneryGroup, {
+    name: 'spielberg-tree-spruce',
+    geometry: spruceGeo,
+    material: canopyMat,
+    items: spruceList,
+    receiveShadow: true,
+    setMatrix: (t, dummy) => {
+      dummy.position.set(t.px, t.py, t.pz);
+      dummy.rotation.set(0, t.yaw, 0);
+      dummy.scale.set(t.scale, t.scale * (0.95 + t.tint * 0.2), t.scale);
+      dummy.updateMatrix();
+    },
+    setColor: (t, cTmp) => cTmp.set(sprucePalette[(t.tint * sprucePalette.length) | 0]).convertSRGBToLinear(),
   });
-
-  trunks.instanceMatrix.needsUpdate = true;
-  if (spruceList.length) {
-    spruceCanopy.instanceMatrix.needsUpdate = true;
-    if (spruceCanopy.instanceColor) spruceCanopy.instanceColor.needsUpdate = true;
-    sceneryGroup.add(spruceCanopy);
-  }
-  if (broadList.length) {
-    broadleafCanopy.instanceMatrix.needsUpdate = true;
-    if (broadleafCanopy.instanceColor) broadleafCanopy.instanceColor.needsUpdate = true;
-    sceneryGroup.add(broadleafCanopy);
-  }
-  sceneryGroup.add(trunks);
-
-  // Also ensure unused roadIndex ref warning is avoided cleanly
-  void roadIndex;
+  addInstancedLayer(sceneryGroup, {
+    name: 'spielberg-tree-broadleaf',
+    geometry: broadGeo,
+    material: canopyMat,
+    items: broadList,
+    receiveShadow: true,
+    setMatrix: (t, dummy) => {
+      dummy.position.set(t.px, t.py, t.pz);
+      dummy.rotation.set(0, t.yaw, 0);
+      dummy.scale.setScalar(t.scale);
+      dummy.updateMatrix();
+    },
+    setColor: (t, cTmp) => cTmp.set(broadPalette[(t.tint * broadPalette.length) | 0]).convertSRGBToLinear(),
+  });
+  addInstancedLayer(sceneryGroup, {
+    name: 'spielberg-tree-trunks',
+    geometry: trunkGeo,
+    material: trunkMat,
+    items: placements,
+    setMatrix: (t, dummy) => {
+      dummy.position.set(t.px, t.py, t.pz);
+      dummy.rotation.set(0, t.yaw, 0);
+      dummy.scale.setScalar(t.scale);
+      dummy.updateMatrix();
+    },
+  });
 
   return {
     totalTrees: count,
