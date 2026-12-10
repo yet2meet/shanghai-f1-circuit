@@ -1,7 +1,10 @@
 // 2025 赛事图可对应到的 OSM 看台轮廓；平面尺寸及朝向按轮廓投影估计。
 // 排数、座位、出入口及高度仍为示意；同名轮廓不等同于官方票区划分。
+import * as THREE from 'three';
 import { Color } from 'three';
 import { TIER, tint } from '../../engine/palette.js';
+import { std } from '../../engine/util.js';
+import { meshBatch } from '../../kits/mesh-kit.js';
 import { loadCircuitJson } from '../../engine/circuit-data.js';
 import { buildGrandstands } from '../../kits/grandstand-kit.js';
 import { buildHospitalityStand } from '../../kits/stand-catalog-kit.js';
@@ -225,9 +228,47 @@ export function buildSilverstoneStands(scene, track, specs = silverstoneStandSpe
     target: [59.4, -740.4],
     baseY: 0,
     height: 3.5,
+    beforeHitbox: (frame) => addSilverstoneGaBank(scene, frame),
   });
   stands.push({ ...ga.stand, blocks: [], seats: [] });
   hitboxes.push(ga.hitbox);
 
   return { stands, hitboxes };
+}
+
+function addSilverstoneGaBank(scene, { center, f, L, D }) {
+  const up = new THREE.Vector3(0, 1, 0);
+  const rear = f.clone().negate();
+  const right = new THREE.Vector3().crossVectors(up, rear).normalize();
+
+  const group = new THREE.Group();
+  group.name = 'silverstone-ga-bank';
+  group.position.set(center.x, 0, center.z);
+  group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, rear));
+
+  const timber = std('#7c5c3e', { roughness: 0.85 }, 0.30);
+  const steel = std('#5c6370', { roughness: 0.55, metalness: 0.4 }, 0.28);
+  const mb = meshBatch(group);
+
+  // Trackside viewing fence/rail along front
+  mb.box(timber, 0, 1.02, -D * 0.47, L - 4, 0.08, 0.1);
+  mb.box(timber, 0, 0.56, -D * 0.47, L - 4, 0.06, 0.08);
+  const nPosts = Math.max(8, Math.round(L / 10));
+  for (let i = 0; i <= nPosts; i++) {
+    const px = (i / nPosts - 0.5) * (L - 5);
+    mb.box(steel, px, 0.54, -D * 0.47, 0.1, 1.08, 0.1);
+  }
+
+  // Park viewing benches
+  const nBenches = 8;
+  for (let i = 0; i < nBenches; i++) {
+    const bx = ((i + 0.5) / nBenches - 0.5) * (L - 12);
+    mb.box(timber, bx, 0.46, -D * 0.14, 2.4, 0.08, 0.55);
+    mb.box(timber, bx, 0.78, -D * 0.14 + 0.24, 2.4, 0.34, 0.07);
+    mb.box(steel, bx - 0.9, 0.23, -D * 0.14, 0.09, 0.46, 0.48);
+    mb.box(steel, bx + 0.9, 0.23, -D * 0.14, 0.09, 0.46, 0.48);
+  }
+
+  mb.flush();
+  scene.add(group);
 }

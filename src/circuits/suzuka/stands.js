@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { TIER, tint } from '../../engine/palette.js';
-import { std, V } from '../../engine/util.js';
+import { std, lampMat, V } from '../../engine/util.js';
 import { buildGrandstands } from '../../kits/grandstand-kit.js';
 import { curvedStandPlan } from '../../kits/grandstand-curve.js';
 import { buildHospitalityStand } from '../../kits/stand-catalog-kit.js';
@@ -403,8 +403,8 @@ export function buildStands(scene, track, specs, map) {
       type: 'club', color: TIER.vip, covered: true, schematic: true,
       turns: '18 号最后一弯外侧 · 俯瞰末弯与维修区入口', turnsEn: 'Outside Final Corner (Turn 18) · overlooking pit entry',
       gate: '参照赛事场图', gateEn: 'See official event map',
-      desc: '位于最后一弯（18 号弯）外侧的室内外复合观景贵宾席（GRAN VIEW），配空调休息廊与餐饮服务，俯瞰赛车冲出减速弯驶向主直道与维修区入口。位置与范围为示意。',
-      descEn: 'Indoor/outdoor GRAN VIEW hospitality lounge outside the Final Corner (Turn 18) with climate-controlled dining overlooking the run onto the main straight and pit entry. Location is illustrative.',
+      desc: '位于最后一弯（18 号弯）外侧的双层室内外复合观景贵宾席（GRAN VIEW），配 1F 临赛道无边水景露台、2F 悬挑观景阳台与顶棚休息廊，俯瞰赛车冲出减速弯驶向主直道与维修区入口。位置与建筑形体为示意。',
+      descEn: 'Two-story indoor/outdoor GRAN VIEW hospitality pavilion outside the Final Corner (Turn 18) with a 1F trackside water-feature terrace, 2F cantilevered viewing balcony, and sheltered VIP lounge overlooking the main straight and pit entry. Location and architecture are illustrative.',
       zones: {
         p: {
           name: 'GRAN VIEW 观景席', nameEn: 'GRAN VIEW Lounge',
@@ -414,13 +414,107 @@ export function buildStands(scene, track, specs, map) {
         },
       },
     },
-    polygon: [[550, 148], [578, 148], [578, 178], [550, 178]],
+    polygon: [[548, 160], [570, 136], [580, 146], [558, 170]],
     target: [540, 128],
-    baseY: 3.5,
-    height: 5.5,
+    baseY: 2.0,
+    height: 7.2,
+    beforeHitbox: (frame) => addGranViewPavilion(scene, frame),
   });
   stands.push({ ...gv.stand, blocks: [], seats: [] });
   hitboxes.push(gv.hitbox);
 
   return { stands, hitboxes };
+}
+
+function addGranViewPavilion(scene, { center, f, L, D }) {
+  const up = new THREE.Vector3(0, 1, 0);
+  const rear = f.clone().negate();
+  const right = new THREE.Vector3().crossVectors(up, rear).normalize();
+
+  const group = new THREE.Group();
+  group.name = 'suzuka-gran-view';
+  group.position.set(center.x, 2.0, center.z);
+  group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, rear));
+
+  const concrete = std('#cfc9bf', { roughness: 0.9 }, 0.30);
+  const plinth = std('#5c6169', { roughness: 0.9 }, 0.26);
+  const deck = std('#946945', { roughness: 0.78 }, 0.30);
+  const pool = std('#1d7b8e', { roughness: 0.14, metalness: 0.35 }, 0.32);
+  const steel = std('#232730', { roughness: 0.45, metalness: 0.55 }, 0.26);
+  const canopy = std('#eff2f5', { roughness: 0.5, metalness: 0.15 }, 0.34);
+  const roofCap = std('#4a5059', { roughness: 0.82 }, 0.28);
+  const glass = lampMat('#3e556b', '#ffe0a8', 0.85, { roughness: 0.18, metalness: 0.35 });
+  const railGlass = std('#7fa8bf', { roughness: 0.15, metalness: 0.25, transparent: true, opacity: 0.42 });
+  const parasol = std('#f6f3ed', { roughness: 0.72 }, 0.34);
+
+  const mb = meshBatch(group);
+
+  // Embankment plinth grounded below y = 0 world datum (baseY = 2.0)
+  mb.box(plinth, 0, -1.1, 0, L - 0.6, 2.2, D - 0.6);
+
+  // 1F slab & timber terrace
+  mb.box(concrete, 0, 0.12, 0, L, 0.24, D);
+  mb.box(deck, 0, 0.27, -D * 0.14, L - 1.1, 0.08, D * 0.44);
+
+  // 1F trackside infinity-pool water feature + coping
+  mb.box(concrete, 0, 0.31, -D * 0.40, L - 1.4, 0.22, 1.9);
+  mb.box(pool, 0, 0.425, -D * 0.40, L - 1.85, 0.04, 1.45);
+
+  // 1F rear enclosed glazed lounge
+  mb.box(steel, 0, 1.8, D * 0.45, L - 0.8, 3.2, 0.24);
+  mb.box(plinth, -(L - 1.0) / 2, 1.8, D * 0.24, 0.28, 3.2, D * 0.42);
+  mb.box(plinth, (L - 1.0) / 2, 1.8, D * 0.24, 0.28, 3.2, D * 0.42);
+  mb.box(glass, 0, 1.8, D * 0.04, L - 1.3, 3.05, 0.12);
+
+  // 1F front glass balustrade
+  mb.box(railGlass, 0, 0.75, -D * 0.49, L - 0.6, 0.9, 0.05);
+  mb.box(steel, 0, 1.22, -D * 0.49, L - 0.5, 0.06, 0.09);
+
+  // 1F cafe tables & parasols on terrace
+  const nTables = 5;
+  for (let i = 0; i < nTables; i++) {
+    const tx = ((i + 0.5) / nTables - 0.5) * (L - 5.0);
+    const tz = -D * 0.18;
+    mb.box(steel, tx, 0.64, tz, 0.12, 0.68, 0.12);
+    mb.box(parasol, tx, 0.99, tz, 1.15, 0.06, 1.15);
+    mb.box(steel, tx, 1.72, tz, 0.08, 1.45, 0.08);
+    mb.box(parasol, tx, 2.44, tz, 2.15, 0.1, 2.15);
+    mb.box(parasol, tx, 2.53, tz, 1.2, 0.1, 1.2);
+  }
+
+  // 2F cantilevered deck slab & fascia
+  mb.box(concrete, 0, 3.45, -0.25, L + 0.6, 0.3, D + 0.5);
+  mb.box(steel, 0, 3.45, -(D + 0.5) / 2 - 0.29, L + 0.68, 0.32, 0.08);
+  mb.box(deck, 0, 3.63, -D * 0.22, L - 0.4, 0.06, D * 0.5);
+
+  // 2F rear panoramic glazed VIP lounge
+  mb.box(steel, 0, 5.2, D * 0.45, L - 0.4, 3.15, 0.24);
+  mb.box(plinth, -(L - 0.6) / 2, 5.2, D * 0.23, 0.28, 3.15, D * 0.44);
+  mb.box(plinth, (L - 0.6) / 2, 5.2, D * 0.23, 0.28, 3.15, D * 0.44);
+  mb.box(glass, 0, 5.2, D * 0.02, L - 0.9, 3.05, 0.12);
+
+  // 2F balcony glass railings (front + sides)
+  mb.box(railGlass, 0, 4.12, -(D + 0.4) / 2 - 0.25, L + 0.45, 0.96, 0.05);
+  mb.box(steel, 0, 4.62, -(D + 0.4) / 2 - 0.25, L + 0.55, 0.06, 0.09);
+  mb.box(railGlass, -(L + 0.45) / 2, 4.12, -D * 0.23, 0.05, 0.96, D * 0.52);
+  mb.box(railGlass, (L + 0.45) / 2, 4.12, -D * 0.23, 0.05, 0.96, D * 0.52);
+  mb.box(steel, -(L + 0.45) / 2, 4.62, -D * 0.23, 0.09, 0.06, D * 0.54);
+  mb.box(steel, (L + 0.45) / 2, 4.62, -D * 0.23, 0.09, 0.06, D * 0.54);
+
+  // Cantilevered roof canopy
+  mb.box(canopy, 0, 6.95, -0.35, L + 1.8, 0.22, D + 1.6);
+  mb.box(roofCap, 0, 7.12, -0.35, L + 1.4, 0.12, D + 1.2);
+
+  // Mullions & perimeter structural columns
+  const nCol = 6;
+  for (let i = 0; i <= nCol; i++) {
+    const cx = (i / nCol - 0.5) * (L - 0.8);
+    mb.box(steel, cx, 3.55, -D * 0.47, 0.2, 6.7, 0.2);
+    mb.box(steel, cx, 1.8, D * 0.03, 0.12, 3.15, 0.18);
+    mb.box(steel, cx, 5.2, D * 0.01, 0.12, 3.15, 0.18);
+    mb.box(steel, cx, 3.55, D * 0.45, 0.22, 6.7, 0.22);
+  }
+
+  mb.flush();
+  scene.add(group);
 }

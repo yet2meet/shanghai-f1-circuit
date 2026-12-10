@@ -7,9 +7,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TIER } from '../../engine/palette.js';
-import { std, floodlit } from '../../engine/util.js';
+import { std, floodlit, lampMat } from '../../engine/util.js';
 import { ROW_D, PITCH, seatGeometry, seatMatrix, seatColor } from '../../engine/seatkit.js';
 import { buildHospitalityStand } from '../../kits/stand-catalog-kit.js';
+import { meshBatch } from '../../kits/mesh-kit.js';
 import { SG_STANDS } from './stands-data.js';
 
 const FRONT = 11;   // 看台前沿离赛道中心线的距离：路面半宽 6.5 + 护墙与防护网约 2 + 通道
@@ -435,13 +436,134 @@ export function buildSGStands(scene, track, { turns, buildings, water, deckUnder
       descEn: 'Zone 4 Walkabout unreserved general admission across the Padang field, Civic District and trackside viewing platforms, including main stage concert access. Location and bounds are schematic.',
       zones: { g: { name: 'Zone 4 自由站票', nameEn: 'Zone 4 Walkabout', color: TIER.grass, price: null, day: null, tag: '官网售票', tagEn: 'Official GA', note: '自由站票不对号入座（可通行 Zone 4）', noteEn: 'Unreserved walkabout access (Zone 4)' } },
     },
-    polygon: [[-1790, -35], [-1735, -35], [-1735, 55], [-1790, 55]],
-    target: [-1835, 10],
+    polygon: [[-1768, -20], [-1731, 32], [-1708, 16], [-1745, -36]],
+    target: [-1830, 30],
     baseY: 0,
-    height: 3.5,
+    height: 5.5,
+    beforeHitbox: (frame) => addWalkaboutPlatform(scene, frame),
   });
   stands.push({ ...waRes.stand, blocks: [], seats: [] });
   hitboxes.push(waRes.hitbox);
 
   return { stands, hitboxes };
+}
+
+function addWalkaboutPlatform(scene, { center, f, L, D }) {
+  const up = new THREE.Vector3(0, 1, 0);
+  const rear = f.clone().negate();
+  const right = new THREE.Vector3().crossVectors(up, rear).normalize();
+
+  const group = new THREE.Group();
+  group.name = 'sg-walkabout-platform';
+  group.position.set(center.x, 0, center.z);
+  group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, rear));
+
+  // Floodlit materials + emissive LED accents so Zone 4 stays crisp in SG Night Race mode
+  const steel = std('#aeb6c2', { roughness: 0.45, metalness: 0.45 }, 0.36);
+  const deck = std('#c8cfd8', { roughness: 0.72 }, 0.38);
+  const accent = std(TIER.grass, { roughness: 0.65 }, 0.36);
+  const rail = std('#dce2ea', { roughness: 0.4, metalness: 0.4 }, 0.40);
+  const canopy = std('#f0f3f7', { roughness: 0.55 }, 0.40);
+  const wood = std('#b58456', { roughness: 0.75 }, 0.32);
+  const frameDark = std('#323946', { roughness: 0.55, metalness: 0.4 }, 0.28);
+  const ledLight = lampMat('#ffffff', '#fff2d6', 2.8);
+  const warmGlow = lampMat('#ffe8bc', '#ffd082', 1.35);
+  const screenGlow = lampMat('#4c8db8', '#7ed3ff', 1.45);
+  const f1Red = lampMat('#e10600', '#ff3b30', 1.85);
+  const mb = meshBatch(group);
+
+  // 1. Trackside elevated 4-tier Walkabout viewing deck (leaving green Padang lawn visible below)
+  const deckW = L - 11;
+  const deckX = 2.6;
+  const deckFrontZ = -D * 0.25 - 3.8;
+  const tierD = 1.9;
+  const nTiers = 4;
+
+  for (let t = 0; t < nTiers; t++) {
+    const ty = 0.55 + t * 0.5;
+    const tz = deckFrontZ + (t + 0.5) * tierD;
+    mb.box(deck, deckX, ty - 0.1, tz, deckW, 0.2, tierD);
+    if (t > 0) mb.box(steel, deckX, ty - 0.35, tz - tierD * 0.48, deckW - 0.4, 0.35, 0.1);
+  }
+  mb.box(accent, deckX, 0.52, deckFrontZ - 0.04, deckW + 0.2, 0.22, 0.08);
+  mb.box(steel, deckX, 0.95, deckFrontZ + nTiers * tierD - 0.06, deckW - 0.2, 1.9, 0.12);
+
+  // Open steel substructure legs & stringers under viewing deck
+  const nLegs = 8;
+  for (let i = 0; i < nLegs; i++) {
+    const lx = deckX + (i / (nLegs - 1) - 0.5) * (deckW - 1.2);
+    mb.box(steel, lx, 0.24, deckFrontZ + 0.35, 0.22, 0.48, 0.22);
+    mb.box(steel, lx, 0.98, deckFrontZ + nTiers * tierD - 0.35, 0.24, 1.96, 0.24);
+    mb.box(steel, lx, 0.28, deckFrontZ + nTiers * tierD * 0.5, 0.18, 0.18, nTiers * tierD - 0.6);
+  }
+
+  // Bright silver safety rails around deck perimeter
+  const deckBackZ = deckFrontZ + nTiers * tierD;
+  mb.box(rail, deckX, 1.48, deckFrontZ + 0.06, deckW, 0.07, 0.07);
+  mb.box(rail, deckX, 1.04, deckFrontZ + 0.06, deckW, 0.05, 0.06);
+  mb.box(rail, deckX, 2.98, deckBackZ - 0.06, deckW, 0.07, 0.07);
+  mb.box(rail, deckX, 2.54, deckBackZ - 0.06, deckW, 0.05, 0.06);
+  for (const ex of [deckX - deckW / 2 + 0.06, deckX + deckW / 2 - 0.06]) {
+    mb.box(rail, ex, 2.25, deckFrontZ + nTiers * tierD * 0.5, 0.07, 0.07, nTiers * tierD);
+    for (let t = 0; t < nTiers; t++) {
+      mb.box(rail, ex, 1.05 + t * 0.5, deckFrontZ + (t + 0.5) * tierD, 0.08, 0.95, 0.08);
+    }
+  }
+  const nPosts = 12;
+  for (let i = 0; i <= nPosts; i++) {
+    const px = deckX + (i / nPosts - 0.5) * (deckW - 0.4);
+    mb.box(rail, px, 1.08, deckFrontZ + 0.06, 0.08, 0.92, 0.08);
+    mb.box(rail, px, 2.55, deckBackZ - 0.06, 0.08, 0.92, 0.08);
+  }
+
+  // Rear entry stairs & gantry overhead LED lighting masts
+  for (const sx of [deckX - deckW * 0.28, deckX + deckW * 0.28]) {
+    for (let s = 0; s < 4; s++) {
+      mb.box(deck, sx, 0.24 + s * 0.45, deckBackZ + 1.5 - s * 0.42, 2.6, 0.48 + s * 0.45, 0.45);
+    }
+  }
+  const nMasts = 6;
+  for (let i = 0; i < nMasts; i++) {
+    const mx = deckX + (i / (nMasts - 1) - 0.5) * (deckW - 4.0);
+    mb.box(steel, mx, 3.25, deckBackZ + 0.08, 0.22, 2.7, 0.22);
+    mb.box(steel, mx, 4.55, deckBackZ - 0.45, 0.2, 0.18, 1.25);
+    mb.box(ledLight, mx, 4.44, deckBackZ - 0.85, 1.6, 0.14, 0.36);
+  }
+
+  // 2. Giant Trackside LED Race Screen at left end of deck
+  const scrX = -L * 0.42;
+  const scrZ = -D * 0.23;
+  mb.box(steel, scrX - 1.7, 3.1, scrZ, 0.34, 6.2, 0.34);
+  mb.box(steel, scrX + 1.7, 3.1, scrZ, 0.34, 6.2, 0.34);
+  mb.box(frameDark, scrX, 4.55, scrZ, 5.8, 3.4, 0.42);
+  mb.box(screenGlow, scrX, 4.4, scrZ - 0.22, 5.3, 2.75, 0.08);
+  mb.box(screenGlow, scrX, 4.4, scrZ + 0.22, 5.3, 2.75, 0.08);
+  mb.box(f1Red, scrX, 5.95, scrZ - 0.22, 5.3, 0.34, 0.1);
+  mb.box(f1Red, scrX, 5.95, scrZ + 0.22, 5.3, 0.34, 0.1);
+
+  // 3. Padang Fan Village white festival canopies on rear lawn (open green grass preserved)
+  const tentZ = D * 0.24;
+  for (const tx of [-17, 0, 17]) {
+    for (const [ox, oz] of [[-3.1, -3.1], [3.1, -3.1], [-3.1, 3.1], [3.1, 3.1]]) {
+      mb.box(steel, tx + ox, 1.4, tentZ + oz, 0.18, 2.8, 0.18);
+    }
+    mb.box(warmGlow, tx, 2.75, tentZ, 6.4, 0.12, 6.4);
+    mb.box(canopy, tx, 2.98, tentZ, 7.6, 0.34, 7.6);
+    mb.box(canopy, tx, 3.38, tentZ, 4.2, 0.48, 4.2);
+    mb.box(canopy, tx, 3.74, tentZ, 1.4, 0.32, 1.4);
+    mb.box(wood, tx, 0.46, tentZ + 1.1, 3.6, 0.92, 0.9);
+    mb.box(wood, tx - 1.6, 0.38, tentZ - 1.3, 2.2, 0.76, 0.75);
+    mb.box(wood, tx + 1.6, 0.38, tentZ - 1.3, 2.2, 0.76, 0.75);
+  }
+
+  // 4. Dual Padang floodlight truss masts
+  for (const fx of [-25.5, 25.5]) {
+    mb.box(steel, fx, 4.1, tentZ, 0.38, 8.2, 0.38);
+    mb.box(steel, fx, 8.15, tentZ, 2.4, 0.24, 0.36);
+    mb.box(ledLight, fx, 8.05, tentZ - 0.16, 2.1, 0.46, 0.22);
+    mb.box(ledLight, fx, 8.05, tentZ + 0.16, 2.1, 0.46, 0.22);
+  }
+
+  mb.flush();
+  scene.add(group);
 }

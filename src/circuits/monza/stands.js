@@ -1,4 +1,7 @@
+import * as THREE from 'three';
 import { TIER } from '../../engine/palette.js';
+import { std } from '../../engine/util.js';
+import { meshBatch } from '../../kits/mesh-kit.js';
 import { buildGrandstands } from '../../kits/grandstand-kit.js';
 import { applyArcCurve, buildHospitalityStand, STAND_TIER_COLORS } from '../../kits/stand-catalog-kit.js';
 import layout from './stand-layout.json';
@@ -183,6 +186,7 @@ export function buildMonzaStands(scene, track, map) {
     target: [87, 989],
     baseY: 0,
     height: 3.5,
+    beforeHitbox: (frame) => addPratoViewingBank(scene, frame),
   });
   stands.push({ ...prato.stand, blocks: [], seats: [] });
   hitboxes.push(prato.hitbox);
@@ -214,4 +218,41 @@ export function buildMonzaStands(scene, track, map) {
   hitboxes.push(pad.hitbox);
 
   return { stands, hitboxes };
+}
+
+function addPratoViewingBank(scene, { center, f, L, D }) {
+  const up = new THREE.Vector3(0, 1, 0);
+  const rear = f.clone().negate();
+  const right = new THREE.Vector3().crossVectors(up, rear).normalize();
+
+  const group = new THREE.Group();
+  group.name = 'monza-prato-ga';
+  group.position.set(center.x, 0, center.z);
+  group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, rear));
+
+  const timber = std('#7b5b3e', { roughness: 0.85 }, 0.30);
+  const steel = std('#5c6370', { roughness: 0.55, metalness: 0.4 }, 0.28);
+  const mb = meshBatch(group);
+
+  // Trackside timber/steel safety rail along front
+  mb.box(timber, 0, 1.02, -D * 0.47, L - 4, 0.08, 0.1);
+  mb.box(timber, 0, 0.56, -D * 0.47, L - 4, 0.06, 0.08);
+  const nPosts = Math.max(8, Math.round(L / 10));
+  for (let i = 0; i <= nPosts; i++) {
+    const px = (i / nPosts - 0.5) * (L - 5);
+    mb.box(steel, px, 0.54, -D * 0.47, 0.1, 1.08, 0.1);
+  }
+
+  // Park viewing benches set back on the lawn
+  const nBenches = 10;
+  for (let i = 0; i < nBenches; i++) {
+    const bx = ((i + 0.5) / nBenches - 0.5) * (L - 16);
+    mb.box(timber, bx, 0.46, -D * 0.16, 2.4, 0.08, 0.55);
+    mb.box(timber, bx, 0.78, -D * 0.16 + 0.24, 2.4, 0.34, 0.07);
+    mb.box(steel, bx - 0.9, 0.23, -D * 0.16, 0.09, 0.46, 0.48);
+    mb.box(steel, bx + 0.9, 0.23, -D * 0.16, 0.09, 0.46, 0.48);
+  }
+
+  mb.flush();
+  scene.add(group);
 }

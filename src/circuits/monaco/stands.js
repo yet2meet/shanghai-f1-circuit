@@ -9,7 +9,8 @@ import { createStandCatalogHelper } from '../../kits/stand-catalog-kit.js';
 import { buildHospitalityStand } from '../../kits/stand-catalog-kit.js';
 import { groundDetail } from '../../engine/textures.js';
 import { TIER, tint } from '../../engine/palette.js';
-import { floodlit, std, V } from '../../engine/util.js';
+import { floodlit, lampMat, std, V } from '../../engine/util.js';
+import { meshBatch } from '../../kits/mesh-kit.js';
 import { groundAt } from './terrain.js';
 import catalog from './stands-catalog.json';
 import layout from './stand-layout.json';
@@ -389,10 +390,84 @@ export function buildMonacoStands(scene, track, map) {
       target: item.target,
       baseY: item.baseY ?? 7.5,
       height: item.height ?? 4.5,
+      beforeHitbox: item.code === 'BEL' ? (frame) => addBelvederePavilion(scene, frame, item.baseY ?? 6.2) : null,
     });
     stands.push({ ...res.stand, blocks: [], seats: [] });
     hitboxes.push(res.hitbox);
   }
 
   return { stands: orderByCatalog(stands), hitboxes };
+}
+
+function addBelvederePavilion(scene, { center, f, L, D }, baseY) {
+  const up = new THREE.Vector3(0, 1, 0);
+  const rear = f.clone().negate();
+  const right = new THREE.Vector3().crossVectors(up, rear).normalize();
+
+  const group = new THREE.Group();
+  group.name = 'monaco-belvedere';
+  group.position.set(center.x, baseY, center.z);
+  group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, rear));
+
+  const gy = groundAt(center.x, center.z);
+  const colH = Math.max(1.8, baseY - (gy - 0.6));
+
+  const steel = std('#232730', { roughness: 0.45, metalness: 0.55 }, 0.26);
+  const concrete = std('#d2ccc2', { roughness: 0.88 }, 0.30);
+  const deck = std('#936846', { roughness: 0.78 }, 0.30);
+  const canopy = std('#f1f4f7', { roughness: 0.5, metalness: 0.15 }, 0.34);
+  const roofCap = std('#4c525c', { roughness: 0.8 }, 0.28);
+  const glass = lampMat('#3e556b', '#ffe0a8', 0.85, { roughness: 0.18, metalness: 0.35 });
+  const railGlass = std('#7fa8bf', { roughness: 0.15, metalness: 0.25, transparent: true, opacity: 0.42 });
+  const linen = std('#f6f3ed', { roughness: 0.75 }, 0.34);
+
+  const mb = meshBatch(group);
+
+  // Elevated deck slab, perimeter fascia & under-deck steel support columns grounded into terrain
+  mb.box(concrete, 0, 0.12, 0, L, 0.24, D);
+  mb.box(steel, 0, 0.12, -D / 2 - 0.04, L + 0.2, 0.28, 0.08);
+  mb.box(deck, 0, 0.27, -D * 0.22, L - 0.6, 0.06, D * 0.48);
+
+  const nCols = 5;
+  for (let i = 0; i < nCols; i++) {
+    const cx = (i / (nCols - 1) - 0.5) * (L - 1.2);
+    mb.box(steel, cx, -colH * 0.5, -D * 0.42, 0.26, colH, 0.26);
+    mb.box(steel, cx, -colH * 0.5, D * 0.42, 0.26, colH, 0.26);
+    mb.box(steel, cx, -0.14, 0, 0.22, 0.28, D * 0.86);
+  }
+  mb.box(steel, 0, -0.14, -D * 0.42, L - 0.8, 0.28, 0.24);
+  mb.box(steel, 0, -0.14, D * 0.42, L - 0.8, 0.28, 0.24);
+
+  // Rear enclosed glazed VIP lounge overlooking Piscine & Port Hercule
+  mb.box(steel, 0, 1.98, D * 0.44, L - 0.5, 3.5, 0.24);
+  mb.box(steel, -(L - 0.6) / 2, 1.98, D * 0.22, 0.24, 3.5, D * 0.44);
+  mb.box(steel, (L - 0.6) / 2, 1.98, D * 0.22, 0.24, 3.5, D * 0.44);
+  mb.box(glass, 0, 1.98, D * 0.02, L - 0.9, 3.4, 0.12);
+
+  // Trackside viewing balcony glass balustrades + cafe tables
+  mb.box(railGlass, 0, 0.72, -D * 0.48, L - 0.2, 0.92, 0.05);
+  mb.box(steel, 0, 1.2, -D * 0.48, L - 0.1, 0.06, 0.09);
+  mb.box(railGlass, -L * 0.49, 0.72, -D * 0.23, 0.05, 0.92, D * 0.5);
+  mb.box(railGlass, L * 0.49, 0.72, -D * 0.23, 0.05, 0.92, D * 0.5);
+  mb.box(steel, -L * 0.49, 1.2, -D * 0.23, 0.09, 0.06, D * 0.52);
+  mb.box(steel, L * 0.49, 1.2, -D * 0.23, 0.09, 0.06, D * 0.52);
+
+  for (let i = 0; i < 4; i++) {
+    const tx = ((i + 0.5) / 4 - 0.5) * (L - 4.0);
+    const tz = -D * 0.22;
+    mb.box(steel, tx, 0.64, tz, 0.1, 0.68, 0.1);
+    mb.box(linen, tx, 0.99, tz, 1.0, 0.06, 1.0);
+  }
+
+  // Overhanging VIP roof canopy & slender columns
+  mb.box(canopy, 0, 3.92, -0.25, L + 1.4, 0.22, D + 1.4);
+  mb.box(roofCap, 0, 4.08, -0.25, L + 1.0, 0.1, D + 1.0);
+  for (let i = 0; i < nCols; i++) {
+    const cx = (i / (nCols - 1) - 0.5) * (L - 0.8);
+    mb.box(steel, cx, 2.02, -D * 0.46, 0.16, 3.65, 0.16);
+    mb.box(steel, cx, 1.98, D * 0.01, 0.11, 3.45, 0.16);
+  }
+
+  mb.flush();
+  scene.add(group);
 }
