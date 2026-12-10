@@ -3,6 +3,8 @@
 import { Color } from 'three';
 import { TIER, tint } from '../../engine/palette.js';
 import { loadCircuitJson } from '../../engine/circuit-data.js';
+import { buildGrandstands } from '../../kits/grandstand-kit.js';
+import { buildHospitalityStand } from '../../kits/stand-catalog-kit.js';
 
 const osm = await loadCircuitJson('gb', 'osm-data.json');
 
@@ -28,7 +30,7 @@ const names = new Set([
   'Stowe A', 'Stowe B', 'Stowe C',
 ]);
 // 覆盖状态参考银石官网 2026 看台 FAQ；是否与 2025 完全一致仍需照片复核。
-const covered2026 = new Set(['Abbey B', 'Village B', 'Luffield Corner', 'Luffield', 'Woodcote A', 'Woodcote B', 'Stirling B', 'Copse A', 'Copse B', 'Copse C', 'Becketts', 'Club Corner', 'Hamilton Straight A']);
+const covered2026 = new Set(['Abbey B', 'Village B', 'Luffield Corner', 'Luffield', 'Woodcote A', 'Woodcote B', 'Stirling B', 'Copse A', 'Copse B', 'Copse C', 'Becketts', 'Club Corner', 'Hamilton Straight A', 'Hamilton Straight B']);
 
 // 预览识别色按看台名称固定，各分区以同色系明度区分。
 const standColors = {
@@ -36,6 +38,7 @@ const standColors = {
   'Farm Curve': TIER.grass,
   'The View': TIER.blue,
   'Abbey': tint(TIER.blue, -0.04),
+  'The Loop': TIER.blue,
   'International Paddock': tint(TIER.premier, 0.04),
   'Luffield Corner': TIER.gold,
   'Becketts': TIER.teal,
@@ -58,6 +61,7 @@ const standNamesZh = {
   'Farm Curve': '农场弯',
   'The View': '全景',
   Abbey: '修道院弯',
+  'The Loop': '回环弯',
   'International Paddock': '国际围场',
   'Luffield Corner': '拉菲尔德弯角',
   Luffield: '拉菲尔德',
@@ -77,6 +81,7 @@ const standNamesZh = {
 const standLocations = {
   'Farm Curve': ['2–3 号弯外侧', 'Outside Turns 2–3'],
   'The View': ['1 号弯外侧 · 2 号弯内侧', 'Outside Turn 1 · Inside Turn 2'],
+  'The Loop': ['4 号弯（The Loop）外侧', 'Outside Turn 4 (The Loop)'],
   'International Paddock': ['1–2 号弯内侧', 'Inside Turns 1–2'],
   'Luffield Corner': ['7 号弯入口', 'Turn 7 entry'],
   'Luffield': ['7 号弯外侧', 'Outside Turn 7'],
@@ -137,6 +142,22 @@ export function silverstoneStandSpecs(track) {
     const aliases = { 'Stowe A': 'Landostand A', 'Club B': 'Club Corner', 'National Pit Straight': 'National Pits Straight' };
     return [{ ...item, name: aliases[item.name] || item.name, renamed: !!aliases[item.name] }];
   });
+  const hsIndex = items.findIndex((it) => it.name === 'Hamilton Straight A');
+  if (hsIndex >= 0) {
+    items.splice(hsIndex + 1, 0, {
+      id: 'gb-hs-b',
+      name: 'Hamilton Straight B',
+      p: [[-352.51, -147.44], [-307.4, -89.35], [-319.25, -80.15], [-364.36, -138.25]],
+      tags: {},
+    });
+  }
+  const abbeyIndex = items.findIndex((it) => it.name === 'Abbey B');
+  items.splice(abbeyIndex >= 0 ? abbeyIndex + 1 : items.length, 0, {
+    id: 'gb-loop',
+    name: 'The Loop',
+    p: [[284, 2], [336, 2], [336, -12], [284, -12]],
+    tags: {},
+  });
   return items.map((item, index) => {
     const match = item.name.match(/^(Landostand|Copse|Abbey|Village|Woodcote|Stirling|Hamilton Straight) ([A-D])$/);
     const baseKey = match ? match[1] : item.name;
@@ -167,4 +188,46 @@ export function silverstoneStandSpecs(track) {
       polygon: item.p,
     };
   });
+}
+
+export function buildSilverstoneStands(scene, track, specs = silverstoneStandSpecs(track)) {
+  const { stands, hitboxes } = buildGrandstands(scene, track, specs);
+
+  const pad = buildHospitalityStand(scene, {
+    spec: {
+      id: 'GB-PAD', code: 'PAD', name: 'F1 围场俱乐部', nameEn: 'Formula 1 Paddock Club',
+      type: 'club', color: TIER.vip, covered: true, schematic: true,
+      turns: '汉密尔顿直道内侧 · 银石翼楼上层', turnsEn: 'Inside Hamilton Straight · Silverstone Wing upper level',
+      gate: 'Paddock Club 贵宾入口', gateEn: 'Paddock Club Entrance',
+      desc: '位于银石翼楼（Silverstone Wing）车房上层的 F1 围场俱乐部贵宾区，俯瞰汉密尔顿直道发车格与维修区作业；银石实行官方渠道动态/套票预订。',
+      descEn: 'Formula 1 Paddock Club hospitality atop the Silverstone Wing overlooking the Hamilton Straight grid and pit lane; booked through official channels.',
+      zones: { p: { name: '围场俱乐部', nameEn: 'Paddock Club', color: TIER.vip, price: null } },
+    },
+    polygon: osm.wing.p,
+    target: [-390, -235],
+    baseY: 7.5,
+    height: 5.5,
+  });
+  stands.push({ ...pad.stand, blocks: [], seats: [] });
+  hitboxes.push(pad.hitbox);
+
+  const ga = buildHospitalityStand(scene, {
+    spec: {
+      id: 'GB-GA', code: 'GA', name: '自由草地观赛区', nameEn: 'General Admission',
+      type: 'grass', color: TIER.grass, covered: false, schematic: true,
+      turns: 'Hangar 直道及赛道外侧草坡', turnsEn: 'Hangar Straight & perimeter grass banks',
+      gate: '主入口 / 园区自由通行', gateEn: 'Main Gate / Circuit General Admission',
+      desc: '银石赛道自由观赛区（General Admission），不对号入座，可在 Hangar 直道、Maggotts–Becketts 等外围草坡区自由选位观赛。位置与范围为示意。',
+      descEn: 'General Admission unreserved viewing along perimeter grass banks including Hangar Straight and Maggotts–Becketts. Location and extent are illustrative.',
+      zones: { g: { name: '自由草地观赛区', nameEn: 'General Admission', color: TIER.grass, price: null } },
+    },
+    polygon: [[119.56, -690.48], [38.98, -815.57], [59.59, -829.72], [141.1, -703.18]],
+    target: [59.4, -740.4],
+    baseY: 0,
+    height: 3.5,
+  });
+  stands.push({ ...ga.stand, blocks: [], seats: [] });
+  hitboxes.push(ga.hitbox);
+
+  return { stands, hitboxes };
 }

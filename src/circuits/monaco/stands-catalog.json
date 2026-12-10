@@ -594,6 +594,68 @@
       "desc": "摩纳哥唯一的高性价比自由观赛区（General Admission，不对号入座），位于摩纳哥亲王宫（Palais Princier）北侧 +30..+50 m 陡峭岩坡阶地之上，居高临下俯瞰 La Rascasse、Antony Noghès、维修区与整个赫库勒港湾。参考正赛周日 €130 / 三日约 €250 口径。",
       "descEn": "Monaco's famed unreserved General Admission hillside along the +30..+50 m northern cliff terraces below Palais Princier, commanding panoramic views over La Rascasse, Antony Noghès, pit lane and Port Hercule. Reference ~€250 3-day / €130 Sunday.",
       "sourceUrl": "https://www.formula1monaco.com/"
+    },
+    {
+      "code": "BEL",
+      "kind": "hospitality",
+      "name": "Belvédère 贵宾露台",
+      "nameEn": "Belvédère Hospitality",
+      "turns": "15–16 号泳池弯南侧 · L 看台上方高台",
+      "turnsEn": "South of Piscine (Turns 15–16) · elevated terrace above Grandstand L",
+      "side": "inside",
+      "roof": true,
+      "roofNote": "Covered hospitality lounge terrace overlooking the Piscine chicane and Port Hercule.",
+      "accessZone": "vip",
+      "gate": "Sector 3 · Piscine VIP Access",
+      "gateZh": "3 号扇区 · 泳池弯贵宾入口",
+      "price": null,
+      "currency": "EUR",
+      "priceBasis": "Official ACM Hospitality (price on request / package)",
+      "zones": [
+        {
+          "code": "BEL-VIP",
+          "name": "Belvédère 贵宾观赛包厢",
+          "nameEn": "Belvédère Hospitality Suite",
+          "covered": true,
+          "price": null,
+          "priceBasis": "Official ACM Hospitality"
+        }
+      ],
+      "color": "vip",
+      "desc": "位于 L 看台上方的高台贵宾观赛区（Belvédère），全景俯瞰泳池弯高速变线、维修区与赫库勒港游艇泊位；官方套票需通过 ACM 贵宾渠道预订。",
+      "descEn": "Elevated Belvédère hospitality terrace above Grandstand L offering panoramic views over the Piscine chicane, pit lane and Port Hercule; booked via official ACM hospitality channels.",
+      "sourceUrl": "https://www.monaco-grandprix.com/"
+    },
+    {
+      "code": "PAD",
+      "kind": "hospitality",
+      "name": "F1 围场俱乐部",
+      "nameEn": "Formula 1 Paddock Club",
+      "turns": "阿尔贝一世大道弧形维修楼上层 · 正对 T 看台与赫库勒港",
+      "turnsEn": "Above Boulevard Albert 1er pit building · facing Grandstand T & Port Hercule",
+      "side": "inside",
+      "roof": true,
+      "roofNote": "Covered VIP hospitality suites above the curved Port Hercule pit garages.",
+      "accessZone": "vip",
+      "gate": "Paddock Club VIP Entrance",
+      "gateZh": "围场俱乐部贵宾入口",
+      "price": null,
+      "currency": "EUR",
+      "priceBasis": "Official F1 Paddock Club Hospitality",
+      "zones": [
+        {
+          "code": "PAD-VIP",
+          "name": "围场俱乐部贵宾包厢",
+          "nameEn": "Paddock Club Suite",
+          "covered": true,
+          "price": null,
+          "priceBasis": "Official F1 Hospitality"
+        }
+      ],
+      "color": "vip",
+      "desc": "位于赫库勒港弧形维修楼车房上层的 F1 围场俱乐部贵宾区，近距离俯瞰维修区换胎与车队作业；独立套票需经官方渠道预订。",
+      "descEn": "Formula 1 Paddock Club suites above the curved Port Hercule pit garages overlooking pit stops and garage operations; booked via official hospitality channels.",
+      "sourceUrl": "https://www.formula1monaco.com/"
     }
   ]
 }

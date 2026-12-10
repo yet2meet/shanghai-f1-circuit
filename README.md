@@ -7,14 +7,14 @@
 | 赛道 | 模型内容 | 在线体验 |
 | --- | --- | --- |
 | **上海国际赛车场** · 5.451 km · 16 弯 | 主看台和各分区、维修楼、围场、内场卡丁车场，以及周边道路与地铁。默认白天。 | [打开上海](https://shanghai-f1-circuit.pages.dev/?c=sh) |
-| **新加坡滨海湾街道赛道** · 4.927 km · 19 弯 | 13 座可选座的看台、F1 维修楼和维修通道、城市道路与桥梁，以及滨海湾地标。默认夜晚。 | [打开新加坡](https://shanghai-f1-circuit.pages.dev/?c=sg) |
-| **银石赛道** · 5.891 km · 18 弯 | 采用 2025 英国大奖赛布局，含 Landostand 等看台、Silverstone Wing、维修区、Stowe 内场和场内道路。默认白天。 | [打开银石](https://shanghai-f1-circuit.pages.dev/?c=gb) |
-| **铃鹿赛道** · 5.807 km · 18 弯 | 以 2026 日本大奖赛为基准，包含 8 字交叉桥、春季樱花景观、摩天轮、维修区和可选座看台。默认白天。 | [打开铃鹿](https://shanghai-f1-circuit.pages.dev/?c=jp) |
-| **蒙扎国家赛车场** · 5.793 km · 11 弯 | 2026 意大利大奖赛布局，包含第一减速弯、阿尔博雷托弯、老高速环道、维修区和可选座看台。默认白天。 | [打开蒙扎](https://shanghai-f1-circuit.pages.dev/?c=it) |
+| **新加坡滨海湾街道赛道** · 4.927 km · 19 弯 | 16 座可选座看台与 Paddock Club / Zone 4 Walkabout 观赛区、F1 维修楼和维修通道、城市道路与桥梁，以及滨海湾地标。默认夜晚。 | [打开新加坡](https://shanghai-f1-circuit.pages.dev/?c=sg) |
+| **银石赛道** · 5.891 km · 18 弯 | 采用 2025 英国大奖赛布局，含 Hamilton Straight A/B、The Loop、Landostand 等 19 座有座看台与 Paddock Club / GA 草地、Silverstone Wing、维修区及场内道路。默认白天。 | [打开银石](https://shanghai-f1-circuit.pages.dev/?c=gb) |
+| **铃鹿赛道** · 5.807 km · 18 弯 | 以 2026 日本大奖赛为基准，包含 8 字交叉桥、春季樱花景观、摩天轮、维修区、19 组有座看台及 Paddock Club / GRAN VIEW 观景席。默认白天。 | [打开铃鹿](https://shanghai-f1-circuit.pages.dev/?c=jp) |
+| **蒙扎国家赛车场** · 5.793 km · 11 弯 | 2026 意大利大奖赛布局，包含第一减速弯、阿尔博雷托弯、老高速环道、维修区、26 组有座看台及 Circolare Prato 草地 / Paddock Club。默认白天。 | [打开蒙扎](https://shanghai-f1-circuit.pages.dev/?c=it) |
 | **墨尔本阿尔伯特公园赛道** · 5.278 km · 14 弯 | 2026 澳大利亚大奖赛布局，包含阿尔伯特公园湖与湖心岛、Lakeside 体育场、17 座对号看台、11 队维修楼、跨线人行桥及园区道路。默认白天。 | [打开墨尔本](https://shanghai-f1-circuit.pages.dev/?c=au) |
-| **拉斯维加斯大道街道赛道** · 6.201 km · 17 弯 | 2026 拉斯维加斯大奖赛逆时针布局，包含 Grand Prix Plaza 四层维修楼与屋顶 F1 巨屏、Sphere 巨球、百乐宫音乐喷泉、巴黎埃菲尔铁塔、High Roller 摩天轮、单轨高架及 9 大观赛区。默认夜晚。 | [打开拉斯维加斯](https://shanghai-f1-circuit.pages.dev/?c=lv) |
+| **拉斯维加斯大道街道赛道** · 6.201 km · 17 弯 | 2026 拉斯维加斯大奖赛逆时针布局，包含 Grand Prix Plaza 四层维修楼与屋顶 F1 巨屏、Sphere 巨球、百乐宫音乐喷泉、巴黎埃菲尔铁塔、High Roller 摩天轮、单轨高架及完整 PG1–PG3 / SG1–SG8 等 9 大观赛区。默认夜晚。 | [打开拉斯维加斯](https://shanghai-f1-circuit.pages.dev/?c=lv) |
 | **红牛环赛道** · 4.326 km · 10 弯 | 2026 奥地利大奖赛顺时针山地布局，基于 EU-DEM 真实地形呈现 T1→T3 约 65 m 爬坡、T1/T9/T10 红白奥地利国旗缓冲区、巨型红牛雕像、Voestalpine Wing 翼楼、11 队维修区、4 条下穿隧道及 12 处观赛区。默认白天。 | [打开红牛环](https://shanghai-f1-circuit.pages.dev/?c=at) |
-| **摩纳哥蒙特卡洛赛道** · 3.337 km · 19 弯 | 2026 摩纳哥大奖赛顺时针高落差街道布局，结合 EU-DEM 山地地形与海港基准还原 T1→Casino 约 43 m 爬坡、Fairmont 发卡弯、Tunnel Louis II 立体照明海滨隧道、Port Hercule 港湾游艇群、大赌场、泳池弯、圣德沃特教堂、11 队弧形维修区与 15 处观赛区。默认白天。 | [打开摩纳哥](https://shanghai-f1-circuit.pages.dev/?c=mc) |
+| **摩纳哥蒙特卡洛赛道** · 3.337 km · 19 弯 | 2026 摩纳哥大奖赛顺时针高落差街道布局，结合 EU-DEM 山地地形与海港基准还原 T1→Casino 约 43 m 爬坡、Fairmont 发卡弯、Tunnel Louis II 立体照明海滨隧道、Port Hercule 港湾游艇群、大赌场、泳池弯、圣德沃特教堂、11 队弧形维修区与 17 处观赛区。默认白天。 | [打开摩纳哥](https://shanghai-f1-circuit.pages.dev/?c=mc) |
 
 ## 浏览方式
 
@@ -31,14 +31,14 @@
 
 ## 银石场景
 
-- **看台**覆盖 2025 赛事场地图上的 28 个命名分区，共 18 个看台入口。点击 Landostand 等看台后可查看字母分区及座位。银石实行动态调价，未逐座写死单价（2025/2026 三日看台总体约 £430–£909+，Landostand 2025 固定 £474 / 2026 约 £539 起）。
+- **看台**覆盖 2025 赛事场地图上的 30 个命名有座分区（含 Hamilton Straight A/B 与 The Loop，合并为 19 个看台入口），并补充 Paddock Club 与自由草地观赛区（GA），共 21 个列表入口。点击 Landostand 等看台后可查看字母分区及座位。银石实行动态调价，未逐座写死单价（2025/2026 三日看台总体约 £430–£909+，Landostand 2025 固定 £474 / 2026 约 £539 起）。
 - **维修区**包含 Silverstone Wing、41 个车库开间、快车道、换胎工位以及 11 支车队指挥台。
 - **场内设施**包含 Stowe 内场、保时捷体验中心、Hilton 酒店及通行桥。
 
 ## 铃鹿场景
 
 - **地标与樱花**。点击正门樱花道、S 弯樱花、铃鹿摩天轮或 8 字交叉桥可跳转到近景。迎宾广场、S‑PLAZA 和周边林地也布置了浅粉樱花。
-- **看台与维修区**。从 19 个看台入口进入对应座区，例如进入 A 看台后选择 A1 或 A2。主直道旁的维修区包含车队车房、维修通道和围场。
+- **看台与维修区**。从 21 个列表入口进入对应座区与贵宾区（19 组有座看台 + Paddock Club + GRAN VIEW），例如进入 A 看台后选择 A1 或 A2。主直道旁的维修区包含车队车房、维修通道和围场。
 - **入口动线**。正门与酒店门的步道在迎宾广场一带接合，经步行桥、摩天轮和 GP 广场通往主看台。
 
 看台座号、出入口、铺面尺度、樱花树位、维修区设施和桥体细部为示意，三日参考票价采用铃鹿官网公布的 2027 日本大奖赛成人预售价（日元含税）。[铃鹿数据来源与建模说明](tools/suzuka-sources.md)
@@ -46,7 +46,7 @@
 ## 蒙扎场景
 
 - **现役赛道与老高速环道**沿赛事中心线和历史线路落位。点击塞拉利奥下穿，可从现役赛道路面查看老环道的混凝土桥底。
-- **观众入口与看台**参考 2026 官方资料显示 Vedano、Santa Maria、Costa Bassa、Lesmo 和 Mirabello 五处推荐入口。同组票区共用看台入口，展开后可定位到子区并查看模型座席。
+- **观众入口与看台**参考 2026 官方资料显示 Vedano、Santa Maria、Costa Bassa、Lesmo 和 Mirabello 五处推荐入口。共 28 个列表入口（26 组有座看台 + Circolare Prato 自由草地 + Paddock Club），展开后可定位到子区并查看模型座席。
 - **维修区**按 FIA 维修道图布置 11 支车队，包含快车道、维修墙、换胎标线、车房和器材。
 
 桥底净空、未测台体边界、步行接头、车房细节和座席为示意，三日参考票价采用蒙扎官网 2026 意大利大奖赛价目表（欧元含税）。[蒙扎数据来源与建模说明](tools/monza-sources.md)
@@ -62,7 +62,7 @@
 ## 拉斯维加斯场景
 
 - **夜赛与地标**。采用 2026 拉斯维加斯大奖赛 17 弯逆时针街道布局（默认 20:00 PST 夜景），沿 OpenStreetMap 位置还原动态发光的 Sphere 巨球、百乐宫喷泉湖与水柱、巴黎酒店埃菲尔铁塔、High Roller 摩天轮、Strip 过街天桥与单轨高架。
-- **看台与分区**。覆盖 East Harmon（PG1 主看台、T3）、Koval（KOV）、T-Mobile Sphere 区（SG1/SG3/SG5/SG7）、T12、Flamingo 观赛区、百乐宫喷泉俱乐部、West Harmon（WH）及围场俱乐部。
+- **看台与分区**。覆盖 East Harmon（PG1–PG3 主看台群、3 号弯看台）、Koval（KOV 喜力看台、Flamingo 观赛区）、T-Mobile Sphere 区（SG1–SG8 全部 8 座看台）、T12、百乐宫喷泉俱乐部、West Harmon（WH）及围场俱乐部。
 - **维修区**。还原 Grand Prix Plaza 四层维修楼（11 支车队车房、屋顶 F1 标志 LED 巨屏、Paddock Club 玻璃露台与维修墙指挥台）。
 
 台体、排座、夜间光影、窗格发光与地标细部为示意，参考起价采用 2026 拉斯维加斯大奖赛公开三日票口径（美元；VIP 俱乐部未公布公开挂牌价）。[拉斯维加斯数据来源与建模说明](tools/vegas-sources.md)
@@ -79,7 +79,7 @@
 
 - **山地高程、港湾与立体海滨隧道**。结合 Copernicus EU-DEM v1.1（25 m）与 OpenStreetMap 对海港水面与高层畸变段进行基准校正，还原从发车直道经 T1 Sainte-Dévote 爬升至 Casino 广场（+45.2 m）的大落差街道、Port Hercule 水域及 84 艘多尺度游艇，并在 Tunnel Louis II 实现洞内连续暖光灯带、混凝土衬砌与上方地表覆土一体共存（支持卫星底图 1:1 贴合山地与洞口通透）。
 - **核心地标与依山城景**。精细呈现蒙特卡洛大赌场、Hôtel de Paris、Café de Paris、广场喷泉与花园、Fairmont 发卡弯 7 层酒店群、Stade Nautique Rainier III 泳池、圣德沃特教堂、亲王宫、Yacht Club 与地中海彩色坡地建筑批处理及夜间暖光窗灯。
-- **看台与弧形维修区**。沿 Boulevard Albert 1er 弧形维修楼按 2026 年终车队积分榜（2027 赛季顺序，Pit Entry 至 Pit Exit 为 Mercedes 至 Cadillac）布置 11 支车队车房、内景、指挥台与 FIA 发车灯架；收录 X1/X2、A1、Z1、B、C、K（K1–K2/K3–K6/K Gold）、L、M (E/M)、N/O/P 栈桥看台、T（Lower/Upper）、V 与 Le Rocher 巨岩草坡共 15 处观赛区及 2026 EUR 参考票价。
+- **看台与弧形维修区**。沿 Boulevard Albert 1er 弧形维修楼按 2026 年终车队积分榜（2027 赛季顺序，Pit Entry 至 Pit Exit 为 Mercedes 至 Cadillac）布置 11 支车队车房、内景、指挥台与 FIA 发车灯架；收录 X1/X2、A1、Z1、B、C、K（K1–K2/K3–K6/K Gold）、L、M (E/M)、N/O/P 栈桥看台、T（Lower/Upper）、V、Le Rocher 巨岩草坡及 Belvédère / Paddock Club 贵宾区共 17 处观赛区及 2026 EUR 参考票价。
 
 看台、建筑细部与排座编号均为模型示意（X1/X2 随 ACM 规划动态调整）。[摩纳哥数据来源与建模说明](tools/monaco-sources.md)
 
@@ -117,7 +117,7 @@ npm run preview
 | 内容 | 依据与精度 |
 | --- | --- |
 | 赛道走向与弯号 | 中心线采用 [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) 的 `sg-2008.geojson`，对应 2023 年起的 19 弯布局。弯号位置结合官方弯序和曲率估算。赛道路宽、起终点线与发车格位置为示意。 |
-| 看台位置与座位 | 依据新加坡大奖赛的看台资料和 Circuit Park Map。收录 Pit、Super Pit、Pit Exit、Turn 1、Turn 2、Raffles、Republic、Stamford、Padang、Empress、Connaught、Bayfront 和 Marina Bay。尺寸、出入口和座位编号为模型示意。 |
+| 看台位置与座位 | 依据新加坡大奖赛的看台资料和 Circuit Park Map。收录 Pit、Super Pit、Pit Exit、Turn 1、Turn 2、Chicane @ Turn 2、Turn 3 Premier、Raffles、Republic、Stamford、Padang、Empress、Connaught、Bayfront、Promenade、Marina Bay，以及 Paddock Club 与 Zone 4 Walkabout。尺寸、出入口和座位编号为模型示意。 |
 | 票价 | 收录自页面标题为 2027 年赛事的官方成人三日票标价，币种为新加坡元，含 9% GST。票价与库存以官方售票渠道为准。 |
 | 维修楼与维修通道 | 轮廓与进出场走向来自 OSM。车库和换胎位分配参考 [FIA 2026 维修通道图](https://www.fia.com/system/files/decision-document/2026_singapore_grand_prix_-_competition_notes_-_pit_lane_v2.pdf#page=2)，进出口标线和隔离带参考 [FIA 2025 现场照片](https://www.fia.com/system/files/decision-document/2025_singapore_grand_prix_-_race_directors_event_notes_.pdf#page=7)。车道尺寸、标线位置、指挥台和内部陈设为示意。 |
 | 城市道路与桥梁 | 走向、道路共用端点、岸线和周边地物来自 OSM。高架坡度、标高、桥身和桥墩按场景简化。滨海桥的车道、步道和护栏单独建模。 |

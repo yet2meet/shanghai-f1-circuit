@@ -3,6 +3,7 @@ import { TIER, tint } from '../../engine/palette.js';
 import { std, V } from '../../engine/util.js';
 import { buildGrandstands } from '../../kits/grandstand-kit.js';
 import { curvedStandPlan } from '../../kits/grandstand-curve.js';
+import { buildHospitalityStand } from '../../kits/stand-catalog-kit.js';
 import { meshBatch } from '../../kits/mesh-kit.js';
 
 const range = (a, b) => Array.from({ length: Math.abs(b - a) + 1 }, (_, i) => a + i * Math.sign(b - a));
@@ -323,7 +324,7 @@ export function standPlans(track, items) {
   });
 }
 
-export function buildStands(scene, track, specs) {
+export function buildStands(scene, track, specs, map) {
   const foundation = new THREE.Group();
   foundation.name = 'suzuka-stand-foundations';
   const batch = meshBatch(foundation), concrete = std('#a6a9ab', { side: THREE.DoubleSide }, 0.22);
@@ -367,5 +368,59 @@ export function buildStands(scene, track, specs) {
   }
   batch.flush();
   scene.add(foundation);
-  return buildGrandstands(scene, track, specs);
+  const { stands, hitboxes } = buildGrandstands(scene, track, specs);
+
+  const pitBldg = map?.buildings?.find(b => b.id === 184422099);
+  const padPoly = pitBldg?.p ?? [[511.8, -179.4], [754.9, -179.4], [754.9, 104.5], [511.8, 104.5]];
+  const pad = buildHospitalityStand(scene, {
+    spec: {
+      id: 'JP-PAD', code: 'PAD', name: 'F1 围场俱乐部', nameEn: 'Formula 1 Paddock Club',
+      type: 'club', color: TIER.vip, covered: true, schematic: true,
+      turns: '主直道内侧 · 维修楼车房上层', turnsEn: 'Inside main straight · above pit building',
+      gate: '围场贵宾通道', gateEn: 'Paddock Club VIP Access',
+      desc: '位于铃鹿维修楼车房上层的 F1 围场俱乐部贵宾区，俯瞰主直道发车格、维修区作业与 V1/V2 主看台；独立套票需经官方渠道预订。',
+      descEn: 'Formula 1 Paddock Club hospitality suites atop the Suzuka pit building overlooking the starting grid and pit lane; booked through official hospitality channels.',
+      zones: {
+        p: {
+          name: '围场俱乐部', nameEn: 'Paddock Club',
+          color: TIER.vip, price: null,
+          tag: '官方预订', tagEn: 'Official hospitality',
+          note: '贵宾套票需官方渠道预订', noteEn: 'Booked via official hospitality',
+        },
+      },
+    },
+    polygon: padPoly,
+    target: [662, -14],
+    baseY: 7.5,
+    height: 5.0,
+  });
+  stands.push({ ...pad.stand, blocks: [], seats: [] });
+  hitboxes.push(pad.hitbox);
+
+  const gv = buildHospitalityStand(scene, {
+    spec: {
+      id: 'JP-GV', code: 'GV', name: 'GRAN VIEW 观景席', nameEn: 'GRAN VIEW Lounge',
+      type: 'club', color: TIER.vip, covered: true, schematic: true,
+      turns: '18 号最后一弯外侧 · 俯瞰末弯与维修区入口', turnsEn: 'Outside Final Corner (Turn 18) · overlooking pit entry',
+      gate: '参照赛事场图', gateEn: 'See official event map',
+      desc: '位于最后一弯（18 号弯）外侧的室内外复合观景贵宾席（GRAN VIEW），配空调休息廊与餐饮服务，俯瞰赛车冲出减速弯驶向主直道与维修区入口。位置与范围为示意。',
+      descEn: 'Indoor/outdoor GRAN VIEW hospitality lounge outside the Final Corner (Turn 18) with climate-controlled dining overlooking the run onto the main straight and pit entry. Location is illustrative.',
+      zones: {
+        p: {
+          name: 'GRAN VIEW 观景席', nameEn: 'GRAN VIEW Lounge',
+          color: TIER.vip, price: null,
+          tag: '官方特设', tagEn: 'Official lounge',
+          note: '铃鹿官网特设贵宾席位（价格随批次公布）', noteEn: 'Suzuka official hospitality lounge',
+        },
+      },
+    },
+    polygon: [[550, 148], [578, 148], [578, 178], [550, 178]],
+    target: [540, 128],
+    baseY: 3.5,
+    height: 5.5,
+  });
+  stands.push({ ...gv.stand, blocks: [], seats: [] });
+  hitboxes.push(gv.hitbox);
+
+  return { stands, hitboxes };
 }

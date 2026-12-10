@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { contains } from '../../kits/circuit-kit.js';
 import { distToSegSq2D } from '../../kits/geo-kit.js';
 import { createStandCatalogHelper } from '../../kits/stand-catalog-kit.js';
+import { buildHospitalityStand } from '../../kits/stand-catalog-kit.js';
 import { groundDetail } from '../../engine/textures.js';
 import { TIER, tint } from '../../engine/palette.js';
 import { floodlit, std, V } from '../../engine/util.js';
@@ -345,7 +346,6 @@ function buildRocherGA(scene, item) {
 }
 
 export function buildMonacoStands(scene, track, map) {
-  void map;
   const { stands, hitboxes } = buildSeatedStands(scene, track);
 
   const rocherItem = layout.find((item) => item.code === 'ROCHER');
@@ -353,6 +353,45 @@ export function buildMonacoStands(scene, track, map) {
     const rocher = buildRocherGA(scene, rocherItem);
     stands.push(rocher.stand);
     hitboxes.push(rocher.hitbox);
+  }
+
+  for (const item of layout) {
+    if (item.type !== 'club' && item.type !== 'hospitality') continue;
+    const cat = CAT_BY_CODE[item.code];
+    if (!cat) continue;
+    const zones = buildZonesMap(cat);
+    const acc = accessLabels(cat);
+    const poly = item.code === 'PAD' && map?.pitBuilding?.p?.length >= 3 ? map.pitBuilding.p : item.polygon;
+    const res = buildHospitalityStand(scene, {
+      spec: {
+        id: `MC-${item.code}`,
+        code: item.code,
+        name: cat.name,
+        nameEn: cat.nameEn,
+        type: item.type,
+        kind: cat.kind,
+        turns: cat.turns,
+        turnsEn: cat.turnsEn,
+        side: cat.side,
+        color: TIER.vip,
+        covered: Boolean(item.covered),
+        schematic: true,
+        gate: cat.gateZh,
+        gateEn: cat.gate,
+        access: acc.access,
+        accessEn: acc.accessEn,
+        priceBasis: cat.priceBasis,
+        desc: cat.desc,
+        descEn: cat.descEn,
+        zones,
+      },
+      polygon: poly,
+      target: item.target,
+      baseY: item.baseY ?? 7.5,
+      height: item.height ?? 4.5,
+    });
+    stands.push({ ...res.stand, blocks: [], seats: [] });
+    hitboxes.push(res.hitbox);
   }
 
   return { stands: orderByCatalog(stands), hitboxes };

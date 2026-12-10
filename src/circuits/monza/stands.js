@@ -1,4 +1,6 @@
-import { applyArcCurve, STAND_TIER_COLORS } from '../../kits/stand-catalog-kit.js';
+import { TIER } from '../../engine/palette.js';
+import { buildGrandstands } from '../../kits/grandstand-kit.js';
+import { applyArcCurve, buildHospitalityStand, STAND_TIER_COLORS } from '../../kits/stand-catalog-kit.js';
 import layout from './stand-layout.json';
 
 export const GATES = {
@@ -154,4 +156,62 @@ export function standPlans(map) {
     }
     return applyArcCurve(spec, item, { buildCurvePlan: true });
   });
+}
+
+export function buildMonzaStands(scene, track, map) {
+  const { stands, hitboxes } = buildGrandstands(scene, track, standPlans(map));
+
+  const prato = buildHospitalityStand(scene, {
+    spec: {
+      id: 'IT-PRATO', code: 'GA', name: 'Circolare Prato 草地观赛区', nameEn: 'Circolare Prato (General Admission)',
+      type: 'grass', color: TIER.grass, covered: false, schematic: true,
+      turns: 'Curva Grande 外侧及园区草坡', turnsEn: 'Outside Curva Grande & parkland grass banks',
+      gate: 'B · Santa Maria / C · Costa Bassa / D · Lesmo / G · Mirabello',
+      gateEn: 'B · Santa Maria / C · Costa Bassa / D · Lesmo / G · Mirabello',
+      desc: '蒙扎自由草地观赛区（Circolare Prato），不对号入座，可沿 Curva Grande、Lesmo 等园区草坡自由观赛；2026 官方三日联票 €120（11 岁及以下儿童随成人免票）。位置与范围为示意。',
+      descEn: 'Unreserved General Admission grass viewing across Monza Park including Curva Grande and Lesmo; 2026 official 3-day pass €120 (children up to 11 free with adult). Location and extent are illustrative.',
+      zones: {
+        g: {
+          name: 'Circolare Prato · 自由草地', nameEn: 'Circolare Prato · General Admission',
+          color: TIER.grass, price: 120,
+          tag: '2026 官价', tagEn: '2026 official',
+          note: '2026 意大利大奖赛三日联票（含税）', noteEn: '2026 Italian GP 3-day pass (VAT incl.)',
+        },
+      },
+    },
+    polygon: [[-45, 976], [215, 1026], [211, 1054], [-51, 1004]],
+    target: [87, 989],
+    baseY: 0,
+    height: 3.5,
+  });
+  stands.push({ ...prato.stand, blocks: [], seats: [] });
+  hitboxes.push(prato.hitbox);
+
+  const padPoly = map?.garage?.slice(0, 4) ?? [[-301.61, -527.93], [-276.49, -530.63], [-252.25, -301.78], [-277.06, -299.05]];
+  const pad = buildHospitalityStand(scene, {
+    spec: {
+      id: 'IT-PAD', code: 'PAD', name: 'F1 围场俱乐部', nameEn: 'Formula 1 Paddock Club',
+      type: 'club', color: TIER.vip, covered: true, schematic: true,
+      turns: '主直道内侧 · 维修楼车房上层', turnsEn: 'Inside main straight · above pit garages',
+      gate: 'A/B · Vedano（VIP 贵宾通道）', gateEn: 'A/B · Vedano (VIP Access)',
+      desc: '位于蒙扎维修楼车房上层的 F1 围场俱乐部贵宾区，俯瞰主直道发车格、维修区作业与领奖台；独立套票需经官方渠道预订。',
+      descEn: 'Formula 1 Paddock Club suites atop Monza pit building overlooking the starting grid, pit stops and podium; booked through official hospitality channels.',
+      zones: {
+        p: {
+          name: '围场俱乐部', nameEn: 'Paddock Club',
+          color: TIER.vip, price: null,
+          tag: '官方预订', tagEn: 'Official hospitality',
+          note: '贵宾套票需官方渠道预订', noteEn: 'Booked via official hospitality',
+        },
+      },
+    },
+    polygon: padPoly,
+    target: [-310, -415],
+    baseY: 5.5,
+    height: 5.0,
+  });
+  stands.push({ ...pad.stand, blocks: [], seats: [] });
+  hitboxes.push(pad.hitbox);
+
+  return { stands, hitboxes };
 }

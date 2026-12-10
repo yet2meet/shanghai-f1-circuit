@@ -8,8 +8,7 @@ import { asGround, buildOSM } from '../engine/osm.js';
 import { buildTrack } from '../engine/track.js';
 import { contains, plainAsphalt } from '../kits/circuit-kit.js';
 import { defineCircuit, pitDetailUpdater, placeStartControl } from '../kits/circuit-factory.js';
-import { buildGrandstands } from '../kits/grandstand-kit.js';
-import { silverstoneStandSpecs } from './silverstone/stands-data.js';
+import { buildSilverstoneStands, silverstoneStandSpecs } from './silverstone/stands-data.js';
 import { buildSilverstonePit } from './silverstone/pit.js';
 import { silverstoneRoads } from './silverstone/roads.js';
 import { buildSilverstoneBuildings, FEATURE_BUILDINGS } from './silverstone/buildings.js';
@@ -193,7 +192,7 @@ export default defineCircuit({
     const displayTrack = track.pts.slice(start).concat(track.pts.slice(0, start)).map((p) => [p.x, -p.z]);
     const pitb = buildSilverstonePit(scene, brand, track, displayTrack);
     await step(0.65, tr('布置看台与座席', 'Placing grandstands & seats'));
-    const { stands, hitboxes } = buildGrandstands(scene, track, specs);
+    const { stands, hitboxes } = buildSilverstoneStands(scene, track, specs);
     return {
       track, stands, hitboxes, minimapStartLine,
       // 2026-07-05 15:00 BST（日落 20:42 / 月相 0.69）

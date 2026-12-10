@@ -3,12 +3,11 @@ import { t } from '../engine/i18n.js';
 import { buildPitPath, fitRunoffToStands, indexPath, plainAsphalt } from '../kits/circuit-kit.js';
 import { buildTrack } from '../engine/track.js';
 import { V } from '../engine/util.js';
-import { buildGrandstands } from '../kits/grandstand-kit.js';
 import { defineCircuit, pitEdgeSkip, placeStartControl } from '../kits/circuit-factory.js';
 import { buildBanking } from './monza/banking.js';
 import { buildPit } from './monza/pit.js';
 import { buildScenery, groundWithPortals } from './monza/scenery.js';
-import { standPlans } from './monza/stands.js';
+import { buildMonzaStands, standPlans } from './monza/stands.js';
 import { loadCircuitJson } from '../engine/circuit-data.js';
 import projection from './monza/projection.json';
 
@@ -72,7 +71,7 @@ export default defineCircuit({
     await step(0.56, tr('连通场馆步道', 'Connecting venue walkways'));
     const scenery = buildScenery(scene, track, map, path, banking);
     await step(0.68, tr('布置看台与座席', 'Placing grandstands & seats'));
-    const { stands, hitboxes } = buildGrandstands(scene, track, plans);
+    const { stands, hitboxes } = buildMonzaStands(scene, track, map);
 
     const landmarks = [
       landmark('塞拉利奥下穿', 'Serraglio underpass', banking.target, banking.eye, 14),

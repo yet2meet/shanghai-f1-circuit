@@ -19,7 +19,7 @@
 | 赛道中心线 | [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) `us-2023.geojson`（MIT） | 99 点闭合中心线，按逆时针排列，起终点在 Grand Prix Plaza 直道 |
 | 维修道与周边建筑/路网/水系 | [OpenStreetMap](https://www.openstreetmap.org/)（ODbL） | 3×3 分片拉取自 `api.openstreetmap.org/api/0.6/map`，保留在 `tools/osm-raw-vegas/venue.osm.gz`；含 `way 1223479152` 维修通道、`way 1198427833` Grand Prix Plaza（19.5 m / 4 层）、`way 976405284` Sphere、`way 402543930` High Roller、`way 27831699` 巴黎埃菲尔铁塔、`way 22971030` 百乐宫喷泉湖、单轨高架及过街天桥 |
 | 核心地标尺寸 | 公开建筑与景区资料 | **Sphere**：高约 112 m（366 ft）、最大直径约 157 m（516 ft）；**High Roller 摩天轮**：总高 167.6 m（550 ft）、轮径 158.5 m（520 ft）、28 个轿厢；**Paris 埃菲尔铁塔**：高 164.6 m（540 ft）；**Grand Prix Plaza**：长约 304 m（~1,000 ft）、4 层、屋顶 F1 标志巨型 LED 展板（约 147 m / 481 ft） |
-| 分区与票价参考 | Formula 1 / F1 Las Vegas GP 公开分区与三日票参考价（USD） | 收录 East Harmon（PG1 主看台 / T3）、Koval（KOV）、T-Mobile Sphere 区（SG1/SG3/SG5/SG7）、T12、Flamingo 自由观赛区、Bellagio Fountain Club、West Harmon（WH）及 Paddock Club |
+| 分区与票价参考 | Formula 1 / F1 Las Vegas GP 公开分区与三日票参考价（USD） | 收录 East Harmon（PG1–PG3 主看台群 / T3）、Koval（KOV / Flamingo 观赛区）、T-Mobile Sphere 区（SG1–SG8）、T12、Bellagio Fountain Club、West Harmon（WH）及 Paddock Club |
 
 ## 3. 实测与示意边界
 

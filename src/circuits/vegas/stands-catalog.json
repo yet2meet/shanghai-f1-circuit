@@ -11,19 +11,24 @@
   },
   "stands": [
     {
-      "code": "PG1",
+      "code": "PG",
       "kind": "grandstand",
-      "name": "喜力银主看台",
-      "nameEn": "Heineken Silver Main Grandstand",
-      "turns": "起终点直道 · 正对 Grand Prix Plaza 维修楼",
-      "turnsEn": "Start/Finish straight · opposite Grand Prix Plaza pit building",
+      "name": "喜力银主看台区",
+      "nameEn": "Heineken Silver Main Grandstands",
+      "turns": "起终点直道与 17 号弯 · 正对 Grand Prix Plaza 维修楼",
+      "turnsEn": "Start/Finish straight & Turn 17 · opposite Grand Prix Plaza",
       "gate": "East Harmon Zone",
       "gateZh": "东哈蒙入口区（East Harmon）",
       "price": 1450,
       "priceRange": true,
       "color": "red",
-      "desc": "起终点直道外侧主看台，正对维修区车房、发车格与 1 号弯重刹方向，屋顶带遮阳/挡风顶棚。台体与排座为示意。",
-      "descEn": "Main grandstand opposite Grand Prix Plaza, facing the starting grid, pit stops and Turn 1 launch, with overhead roof cover. Geometry and seating are illustrative."
+      "desc": "起终点直道外侧主看台群（PG1 / PG2 / PG3），覆盖 17 号弯出弯、发车格、维修区车房与 1 号弯重刹方向，屋顶带遮阳/挡风顶棚。台体与排座为示意。",
+      "descEn": "Main grandstand cluster (PG1, PG2, PG3) opposite Grand Prix Plaza covering Turn 17, starting grid, pit stops and Turn 1 launch, with overhead roof cover. Geometry and seating are illustrative.",
+      "sections": {
+        "PG1": { "name": "PG1 · 发车格主直道", "nameEn": "PG1 · Starting Grid", "turns": "起终点直道中段 · 正对发车格与维修区", "turnsEn": "Main straight · grid & pit lane", "price": 1450 },
+        "PG2": { "name": "PG2 · 1 号弯前直道", "nameEn": "PG2 · Turn 1 Approach", "turns": "起终点直道北段 · 近 1 号弯刹车区", "turnsEn": "North pit straight · Turn 1 braking", "price": 1450 },
+        "PG3": { "name": "PG3 · 17 号弯入直道", "nameEn": "PG3 · Turn 17 Entry", "turns": "17 号弯外侧 · 近维修区入口", "turnsEn": "Outside Turn 17 · pit entry approach", "price": 1450 }
+      }
     },
     {
       "code": "T3",
@@ -67,13 +72,17 @@
       "price": 809,
       "priceRange": true,
       "color": "yellow",
-      "desc": "围绕标志性 Sphere 巨球的多座看台组团（SG1 / SG3 / SG5 / SG7），夜间以巨幅动态光影球幕为背景看 5–9 号技术弯组。台体与排座为示意。",
-      "descEn": "Grandstand cluster (SG1, SG3, SG5, SG7) framing Turns 5–9 against the illuminated Sphere Exosphere backdrop. Geometry and seating are illustrative.",
+      "desc": "围绕标志性 Sphere 巨球的多座看台组团（SG1–SG8），夜间以巨幅动态光影球幕为背景看 5–9 号技术弯组。台体与排座为示意。",
+      "descEn": "Grandstand cluster (SG1–SG8) framing Turns 5–9 against the illuminated Sphere Exosphere backdrop. Geometry and seating are illustrative.",
       "sections": {
-        "SG1": { "name": "SG1 · 5–6 号弯入口", "nameEn": "SG1 · Turns 5–6 entry", "turns": "5–6 号弯南侧外缘", "turnsEn": "Outside Turns 5–6 south", "price": 809 },
-        "SG3": { "name": "SG3 · 6–7 号弯东侧", "nameEn": "SG3 · Turns 6–7 east", "turns": "6–7 号弯东侧弯心", "turnsEn": "East apex of Turns 6–7", "price": 809 },
-        "SG5": { "name": "SG5 · 8–9 号弯出弯", "nameEn": "SG5 · Turns 8–9 exit", "turns": "9 号弯切入 Sands 大道", "turnsEn": "Turn 9 exit onto Sands Ave", "price": 850 },
-        "SG7": { "name": "SG7 · Sphere 内场看台", "nameEn": "SG7 · Sphere Plaza inside", "turns": "Sphere 北侧内圈 · 9 号弯", "turnsEn": "Inside Turn 9 by Sphere", "price": 809 }
+        "SG1": { "name": "SG1 · 5–6 号弯南段", "nameEn": "SG1 · Turns 5–6 South", "turns": "5–6 号弯南侧外缘", "turnsEn": "Outside Turns 5–6 south", "price": 809 },
+        "SG2": { "name": "SG2 · 5 号弯入口", "nameEn": "SG2 · Turn 5 Entry", "turns": "5 号弯出弯接入 Sphere 南直道", "turnsEn": "Turn 5 exit onto Sphere south straight", "price": 809 },
+        "SG3": { "name": "SG3 · 6–7 号弯东侧", "nameEn": "SG3 · Turns 6–7 East", "turns": "6–7 号弯东侧弯心", "turnsEn": "East apex of Turns 6–7", "price": 809 },
+        "SG4": { "name": "SG4 · 7 号弯外侧", "nameEn": "SG4 · Turn 7 Outside", "turns": "7 号弯东侧外缘", "turnsEn": "Outside Turn 7 east", "price": 809 },
+        "SG5": { "name": "SG5 · 9 号弯北侧", "nameEn": "SG5 · Turn 9 North", "turns": "9 号弯切入 Sands 大道", "turnsEn": "Turn 9 exit onto Sands Ave", "price": 850 },
+        "SG6": { "name": "SG6 · 8–9 号弯东侧", "nameEn": "SG6 · Turns 8–9 East", "turns": "8–9 号弯东侧外缘", "turnsEn": "Outside Turns 8–9 east", "price": 850 },
+        "SG7": { "name": "SG7 · Sphere 北内场", "nameEn": "SG7 · Sphere North Inside", "turns": "Sphere 北侧内圈 · 9–10 号弯", "turnsEn": "Inside Turns 9–10 by Sphere", "price": 809 },
+        "SG8": { "name": "SG8 · Sphere 东内场", "nameEn": "SG8 · Sphere East Inside", "turns": "Sphere 东侧内圈 · 6–7 号弯", "turnsEn": "Inside Turns 6–7 facing track", "price": 809 }
       }
     },
     {
@@ -95,16 +104,16 @@
       "code": "FLA",
       "kind": "grandstand",
       "name": "火烈鸟观赛区",
-      "nameEn": "Flamingo Zone (Strip GA)",
-      "turns": "12–13 号弯 · 拉斯维加斯大道中段东侧",
-      "turnsEn": "Turns 12–13 · East side of Las Vegas Blvd",
+      "nameEn": "Flamingo Zone (Koval Lane)",
+      "turns": "4–5 号弯 · Koval 大道西侧",
+      "turnsEn": "Turns 4–5 · West side of Koval Lane",
       "gate": "Flamingo Zone",
       "gateZh": "火烈鸟入口区（Flamingo Zone）",
       "price": 492,
       "priceRange": false,
       "color": "blue",
-      "desc": "拉斯维加斯大道核心街区观赛带，低阶梯看台直击赛车高速掠过大道霓虹长廊。区段与座次为示意。",
-      "descEn": "Trackside Strip corridor viewing bleachers along Las Vegas Boulevard amidst neon resort frontages. Layout and seating are illustrative."
+      "desc": "位于 Koval Lane（4–5 号弯之间西侧）的火烈鸟观赛区，低阶梯看台直击赛车高速冲刺切入 5 号弯刹车区。区段与座次为示意。",
+      "descEn": "Trackside Flamingo Zone bleachers along the west side of Koval Lane (Turns 4–5), overlooking high-speed braking into Turn 5. Layout and seating are illustrative."
     },
     {
       "code": "BEL",

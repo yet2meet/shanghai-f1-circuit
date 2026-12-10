@@ -17,7 +17,7 @@ import { buildSGPitLane, sgPitEntryEdges, sgPitExitKerbs, SG_GARAGE_SLOTS } from
 import { addBayGlints, addRoadFill, buildSingaporeNightDecor } from './sg/night-lighting.js';
 import { buildPitBuilding } from '../kits/pitbuilding.js';
 import { buildSGStands } from './sg/stands.js';
-import { SG_STANDS, SG_STANDS_NOTE } from './sg/stands-data.js';
+import { SG_STANDS_NOTE } from './sg/stands-data.js';
 import projection from './sg/projection.json';
 import { buildTrack } from '../engine/track.js';
 import { buildEnvironment } from '../engine/environment.js';
@@ -138,12 +138,15 @@ export default defineCircuit({
     await step(0.72, tr('点亮滨海湾夜景', 'Lighting Marina Bay'));
     // 白天的太阳：2026-10-09（周五）当地 16:30、北纬 1.3° 算出的方位 —— 高度角约 35°、方位角约 261°（偏西）；
     // 夜间在现有路面上做连续补光，并单独控制滨水地标灯光。
+    const pitPoly = [];
+    for (let k = 0; k < PITB.p.length; k += 2) pitPoly.push([PITB.p[k], PITB.p[k + 1]]);
     const { stands, hitboxes } = buildSGStands(scene, track, {
       turns: TURNS,
       buildings: [...OSM_BUILDINGS, { p: PITB.p, h: PITB.h }].map((b) => ({ p: b.p, h: b.h })),
       water: OSM_AREAS.filter((a) => a.k === 'water'),
       deckUndersideAt,
       pitFace: { n0: frame.front[1] - frame.L / 2, n1: frame.front[1] + frame.L / 2 }, // 车库段在直道上的范围
+      pitPoly,
     });
     // 2026-10-11 20:00 SGT 夜赛（日间 14:30 / 日落 18:36 / 月相 0.24）
     const env = buildEnvironment(scene, track, stands, renderer, {
@@ -180,7 +183,7 @@ export default defineCircuit({
     scene.add(sgHemi, sgKey);
 
     return {
-      track, stands, hitboxes, env, standList: SG_STANDS,
+      track, stands, hitboxes, env,
       camBuildings: [...OSM_BUILDINGS, { k: 'yes', h: PITB.h, m: 0, r: '', n: 'F1 Pit Building', p: PITB.p, q: [] }],
       /** 每帧：车库内部细节离维修楼 260 m 以内才画 */
       update: pitDetailUpdater(pitb, {
@@ -210,7 +213,7 @@ export default defineCircuit({
     notes: () => [
       t('赛道主要由滨海湾一带的城市道路围合而成，逆时针行驶；1 号弯是起终点直道尽头的 90° 左弯，13 号弯是赛道上最紧的左发卡。', 'The circuit is laid out on city streets around Marina Bay and runs anti-clockwise. Turn 1 is a 90° left at the end of the pit straight; Turn 13 is the tightest left-hand hairpin on the lap.'),
       t('弯号位置按官方的 19 弯左右方向序列与中心线曲率对应；4、6、15 号是官方称为“kink”的小角度弯，位置为近似。', 'Turn numbers are matched to the centreline by the official left/right sequence of the 19 corners and the curvature of the track; Turns 4, 6 and 15 are the shallow “kinks” and their positions are approximate.'),
-      t(`看台位置依据官网各看台页面与官方 Circuit Park Map（该图不按比例绘制）；官网没有公布看台的长度、进深、高度和座位数，3D 体量和座位数为示意（座位按常规尺寸排满，可以选座、进入座位视角，但座位数不是官方数字）。标价是官网当前显示的三日票成人价（页面为 2027 年赛事，未找到 2026 年价格）。${SG_STANDS_NOTE}`, 'Stand locations follow the official grandstand pages and the official Circuit Park Map (not drawn to scale). The website gives no length, depth, height or seat count, so the 3D volumes and seat counts are schematic (seats are laid out at standard spacing — you can pick seats and view from them, but the count is not the official capacity). Prices are the 3-day adult prices currently shown on the website (the page is for the 2027 event; no 2026 prices were found). Promenade and Chicane @ Turn 2 have no location description on the website and are not included.'),
+      t(`看台位置依据官网各看台页面与官方 Circuit Park Map（该图不按比例绘制）；官网没有公布看台的长度、进深、高度和座位数，3D 体量和座位数为示意（座位按常规尺寸排满，可以选座、进入座位视角，但座位数不是官方数字）。标价是官网当前显示的三日票成人价（页面为 2027 年赛事，未找到 2026 年价格）。${SG_STANDS_NOTE}`, 'Stand locations follow the official grandstand pages and the official Circuit Park Map (not drawn to scale). The website gives no length, depth, height or seat count, so the 3D volumes and seat counts are schematic (seats are laid out at standard spacing — you can pick seats and view from them, but the count is not the official capacity). Prices are the 3-day adult prices currently shown on the website (the page is for the 2027 event; no 2026 prices were found). Includes 16 seated grandstands plus Paddock Club and Zone 4 Walkabout (dimensions and seating are schematic).'),
       t('维修楼和维修通道的走向取自 OSM，41 个车库开间的分配格局与每队一个比赛换胎位参考 FIA 2026 新加坡站维修通道图，11 支车队按 2026 车队年终积分榜（2027 赛季顺序）由入口至出口排列。快车道与车库侧工作区用白线分隔，车队指挥台沿维修墙布置。车库开间尺寸、通道宽度、指挥台位置和内部陈设为示意。', 'The pit building and pit lane alignment use OSM data. The FIA 2026 Singapore pit lane diagram guides the 41-bay layout and one race pit-stop position per team, ordered from entry to exit by the 2026 constructors\' standings (2027 season order). A white line divides the fast lane from the garage-side working lane, with team consoles along the pit wall. Bay dimensions, lane widths, console positions and interiors are illustrative.'),
     ],
     trademarkNote: () => t(

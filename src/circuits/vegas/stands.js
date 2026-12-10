@@ -56,10 +56,10 @@ function makeSeatSpec(item) {
   if (item.seatingEye) spec.seatingEye = item.seatingEye;
   if (item.overviewEye) spec.overviewEye = item.overviewEye;
 
-  if (item.family === 'SG') {
-    spec.family = 'SG';
-    spec.familyId = 'LV-SG';
-    spec.familyCode = 'SG';
+  if (item.family) {
+    spec.family = item.family;
+    spec.familyId = `LV-${item.family}`;
+    spec.familyCode = item.family;
     spec.familyLabel = [cat.name, cat.nameEn];
     spec.familyTurns = [cat.turns, cat.turnsEn];
     spec.familyZones = Object.fromEntries(

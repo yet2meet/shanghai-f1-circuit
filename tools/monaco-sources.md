@@ -44,6 +44,8 @@
 | **T** | T16–T17 维修区对面（Lower / Upper） | €1,330 / €1,530 | Upper 层带顶棚，西向正对 2026 赛季 11 队维修楼与指挥台 |
 | **V** | T19 Antony Noghès 末弯外侧 | €1,420 | 俯瞰 Rascasse 出弯与冲线回发车直道 |
 | **ROCHER** | 亲王宫北麓巨岩坡道（General Admission） | ~€250（周日 €130） | 自由观赛草坡岩阶（+30..+50 m），不对号入座 |
+| **BEL** | L 看台上方高台（Belvédère 贵宾露台） | 未公布（官方渠道预订） | 覆盖泳池弯与赫库勒港视野的贵宾观赛区 |
+| **PAD** | 阿尔贝一世大道维修楼上层（Paddock Club） | 未公布（官方渠道预订） | 维修区车房上层围场俱乐部贵宾套票区 |
 
 > 维修区排序按 `src/teams.js` 最新 2027 赛季序列（即 2026 年终车队积分榜顺序，`stands-catalog.json` 中 `pitGarageOrderEntryToExit`：Mercedes → Ferrari → Red Bull Racing → McLaren → Racing Bulls → Alpine → Haas → Audi → Williams → Aston Martin → Cadillac）沿弧形维修楼自 Pit Entry 向 Pit Exit 布置。
 

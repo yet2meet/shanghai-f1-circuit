@@ -73,8 +73,8 @@ export function mountStandPanel(detail, { circuit, fmtPrice, passLong, seatName,
          <div class="stat"><small>${tr('通行票区', 'Access zones')}</small><b>${L(spec, 'access')}</b></div>
          <div class="stat"><small>${tr('3D 体量', '3D volume')}</small><b>${tr('示意', 'Schematic')}</b></div>`
       : `${gateCard}
-         <div class="stat"><small>${tr('类型', 'Type')}</small><b>${spec.type === 'grass' ? tr('草地', 'Grass') : tr('款待', 'Hospitality')}</b></div>
-         <div class="stat"><small>${tr('座位', 'Seating')}</small><b>${spec.type === 'grass' ? tr('不对号', 'Unreserved') : tr('包厢', 'Suite')}</b></div>`;
+         <div class="stat"><small>${tr('类型', 'Type')}</small><b>${spec.type === 'grass' ? tr('草地', 'Grass') : spec.type === 'walkabout' ? tr('站票区', 'Walkabout') : tr('款待', 'Hospitality')}</b></div>
+         <div class="stat"><small>${tr('座位', 'Seating')}</small><b>${spec.type === 'grass' || spec.type === 'walkabout' ? tr('不对号', 'Unreserved') : tr('包厢', 'Suite')}</b></div>`;
     detail.innerHTML = `<div class="d-scroll">${head}
       <p class="d-desc">${L(spec, 'desc')}</p>
       <div class="stats${splitStats ? ' split' : ''}">${stats}</div>
@@ -85,7 +85,7 @@ export function mountStandPanel(detail, { circuit, fmtPrice, passLong, seatName,
           ? `<button class="btn primary" data-act="seats"><svg viewBox="0 0 24 24"><path d="M6 11V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4M4 13a2 2 0 0 1 4 0v2h8v-2a2 2 0 0 1 4 0v5H4zM7 18v2M17 18v2"/></svg>${tr('进入选座', 'Choose seats')}</button>`
           : spec.type === 'block'
           ? `<button class="btn ghost" disabled>${tr('座位模型未建：官网未公布看台范围与座位图', 'No seat model: the website publishes no stand extent or seat map')}</button>`
-          : `<button class="btn ghost" disabled>${spec.type === 'grass' ? tr('草地票不对号入座', 'Grass areas are unreserved') : tr('款待套票需官方渠道预订', 'Hospitality is booked through official channels')}</button>`}
+          : `<button class="btn ghost" disabled>${spec.type === 'grass' ? tr('草地票不对号入座', 'Grass areas are unreserved') : spec.type === 'walkabout' ? tr('站票区不对号入座', 'Walkabout areas are unreserved') : tr('款待套票需官方渠道预订', 'Hospitality is booked through official channels')}</button>`}
       </div></div>`;
   }
   detail.addEventListener('click', (e) => {

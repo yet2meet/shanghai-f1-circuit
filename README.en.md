@@ -7,14 +7,14 @@ Explore Shanghai International Circuit, Marina Bay Street Circuit, Circuit de Mo
 | Circuit | What's modeled | Live viewer |
 | --- | --- | --- |
 | **Shanghai International Circuit** · 5.451 km · 16 turns | Grandstands and seating sections, the pit building, paddock, infield kart track, surrounding roads, and the metro line. Opens in daylight. | [Explore Shanghai](https://shanghai-f1-circuit.pages.dev/?c=sh) |
-| **Marina Bay Street Circuit** · 4.927 km · 19 turns | 13 grandstands with selectable seats, the F1 Pit Building and pit lane, city roads and bridges, and Marina Bay landmarks. Opens at night. | [Explore Singapore](https://shanghai-f1-circuit.pages.dev/?c=sg) |
-| **Silverstone Circuit** · 5.891 km · 18 turns | 2025 British Grand Prix layout, including Landostand, the Silverstone Wing, pit lane, the Stowe infield, and venue roads. Opens in daylight. | [Explore Silverstone](https://shanghai-f1-circuit.pages.dev/?c=gb) |
-| **Suzuka Circuit** · 5.807 km · 18 turns | 2026 Japanese Grand Prix layout with the figure-eight crossover, spring cherry blossoms, Circuit Wheel, pit facilities, and selectable seats. Opens in daylight. | [Explore Suzuka](https://shanghai-f1-circuit.pages.dev/?c=jp) |
-| **Autodromo Nazionale Monza** · 5.793 km · 11 turns | 2026 Italian Grand Prix layout with the first chicane, Curva Alboreto, historic banking, pit facilities, and selectable seats. Opens in daylight. | [Explore Monza](https://shanghai-f1-circuit.pages.dev/?c=it) |
+| **Marina Bay Street Circuit** · 4.927 km · 19 turns | 16 grandstands with selectable seats plus Paddock Club and Zone 4 Walkabout, the F1 Pit Building and pit lane, city roads and bridges, and Marina Bay landmarks. Opens at night. | [Explore Singapore](https://shanghai-f1-circuit.pages.dev/?c=sg) |
+| **Silverstone Circuit** · 5.891 km · 18 turns | 2025 British Grand Prix layout, including Hamilton Straight A/B, The Loop, Landostand (19 seated entries + Paddock Club & GA), the Silverstone Wing, pit lane, the Stowe infield, and venue roads. Opens in daylight. | [Explore Silverstone](https://shanghai-f1-circuit.pages.dev/?c=gb) |
+| **Suzuka Circuit** · 5.807 km · 18 turns | 2026 Japanese Grand Prix layout with the figure-eight crossover, spring cherry blossoms, Circuit Wheel, pit facilities, 19 seated grandstand entries plus Paddock Club and GRAN VIEW. Opens in daylight. | [Explore Suzuka](https://shanghai-f1-circuit.pages.dev/?c=jp) |
+| **Autodromo Nazionale Monza** · 5.793 km · 11 turns | 2026 Italian Grand Prix layout with the first chicane, Curva Alboreto, historic banking, pit facilities, 26 seated entries plus Circolare Prato GA and Paddock Club. Opens in daylight. | [Explore Monza](https://shanghai-f1-circuit.pages.dev/?c=it) |
 | **Albert Park Grand Prix Circuit** · 5.278 km · 14 turns | 2026 Australian Grand Prix layout with Albert Park Lake and islands, Lakeside Stadium, 17 reserved grandstands, 11-team pit building, track footbridges, and park roads. Opens in daylight. | [Explore Melbourne](https://shanghai-f1-circuit.pages.dev/?c=au) |
-| **Las Vegas Strip Circuit** · 6.201 km · 17 turns | 2026 Las Vegas Grand Prix counter-clockwise layout with 4-story Grand Prix Plaza and rooftop F1 LED, Sphere, Fountains of Bellagio, Paris Eiffel Tower, High Roller wheel, Monorail viaduct, and 9 viewing zones. Opens at night. | [Explore Las Vegas](https://shanghai-f1-circuit.pages.dev/?c=lv) |
+| **Las Vegas Strip Circuit** · 6.201 km · 17 turns | 2026 Las Vegas Grand Prix counter-clockwise layout with 4-story Grand Prix Plaza and rooftop F1 LED, Sphere, Fountains of Bellagio, Paris Eiffel Tower, High Roller wheel, Monorail viaduct, and 9 viewing zones (incl. PG1–PG3 and SG1–SG8). Opens at night. | [Explore Las Vegas](https://shanghai-f1-circuit.pages.dev/?c=lv) |
 | **Red Bull Ring** · 4.326 km · 10 turns | 2026 Austrian Grand Prix clockwise alpine layout with EU-DEM terrain modeling the ~65 m climb from T1 to T3, Austrian-flag runoffs at T1/T9/T10, Der Bulle vom Spielberg, Voestalpine Wing, 11-team pit complex, 4 underpasses, and 12 viewing zones. Opens in daylight. | [Explore Red Bull Ring](https://shanghai-f1-circuit.pages.dev/?c=at) |
-| **Circuit de Monaco** · 3.337 km · 19 turns | 2026 Monaco Grand Prix clockwise high-relief street layout combining EU-DEM terrain and harbor datum to capture the ~43 m climb to Casino Square, Fairmont Hairpin, illuminated Tunnel Louis II underpass, Port Hercule superyachts, Casino, Piscine, 11-team curved pit lane, and 15 viewing zones. Opens in daylight. | [Explore Monaco](https://shanghai-f1-circuit.pages.dev/?c=mc) |
+| **Circuit de Monaco** · 3.337 km · 19 turns | 2026 Monaco Grand Prix clockwise high-relief street layout combining EU-DEM terrain and harbor datum to capture the ~43 m climb to Casino Square, Fairmont Hairpin, illuminated Tunnel Louis II underpass, Port Hercule superyachts, Casino, Piscine, 11-team curved pit lane, and 17 viewing zones. Opens in daylight. | [Explore Monaco](https://shanghai-f1-circuit.pages.dev/?c=mc) |
 
 ## Using the viewer
 
@@ -31,14 +31,14 @@ Explore Shanghai International Circuit, Marina Bay Street Circuit, Circuit de Mo
 
 ## Silverstone scene
 
-- **Grandstands** cover 28 named sections from the 2025 event map, organized into 18 groups. Open Landostand or another group to browse its sections and modeled seats. Silverstone uses dynamic pricing with no single fixed price list (2025/2026 3-day stands ranged roughly £430–£909+, with Landostand at £474 in 2025 and from £539 in 2026).
+- **Grandstands** cover 30 named seated sections from the 2025 event map (including Hamilton Straight A/B and The Loop, organized into 19 seated groups), plus Paddock Club and General Admission (21 entries total). Open Landostand or another group to browse its sections and modeled seats. Silverstone uses dynamic pricing with no single fixed price list (2025/2026 3-day stands ranged roughly £430–£909+, with Landostand at £474 in 2025 and from £539 in 2026).
 - **Pit facilities** include the Silverstone Wing, 41 garage bays, the fast lane, pit stop bays, and consoles for eleven teams.
 - **Venue landmarks** include the Stowe infield, Porsche Experience Centre, the Hilton, and the venue's bridges.
 
 ## Suzuka scene
 
 - **Landmarks and cherry blossoms.** Select the Main Gate cherry avenue, the first Esses blossoms, the Circuit Wheel, or the figure-eight crossover for a closer view. Pale pink blossoms also appear around Welcome Square, S‑PLAZA, and the surrounding wooded areas.
-- **Grandstands and pit facilities.** Browse 19 grandstand groups and their seating sections, such as A1 and A2 within Grandstand A. The main straight is flanked by the pit lane, team garages, and paddock.
+- **Grandstands and pit facilities.** Browse 21 entries (19 seated grandstand groups plus Paddock Club and GRAN VIEW), such as A1 and A2 within Grandstand A. The main straight is flanked by the pit lane, team garages, and paddock.
 - **Entrance routes.** Walks from the Main Gate and Hotel Gate join near Welcome Square and continue over the footbridge, past the Circuit Wheel, and through GP Square to the main grandstand.
 
 Seat numbers, entrances, pavement dimensions, tree locations, pit facilities, and bridge details are illustrative; 3-day reference prices follow Suzuka's published 2027 Japanese GP advance adult rates (JPY, tax incl.). [Suzuka sources and modeling notes](tools/suzuka-sources.md)
@@ -46,7 +46,7 @@ Seat numbers, entrances, pavement dimensions, tree locations, pit facilities, an
 ## Monza scene
 
 - **Race circuit and historic oval.** Select Serraglio underpass to see the historic oval's concrete bridge from the modern track.
-- **Spectator gates and grandstands.** The 2026 spectator guide identifies five recommended spectator entrances at Vedano, Santa Maria, Costa Bassa, Lesmo, and Mirabello. Open one grandstand group to find its sections and modeled seats.
+- **Spectator gates and grandstands.** The 2026 spectator guide identifies five recommended spectator entrances at Vedano, Santa Maria, Costa Bassa, Lesmo, and Mirabello. Includes 28 entries (26 seated grandstand groups plus Circolare Prato GA and Paddock Club).
 - **Pits.** Eleven teams follow the FIA pit drawing. The model includes the fast lane, the pit wall, pit stop markings, and furnished garages.
 
 Bridge clearances, unmeasured stand boundaries, walkway connections, garage details and individual seats are illustrative; 3-day reference prices follow Monza's official 2026 Italian GP price list (EUR, VAT incl.). [Monza sources and modeling notes](tools/monza-sources.md)
@@ -62,7 +62,7 @@ Stand boundaries, canopies, footbridge details, garage interiors, and individual
 ## Las Vegas scene
 
 - **Night race & landmarks.** Uses the 17-turn counter-clockwise Las Vegas Strip Circuit (default 20:00 PST night lighting), placing the animated Sphere Exosphere, Fountains of Bellagio lake and water plumes, Paris Eiffel Tower, High Roller wheel, Strip pedestrian bridges, and Monorail viaduct at their OpenStreetMap locations.
-- **Grandstands & zones.** Covers East Harmon (PG1 Main Grandstand, T3), Koval (KOV), T-Mobile Zone at Sphere (SG1/SG3/SG5/SG7), T12, Flamingo Zone GA, Bellagio Fountain Club, West Harmon (WH), and Paddock Club.
+- **Grandstands & zones.** Covers East Harmon (PG1–PG3 Main Grandstands, Turn 3), Koval (KOV, Flamingo Zone on Koval Lane), T-Mobile Zone at Sphere (all SG1–SG8 grandstands), T12, Bellagio Fountain Club, West Harmon (WH), and Paddock Club.
 - **Pit complex.** Models the 4-story Grand Prix Plaza pit building with 11-team garages, pit-wall consoles, Paddock Club glass decks, and the signature rooftop F1 logo LED display.
 
 Stand geometry, seats, night illumination, tower windows, and landmark details are illustrative; 3-day starting reference rates reflect published 2026 Las Vegas GP tiers (USD; standalone VIP club tariffs unpublished). [Las Vegas sources and modeling notes](tools/vegas-sources.md)
@@ -79,7 +79,7 @@ Stand footprints, concrete plinths, building facades, garage details, and indivi
 
 - **Mountain terrain, harbor & Tunnel Louis II.** Combines Copernicus EU-DEM v1.1 (25 m) and OpenStreetMap with waterfront datum corrections to model the climb from Boulevard Albert 1er via Sainte-Dévote to Casino Square (+45.2 m), Port Hercule waters with 84 moored yachts, and Tunnel Louis II's arched concrete bore with continuous warm LED strips beneath intact hillside overburden (aligned 1:1 with the 3D satellite basemap).
 - **Landmarks & hillside townscape.** Features Casino de Monte-Carlo with mirror fountain and gardens, Hôtel de Paris, Café de Paris, multi-story Fairmont Hairpin complex, Stade Nautique Rainier III Olympic pool, Chapelle Sainte-Dévote, Palais Princier, Yacht Club de Monaco, and batched Mediterranean terracotta facades with warm night window glow.
-- **Grandstands & curved pit lane.** Places all 11 team garages along Boulevard Albert 1er's curved pit building ordered by the 2026 final constructors' standings (2027 season order, Pit Entry to Pit Exit: Mercedes through Cadillac), with interiors, pit-wall consoles, and FIA gantry, alongside 15 spectator zones (X1/X2, A1, Z1, B, C, K, L, M, pier stands N/O/P, two-tier T, V, and Le Rocher GA) with 2026 EUR reference tariffs.
+- **Grandstands & curved pit lane.** Places all 11 team garages along Boulevard Albert 1er's curved pit building ordered by the 2026 final constructors' standings (2027 season order, Pit Entry to Pit Exit: Mercedes through Cadillac), with interiors, pit-wall consoles, and FIA gantry, alongside 17 spectator zones (X1/X2, A1, Z1, B, C, K, L, M, pier stands N/O/P, two-tier T, V, Le Rocher GA, Belvédère, and Paddock Club) with 2026 EUR reference tariffs.
 
 Stand geometry, architectural detailing, and seat numbers are illustrative (X1/X2 reflect dynamic ACM street allocation). [Monaco sources and modeling notes](tools/monaco-sources.md)
 
@@ -117,7 +117,7 @@ The production build goes into `dist/`. Cloudflare Pages hosts the live viewer. 
 | Feature | Source and modeling detail |
 | --- | --- |
 | Circuit layout and turns | The centerline uses `sg-2008.geojson` from [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) for the 19-turn layout used since 2023. Turn markers combine the official sequence with estimated curve positions. Track width, the start/finish line, and the starting grid are approximate. |
-| Grandstand locations and seats | Locations follow Singapore Grand Prix grandstand information and the Circuit Park Map. The model includes Pit, Super Pit, Pit Exit, Turn 1, Turn 2, Raffles, Republic, Stamford, Padang, Empress, Connaught, Bayfront, and Marina Bay. Dimensions, entrances, and seat numbering are illustrative. |
+| Grandstand locations and seats | Locations follow Singapore Grand Prix grandstand information and the Circuit Park Map. The model includes Pit, Super Pit, Pit Exit, Turn 1, Turn 2, Chicane @ Turn 2, Turn 3 Premier, Raffles, Republic, Stamford, Padang, Empress, Connaught, Bayfront, Promenade, Marina Bay, plus Paddock Club and Zone 4 Walkabout. Dimensions, entrances, and seat numbering are illustrative. |
 | Ticket prices | The project records official adult three-day prices from pages labeled for the 2027 event, in SGD including 9% GST. Consult the official ticketing site for prices and availability. |
 | Pit building and pit lane | The footprint and approach routes come from OSM. Garage and pit stop assignments follow the [FIA 2026 pit lane plan](https://www.fia.com/system/files/decision-document/2026_singapore_grand_prix_-_competition_notes_-_pit_lane_v2.pdf#page=2). The entry and exit markings reference [FIA photos from 2025](https://www.fia.com/system/files/decision-document/2025_singapore_grand_prix_-_race_directors_event_notes_.pdf#page=7). Lane widths, marking positions, pit-wall consoles, and interiors are illustrative. |
 | City roads and bridges | Road alignments, shared endpoints, shorelines, and surrounding features come from OSM. Gradients, elevations, bridge decks, and piers are simplified for the scene. Esplanade Bridge has separately modeled lanes, walkways, and railings. |

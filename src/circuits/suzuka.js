@@ -126,7 +126,7 @@ export default defineCircuit({
     buildLandCover(roadRoot, areas, ponds, VERGE_COLOR);
     await step(0.61, tr('布置看台与步道', 'Placing grandstands & walkways'));
     const specs = standPlans(track, map.stands);
-    const { stands, hitboxes } = buildStands(scene, track, specs);
+    const { stands, hitboxes } = buildStands(scene, track, specs, map);
     await step(0.73, tr('点缀樱花与摩天轮', 'Placing sakura & Circuit Wheel'));
     const footprints = [...buildings, garage, ...specs.map(spec => ({ p: spec.pad })), ...ponds];
     const builtAt = polygonIndex(footprints);

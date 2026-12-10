@@ -26,10 +26,10 @@ globalThis.document = { createElement(tag) {
 
 async function seatFixtures() {
   const [
-    { buildGrandstands }, { silverstoneStandSpecs }, { TRACK_POINTS: silverstonePoints },
+    { silverstoneStandSpecs, buildSilverstoneStands }, { TRACK_POINTS: silverstonePoints },
     sh, shMap, sg, sgMap, au, it, at, jp, lv, mc,
   ] = await Promise.all([
-    'kits/grandstand-kit.js', 'circuits/silverstone/stands-data.js', 'circuits/silverstone/track-data.js',
+    'circuits/silverstone/stands-data.js', 'circuits/silverstone/track-data.js',
     'circuits/shanghai/stands.js', 'circuits/shanghai/osm-data.js', 'circuits/sg/stands.js', 'circuits/sg/data.js',
     'circuits/melbourne/stands.js', 'circuits/monza/stands.js', 'circuits/spielberg/stands.js',
     'circuits/suzuka/stands.js', 'circuits/vegas/stands.js', 'circuits/monaco/stands.js',
@@ -38,7 +38,9 @@ async function seatFixtures() {
   const [melbourne, monza, spielberg, suzuka, vegas, monaco] = await Promise.all(
     ['au', 'it', 'at', 'jp', 'lv', 'mc'].map((id) => loadCircuitJson(id)),
   );
-  const pitNorth = sgMap.PITB.p.map((point) => point[1]);
+  const pitNorth = sgMap.PITB.p.filter((_, idx) => idx % 2 === 1);
+  const pitPoly = [];
+  for (let k = 0; k < sgMap.PITB.p.length; k += 2) pitPoly.push([sgMap.PITB.p[k], sgMap.PITB.p[k + 1]]);
   return {
     sh: [shMap.OSM_TRACK, sh.buildStands],
     sg: [sgMap.TRACK_POINTS, (scene, track) => sg.buildSGStands(scene, track, {
@@ -47,10 +49,11 @@ async function seatFixtures() {
       water: sgMap.OSM_AREAS.filter((area) => area.k === 'water'),
       deckUndersideAt: () => Infinity,
       pitFace: { n0: Math.min(...pitNorth), n1: Math.max(...pitNorth) },
+      pitPoly,
     })],
-    gb: [silverstonePoints, (scene, track) => buildGrandstands(scene, track, silverstoneStandSpecs(track))],
-    jp: [suzuka.track, (scene, track) => jp.buildStands(scene, track, jp.standPlans(track, suzuka.stands))],
-    it: [monza.track, (scene, track) => buildGrandstands(scene, track, it.standPlans(monza))],
+    gb: [silverstonePoints, (scene, track) => buildSilverstoneStands(scene, track, silverstoneStandSpecs(track))],
+    jp: [suzuka.track, (scene, track) => jp.buildStands(scene, track, jp.standPlans(track, suzuka.stands), suzuka)],
+    it: [monza.track, (scene, track) => it.buildMonzaStands(scene, track, monza)],
     au: [melbourne.track, (scene, track) => au.buildMelbourneStands(scene, track, melbourne)],
     lv: [vegas.track, lv.buildVegasStands],
     at: [spielberg.track, (scene, track) => at.buildSpielbergStands(scene, track, spielberg)],
@@ -91,16 +94,76 @@ function checkStand(stand, seatKit) {
   return meshHits;
 }
 
+function checkSeatGeometry(stand, track, hw, circuitId) {
+  const { base, rot, seats, parts, spec } = stand;
+  const partRows = new Map();
+  let minTrackDist = Infinity;
+  for (let i = 0; i < seats.length; i++) {
+    const sx = base[i * 3], sz = base[i * 3 + 2];
+    const ni = track.nearest(sx, sz);
+    const d = Math.hypot(track.pts[ni].x - sx, track.pts[ni].z - sz);
+    if (d < minTrackDist) minTrackDist = d;
+    const p = parts[seats[i].part];
+    const fx = -Math.sin(rot[i]), fz = -Math.cos(rot[i]);
+    assert.ok(fx * p.f.x + fz * p.f.z >= -0.2, `${circuitId} ${spec.id} flipped seat ${i}`);
+    const pk = seats[i].part;
+    if (!partRows.has(pk)) partRows.set(pk, { r1: [], rMax: [], maxR: 0 });
+    const pr = partRows.get(pk);
+    if (seats[i].row > pr.maxR) pr.maxR = seats[i].row;
+  }
+  assert.ok(minTrackDist >= hw + 1.0, `${circuitId} ${spec.id} minTrackDist ${minTrackDist.toFixed(2)} < ${hw + 1.0}`);
+  for (let i = 0; i < seats.length; i++) {
+    const pr = partRows.get(seats[i].part);
+    if (seats[i].row === 1) pr.r1.push([base[i * 3], base[i * 3 + 1], base[i * 3 + 2]]);
+    if (seats[i].row === pr.maxR) pr.rMax.push([base[i * 3], base[i * 3 + 1], base[i * 3 + 2]]);
+  }
+  for (const [pk, pr] of partRows) {
+    if (!pr.r1.length || !pr.rMax.length || pr.maxR <= 1) continue;
+    const avg = (arr) => arr.reduce((a, b) => [a[0] + b[0] / arr.length, a[1] + b[1] / arr.length, a[2] + b[2] / arr.length], [0, 0, 0]);
+    const a1 = avg(pr.r1), aM = avg(pr.rMax);
+    const p = parts[pk];
+    const dotDir = (a1[0] - aM[0]) * p.f.x + (a1[2] - aM[2]) * p.f.z;
+    assert.ok(dotDir >= 0 && aM[1] >= a1[1], `${circuitId} ${spec.id} part ${pk} front/back inversion`);
+  }
+}
+
+function checkNoStandOverlaps(seatStands, circuitId) {
+  const boxes = seatStands.map((s) => {
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let i = 0; i < s.seats.length; i++) {
+      const x = s.base[i * 3], z = s.base[i * 3 + 2];
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+    }
+    return { s, minX, maxX, minZ, maxZ };
+  });
+  for (let a = 0; a < boxes.length; a++) {
+    for (let b = a + 1; b < boxes.length; b++) {
+      const A = boxes[a], B = boxes[b];
+      if (A.maxX < B.minX - 1 || B.maxX < A.minX - 1 || A.maxZ < B.minZ - 1 || B.maxZ < A.minZ - 1) continue;
+      const stepA = Math.max(1, Math.floor(A.s.seats.length / 400));
+      const stepB = Math.max(1, Math.floor(B.s.seats.length / 400));
+      for (let i = 0; i < A.s.seats.length; i += stepA) {
+        const ax = A.s.base[i * 3], az = A.s.base[i * 3 + 2];
+        for (let j = 0; j < B.s.seats.length; j += stepB) {
+          const dx = ax - B.s.base[j * 3], dz = az - B.s.base[j * 3 + 2];
+          assert.ok(dx * dx + dz * dz >= 0.8 * 0.8, `${circuitId} overlap between ${A.s.spec.id} and ${B.s.spec.id}`);
+        }
+      }
+    }
+  }
+}
+
 try {
   const [{ CIRCUITS }, { buildTrack }, seatKit, fixtures] = await Promise.all([
     load('circuits/index.js'), load('engine/track.js'), load('engine/seatkit.js'), seatFixtures(),
   ]);
   for (const circuit of CIRCUITS.filter(({ hasSeats }) => hasSeats)) {
     const [points, buildStands] = fixtures[circuit.id];
+    const hw = ['sh', 'gb'].includes(circuit.id) ? 7.5 : circuit.id === 'mc' ? 5.5 : 6.5;
     const scene = new THREE.Scene();
     const track = buildTrack(scene, {
-      points, wallColor: '#888888',
-      hw: ['sh', 'gb'].includes(circuit.id) ? 7.5 : circuit.id === 'mc' ? 5.5 : 6.5,
+      points, wallColor: '#888888', hw,
       pitSide: circuit.id === 'sg' ? 'left' : 'right',
       runoff: !['sg', 'lv', 'mc'].includes(circuit.id),
     });
@@ -110,12 +173,21 @@ try {
     assert.equal(standIds.size, stands.length, circuit.id);
     assert.ok(standIds.has(undefined) === false, circuit.id);
     assert.ok(hitboxes.every((hit) => standIds.has(hit.userData.standId)), circuit.id);
+    for (const stand of stands) {
+      const { spec, center, labelPos, parts } = stand;
+      assert.ok(Object.keys(spec.zones || {}).length > 0, `${circuit.id} ${spec.id} missing zones`);
+      assert.ok(center?.isVector3 && labelPos?.isVector3 && Array.isArray(parts) && parts.length > 0, `${circuit.id} ${spec.id} invalid geometry metadata`);
+    }
     const seatStands = stands.filter((stand) => stand.spec.type === 'seats' && stand.seats?.length);
     assert.ok(seatStands.length > 0, circuit.id);
     let hits = 0;
-    for (const stand of seatStands) hits += checkStand(stand, seatKit);
+    for (const stand of seatStands) {
+      hits += checkStand(stand, seatKit);
+      checkSeatGeometry(stand, track, hw, circuit.id);
+    }
+    checkNoStandOverlaps(seatStands, circuit.id);
     assert.ok(hits > 0, circuit.id);
-    console.log(circuit.id + ' - ' + seatStands.length + ' stands, ' + hits + ' seat mesh hits verified');
+    console.log(`${circuit.id} - ${stands.length} entries (${seatStands.length} seated), ${hits} seat mesh hits verified`);
   }
 } finally {
   delete globalThis.document;

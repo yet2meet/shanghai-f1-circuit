@@ -19,14 +19,22 @@ import { TIER } from '../../engine/palette.js';
 const NOTE = '看台位置依据官网说明；模型尺寸、座席、楼梯和看台内部出入口均为示意，官方通行门号见上方。';
 const NOTE_EN = 'Grandstand locations follow the official descriptions. Model dimensions, seating, stairs and internal entrances are schematic. See above for official access gates.';
 
-/** 按价位分色（只用于区分，不是官方配色） */
-const colorOf = (price) => (price >= 2000 ? TIER.premier : price >= 1600 ? TIER.gold : price >= 1200 ? TIER.blue : TIER.teal);
+const colorOf = (price) => (price == null ? TIER.gold : price >= 2000 ? TIER.premier : price >= 1600 ? TIER.gold : price >= 1200 ? TIER.blue : TIER.teal);
 
 const mk = (id, code, name, nameEn, price, extra) => {
-  const color = colorOf(price);
+  const color = extra.color ?? colorOf(price);
+  const hasPrice = price != null;
   return {
     id, code, name, nameEn, type: 'seats', color,
-    zones: { g: { name: '三日票（成人）', nameEn: '3-day pass (adult)', color, price, day: null, note: '官网当前标价 · 页面为 2027 年赛事', noteEn: 'Current website price · page shows the 2027 event', tag: '官网标价', tagEn: 'Website price' } },
+    zones: {
+      g: {
+        name: '三日票（成人）', nameEn: '3-day pass (adult)', color, price, day: null,
+        note: hasPrice ? '官网当前标价 · 页面为 2027 年赛事' : '官网在售看台（价格随批次或官方页动态公布）',
+        noteEn: hasPrice ? 'Current website price · page shows the 2027 event' : 'Official grandstand (tariff published dynamically / per release)',
+        tag: hasPrice ? '官网标价' : '官网售票',
+        tagEn: hasPrice ? 'Website price' : 'Official',
+      },
+    },
     ...extra,
   };
 };
@@ -58,14 +66,30 @@ export const SG_STANDS = [
     gate: '1 号门', gateEn: 'Gate 1', access: 'Zone 1–4', accessEn: 'Zones 1–4',
     desc: `位于起终点直道尽头的 1 号弯，官网称其为视野开阔的“抢手”看台。通行票区 Zone 1–4。${NOTE}`,
     descEn: `At Turn 1, positioned at the end of the pit straight (“a commanding position”). Access zones 1–4. ${NOTE_EN}`,
-    at: { turn: 1 }, side: 'right', size: [70, 11, 8],
+    at: { between: [19, 1], t: 0.99 }, side: 'right', size: [44, 11, 8],
   }),
   mk('T2', 'T2', '2 号弯看台', 'Turn 2 Grandstand', 1798, {
     turns: '1、2 号弯 · 俯瞰 1–3 号弯与维修通道出口', turnsEn: 'Turns 1–2 · overlooking Turns 1–3 and the pit lane exit',
     gate: '1 号门', gateEn: 'Gate 1', access: 'Zone 1–4', accessEn: 'Zones 1–4',
     desc: `位于 1、2 号弯，居高俯瞰 1 到 3 号弯与维修通道出口。通行票区 Zone 1–4。${NOTE}`,
     descEn: `At Turns 1 and 2, an elevated spot overlooking Turns 1 to 3 and the pit lane exit. Access zones 1–4. ${NOTE_EN}`,
-    at: { turn: 2 }, side: 'right', size: [70, 11, 9],
+    at: { between: [1, 2], t: 0.85 }, side: 'right', size: [44, 11, 9],
+  }),
+  mk('C2', 'C2', '2 号弯减速弯看台', 'Chicane @ Turn 2 Grandstand', null, {
+    color: TIER.gold,
+    turns: '2–3 号弯减速弯 · 紧贴开场弯组', turnsEn: 'Turns 2–3 chicane · opening complex',
+    gate: '1 号门', gateEn: 'Gate 1', access: 'Zone 1–4', accessEn: 'Zones 1–4',
+    desc: `位于 2 号弯出弯至 3 号弯之间的减速弯外侧，近距离观看赛车通过开场连续弯道与抢位制动。通行票区 Zone 1–4。${NOTE}`,
+    descEn: `Positioned along the Turns 2–3 chicane sequence, capturing close-quarters braking and direction changes out of Turn 2. Access zones 1–4. ${NOTE_EN}`,
+    at: { between: [2, 3], t: 0.55 }, side: 'right', size: [42, 10, 8],
+  }),
+  mk('T3', 'T3', '3 号弯尊享看台', 'Turn 3 Premier Grandstand', null, {
+    color: TIER.premier,
+    turns: '3 号弯出口 · 加速驶向 Republic 大道', turnsEn: 'Turn 3 · exit onto Republic Boulevard',
+    gate: '1 号门', gateEn: 'Gate 1', access: 'Zone 1–4', accessEn: 'Zones 1–4',
+    desc: `位于 3 号弯外侧的尊享看台，正对 1–3 号弯减速区尾端及赛车全油门驶向 5 号弯的加速路段。通行票区 Zone 1–4。${NOTE}`,
+    descEn: `Premier grandstand at Turn 3 overlooking the exit of the opening complex and acceleration toward Republic Boulevard. Access zones 1–4. ${NOTE_EN}`,
+    at: { between: [3, 4], t: 0.06 }, side: 'right', size: [48, 11, 9],
   }),
   mk('RF', 'RF', '莱佛士看台', 'Raffles Grandstand', 1268, {
     turns: '5 号弯 · Raffles Boulevard · 行驶方向左侧', turnsEn: 'Turn 5 · Raffles Boulevard · drivers’ left',
@@ -116,6 +140,14 @@ export const SG_STANDS = [
     descEn: `At Turn 17 beneath the Benjamin Sheares Bridge; drivers negotiate Turns 16 and 17 before accelerating past the grandstand and the Singapore Flyer. Access zones 1–4. ${NOTE_EN}`,
     at: { turn: 17 }, side: 'right', size: [34, 7, 4.6],
   }),
+  mk('PR', 'PR', '滨海步道看台', 'Promenade Grandstand', null, {
+    color: TIER.gold,
+    turns: '17–18 号弯之间 · 摩天轮与水岸段', turnsEn: 'Between Turns 17 and 18 · Marina Bay waterfront & Flyer',
+    gate: '8 号门（也可经 1、2 号门）', gateEn: 'Gate 8 (or Gates 1, 2)', access: 'Zone 1–4', accessEn: 'Zones 1–4',
+    desc: `位于 17 与 18 号弯之间（Zone 1），背靠滨海湾水岸与新加坡摩天轮，俯瞰赛车冲过末段弯组驶向起终点直道。通行票区 Zone 1–4。${NOTE}`,
+    descEn: `Located in Zone 1 between Turns 17 and 18 with the Marina Bay waterfront and Singapore Flyer behind, overlooking the final-sector charge toward the pit straight. Access zones 1–4. ${NOTE_EN}`,
+    at: { between: [17, 18], t: 0.48 }, side: 'right', size: [56, 10, 8],
+  }),
   mk('MB', 'MB', '滨海湾看台', 'Marina Bay Grandstand', 1798, {
     turns: '18 号弯 · 最后两个弯', turnsEn: 'Turn 18 · the last two corners',
     gate: '8 号门', gateEn: 'Gate 8', access: 'Zone 1–4', accessEn: 'Zones 1–4',
@@ -125,4 +157,4 @@ export const SG_STANDS = [
   }),
 ];
 
-export const SG_STANDS_NOTE = 'Promenade 看台与 Chicane @ Turn 2 看台官网有售，但没有位置说明（页面无法读取 / 404），暂未收录。';
+export const SG_STANDS_NOTE = '共收录 16 座有座看台及 Paddock Club / Zone 4 Walkabout 观赛区；各看台尺寸、座位及 Walkabout 范围均为示意。';

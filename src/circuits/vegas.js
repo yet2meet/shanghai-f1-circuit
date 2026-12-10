@@ -190,8 +190,8 @@ export default defineCircuit({
         'Uses the 17-corner counter-clockwise Las Vegas Strip Circuit (6.201 km official), weaving along Harmon, Koval, Sands and Las Vegas Boulevard. Flat datum; track width, kerbs and barriers are illustrative.'),
       t('按 OpenStreetMap 测绘与公开尺寸还原 Grand Prix Plaza 四层维修楼（含屋顶 F1 标志巨屏）、Sphere 巨球、百乐宫音乐喷泉与湖体、巴黎酒店埃菲尔铁塔、High Roller 摩天轮、单轨高架及过街天桥；夜间光影与建筑窗格为程序化视觉示意。',
         'Models Grand Prix Plaza (4 stories + rooftop F1 display), the Sphere, Fountains of Bellagio, Paris Eiffel Tower, High Roller wheel, Monorail viaduct and Strip pedestrian bridges from OSM and published dimensions; night lighting and facade glows are procedural.'),
-      t('涵盖 East Harmon（PG1 主看台、T3）、Koval（KOV）、T-Mobile Sphere 区（SG1/SG3/SG5/SG7）、T12、Flamingo 观赛区、百乐宫喷泉俱乐部、West Harmon（WH）及围场俱乐部，2026 美元参考起价依据公开赛事票务口径，台体与排座为示意。',
-        'Covers East Harmon (PG1, T3), Koval (KOV), T-Mobile Zone at Sphere (SG1/SG3/SG5/SG7), T12, Flamingo GA, Bellagio Fountain Club, West Harmon (WH) and Paddock Club. Reference 2026 USD rates follow published tiers; stands and seats are schematic.'),
+      t('涵盖 East Harmon（PG1–PG3 主看台群、T3）、Koval（KOV、Flamingo 观赛区）、T-Mobile Sphere 区（SG1–SG8）、T12、百乐宫喷泉俱乐部、West Harmon（WH）及围场俱乐部，2026 美元参考起价依据公开赛事票务口径，台体与排座为示意。',
+        'Covers East Harmon (PG1–PG3, T3), Koval (KOV, Flamingo Zone), T-Mobile Zone at Sphere (SG1–SG8), T12, Bellagio Fountain Club, West Harmon (WH) and Paddock Club. Reference 2026 USD rates follow published tiers; stands and seats are schematic.'),
     ],
     trademarkNote: () => t(
       '场景中还原的赛事名称 FORMULA 1 HEINEKEN LAS VEGAS GRAND PRIX 及 Sphere、Bellagio、Paris Las Vegas、High Roller 等地标名称均归各自权利人所有，仅作现场识别用途。',

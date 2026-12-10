@@ -6,8 +6,10 @@
 // 造型：沿赛道曲线整体扫掠——每一排座席是一条与赛道平行的弧，后墙、端面连续，弯道处的看台是圆滑的弧形而不是拼接的直条。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { TIER } from '../../engine/palette.js';
 import { std, floodlit } from '../../engine/util.js';
 import { ROW_D, PITCH, seatGeometry, seatMatrix, seatColor } from '../../engine/seatkit.js';
+import { buildHospitalityStand } from '../../kits/stand-catalog-kit.js';
 import { SG_STANDS } from './stands-data.js';
 
 const FRONT = 11;   // 看台前沿离赛道中心线的距离：路面半宽 6.5 + 护墙与防护网约 2 + 通道
@@ -201,7 +203,7 @@ function makeDeck(at, rows, front, backHeight, lowerLanding, backOpenings) {
  * @param data   { turns: TURNS, buildings: [{p, h}], water: [{p}], deckUndersideAt, pitFace: { n0, n1 } 维修楼立面沿 n 的范围 }
  *               用来避开已有建筑与水面，并在高架桥下压低看台
  */
-export function buildSGStands(scene, track, { turns, buildings, water, deckUndersideAt, pitFace }) {
+export function buildSGStands(scene, track, { turns, buildings, water, deckUndersideAt, pitFace, pitPoly }) {
   const N = track.N;
   const mPerPt = track.total / N;
   const turnIdx = (n) => { const [, x, y] = turns.find((t) => t[0] === n); return track.nearest(x, -y); };
@@ -400,5 +402,46 @@ export function buildSGStands(scene, track, { turns, buildings, water, deckUnder
     };
     stands.push(s); byId[spec.id] = { i, side, H: base + H, frontOffset, depth: rows * ROW_D, deckTop: topY(rows - 1), last, aisles };
   }
+
+  // Add Paddock Club above Pit Building & Zone 4 Walkabout entry
+  const pitPolygon = pitPoly || [[-543, -165], [-509, -165], [-509, 135], [-543, 135]];
+  const padRes = buildHospitalityStand(scene, {
+    spec: {
+      id: 'PAD', code: 'PAD', name: 'F1 围场俱乐部', nameEn: 'Formula 1 Paddock Club',
+      type: 'club', color: TIER.vip, covered: true,
+      turns: '起终点直道内侧 · 维修楼上层', turnsEn: 'Inside pit straight · above pit building',
+      gate: 'Paddock Club 贵宾入口', gateEn: 'Paddock Club Entrance',
+      access: 'Zone 1 Paddock', accessEn: 'Zone 1 Paddock',
+      desc: '位于 F1 Pit Building 车房上层的官方围场俱乐部套票区，俯瞰起终点发车格与维修区作业；独立价格需经官方渠道预订。',
+      descEn: 'Official Formula 1 Paddock Club hospitality suites atop the F1 Pit Building overlooking the grid and pit lane; booked through official hospitality channels.',
+      zones: { p: { name: '围场俱乐部', nameEn: 'Paddock Club', color: TIER.vip, price: null, day: null, tag: '官方预订', tagEn: 'Official hospitality', note: '贵宾套票需官方渠道预订', noteEn: 'Booked via official hospitality' } },
+    },
+    polygon: pitPolygon,
+    target: [-495, -15],
+    baseY: 6.0,
+    height: 6.0,
+  });
+  stands.push({ ...padRes.stand, blocks: [], seats: [] });
+  hitboxes.push(padRes.hitbox);
+
+  const waRes = buildHospitalityStand(scene, {
+    spec: {
+      id: 'WA', code: 'WA', name: 'Zone 4 自由站票区', nameEn: 'Zone 4 Walkabout',
+      type: 'walkabout', color: TIER.grass, covered: false,
+      turns: 'Padang 场区与 9–14 号弯周边', turnsEn: 'Padang & Turns 9–14 viewing banks',
+      gate: '3A、3B、4、5、6、7 号门', gateEn: 'Gates 3A, 3B, 4, 5, 6, 7',
+      access: 'Zone 4', accessEn: 'Zone 4',
+      desc: 'Zone 4 自由站票区（Walkabout），不对号入座，可沿 Padang 大草坪、Connaught 与市政区一带赛道旁观赛平台自由观赛并参加主舞台演出活动。位置与范围为示意。',
+      descEn: 'Zone 4 Walkabout unreserved general admission across the Padang field, Civic District and trackside viewing platforms, including main stage concert access. Location and bounds are schematic.',
+      zones: { g: { name: 'Zone 4 自由站票', nameEn: 'Zone 4 Walkabout', color: TIER.grass, price: null, day: null, tag: '官网售票', tagEn: 'Official GA', note: '自由站票不对号入座（可通行 Zone 4）', noteEn: 'Unreserved walkabout access (Zone 4)' } },
+    },
+    polygon: [[-1790, -35], [-1735, -35], [-1735, 55], [-1790, 55]],
+    target: [-1835, 10],
+    baseY: 0,
+    height: 3.5,
+  });
+  stands.push({ ...waRes.stand, blocks: [], seats: [] });
+  hitboxes.push(waRes.hitbox);
+
   return { stands, hitboxes };
 }
