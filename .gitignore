@@ -5,3 +5,5 @@ dist/
 .claude/
 *.tmp
 docs/
+__pycache__/
+*.pyc
