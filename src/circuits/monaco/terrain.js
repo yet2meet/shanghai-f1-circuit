@@ -14,6 +14,8 @@ const TERRACE_PADS = [
   { poly: [[-182.0, 54.5], [-143.0, 60.0], [-144.5, 67.5], [-183.0, 62.0]], y: 2.85, margin: 2.5, blend: 4.5 },
   { poly: [[-346.4, -195.8], [-353.2, -132.6], [-360.8, -133.2], [-354.0, -196.8]], y: 3.20, margin: 2.0, blend: 4.0 },
   { poly: [[124.3, 323.5], [139.8, 371.0], [132.8, 376.2], [115.8, 322.0]], y: 45.20, margin: 2.0, blend: 4.0 },
+  // Place du Casino & Casino de Monte-Carlo forecourt plateau (shaves DSM mound without touching T4)
+  { poly: [[152, 314], [184, 287], [214, 317], [160, 351]], y: 45.00, margin: 1.5, blend: 5.5 },
 ];
 
 const SEABED_TINT = new THREE.Color('#19465c');

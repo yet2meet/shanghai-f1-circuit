@@ -620,7 +620,7 @@ function buildMediterraneanTrees(sceneryGroup, track, map, ctx, standLayout, ren
   if (map.pitBuilding?.p?.length >= 3) blockedPolys.push({ p: map.pitBuilding.p });
   for (const key of LANDMARK_POLY_KEYS) {
     const lp = map.landmarks?.[key];
-    if (lp?.length >= 3 && key !== 'casinoSquare') blockedPolys.push({ p: lp });
+    if (lp?.length >= 3) blockedPolys.push({ p: lp });
   }
   for (const s of standLayout || []) {
     if (s.polygon?.length >= 3) blockedPolys.push({ p: s.polygon });
