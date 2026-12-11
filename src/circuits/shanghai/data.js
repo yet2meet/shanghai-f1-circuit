@@ -42,6 +42,9 @@ export const STANDS = [
     descEn: 'A two-tier main grandstand, 391 m long and 24.5 m high, facing the starting grid, pit lane and podium. The "wing" structures at each end span the track to the pit building. Official zones: A Platinum (upper tier, centre), A Upper and A Lower.',
     base: 2.74, // 下层首排高 2.74 m（施工报道）
     realMain: true, // 按真实构造：外露框架后立面、16 部外部楼梯、43 根顶棚钢柱、顶棚底面红黄圆盘、层间包厢玻璃带
+    // 按场馆 48.5 cm 座席节距 + 16 个分区（对应 16 部外部楼梯），校准至主看台约 2.9 万座官方容量
+    seatPitch: 0.485,
+    seatBlock: 48,
     tiers: [
       // 下层 2.74 → 12.1 m；上层 15.6 → 27 m（两层之间为包厢层）
       { rows: 17, rise: 0.585, zone: 'low' },
@@ -60,7 +63,8 @@ export const STANDS = [
     gate: '1 / 2 号门', gateEn: 'Gates 1 / 2',
     desc: '沿 1–3 号弯外侧环绕的三段看台，俯瞰不断收紧的复合右弯，是起步后首圈缠斗的观赛点。',
     descEn: 'Three sections wrapping around the outside of Turns 1–3, overlooking the tightening right-hander — the place to watch first-lap battles.',
-    base: 1.8, height: 15, maxRows: 30,
+    // 2025 年整体改建后新增约 1.7 万座（与 E 看台合计约 2.2 万余座），限制最大排数校准至约 1.7 万座
+    base: 1.8, height: 15, maxRows: 24,
     curve: true, // B1 直段 + B2、B3 两段圆滑的弧形看台（三大块，各自连续）
     tiers: [{ zone: 'b' }],
     zones: { b: { name: 'B', color: TIER.gold, price: 2180, day: { fri: 410, sat: 740, sun: 1890 } } },
@@ -74,6 +78,8 @@ export const STANDS = [
     desc: '13 片荷叶形顶棚下的看台，位于长直道末端，赛车全速抵达后在 14 号发卡弯前重刹。与 K 看台同属 H/K 票区。',
     descEn: 'Seats beneath 13 lotus-leaf roofs at the end of the back straight, where cars brake hard from top speed for the Turn 14 hairpin. Shares the H/K zone with Grandstand K.',
     base: 1.6,
+    seatPitch: 0.485,
+    seatBlock: 36,
     // 上下两层：“分 a、b 两层的看台层位共有 21 级的台阶，20 排的塑料座位”（新浪体育 2004-09-20 观赛指南）。票区不分层，统一 H/K
     tiers: [{ rows: 10, rise: 0.48, zone: 'hk' }, { rows: 10, rise: 0.5, gap: 1.8, lift: 2.4, zone: 'hk' }],
     zones: { hk: { name: 'H/K', color: TIER.blue, price: 1680, day: { fri: 330, sat: 660, sun: 1450 } } },
@@ -87,6 +93,8 @@ export const STANDS = [
     desc: '与 H 看台隔着长直道相望，13 片荷叶形顶棚，可以看到赛车全速驶来后在发卡弯前重刹。与 H 看台同属 H/K 票区。',
     descEn: 'Facing Grandstand H across the back straight under 13 lotus-leaf roofs: watch cars arrive at full speed and brake for the hairpin. Shares the H/K zone with Grandstand H.',
     base: 1.6,
+    seatPitch: 0.485,
+    seatBlock: 36,
     // 上下两层：“分 a、b 两层的看台层位共有 21 级的台阶，20 排的塑料座位”（新浪体育 2004-09-20 观赛指南）。票区不分层，统一 H/K
     tiers: [{ rows: 10, rise: 0.48, zone: 'hk' }, { rows: 10, rise: 0.5, gap: 1.8, lift: 2.4, zone: 'hk' }],
     zones: { hk: { name: 'H/K', color: TIER.blue, price: 1680, day: { fri: 330, sat: 660, sun: 1450 } } },

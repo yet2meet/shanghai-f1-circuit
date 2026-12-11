@@ -165,7 +165,8 @@ function buildArcPart(spec, arc, ctx) {
   }
 
   // 过道：沿前沿等分成若干区，过道沿径向直通后排
-  const aisleW = AISLE * PITCH, blockW = BLOCK * PITCH;
+  const pitch = spec.seatPitch ?? PITCH, block = spec.seatBlock ?? BLOCK;
+  const aisleW = AISLE * pitch, blockW = block * pitch;
   const nB = Math.max(1, Math.round((Ltot - 1.2 + aisleW) / (blockW + aisleW)));
   const wb = (Ltot - 1.2 - (nB - 1) * aisleW) / nB;
   const spans = [], aisles = [];
@@ -202,11 +203,11 @@ function buildArcPart(spec, arc, ctx) {
         const pts = line.map((u) => at(u, row.z, row.y));
         const cum = [0];
         for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
-        const len = cum[cum.length - 1], n = Math.floor(len / PITCH);
-        const pad = (len - n * PITCH) / 2;
+        const len = cum[cum.length - 1], n = Math.floor(len / pitch);
+        const pad = (len - n * pitch) / 2;
         let j = 1;
         for (let q = 0; q < n; q++) {
-          const d = pad + (q + 0.5) * PITCH;
+          const d = pad + (q + 0.5) * pitch;
           while (j < cum.length - 1 && cum[j] < d) j++;
           const t = (d - cum[j - 1]) / Math.max(1e-6, cum[j] - cum[j - 1]);
           const u = line[j - 1] + (line[j] - line[j - 1]) * t;
@@ -396,13 +397,14 @@ function buildSeatPart(spec, part, pi, ctx) {
     G.add(fascia, led);
   });
 
-  // 座位槽位：过道每 28 座一条
-  const slotsTotal = Math.floor((L - 1.2) / PITCH);
-  const per = BLOCK + AISLE;
+  // 座位槽位：过道按 block 设一条
+  const pitch = spec.seatPitch ?? PITCH, block = spec.seatBlock ?? BLOCK;
+  const slotsTotal = Math.floor((L - 1.2) / pitch);
+  const per = block + AISLE;
   let nSlots = slotsTotal;
   const rem = slotsTotal % per;
   if (rem > 0 && rem < 8 && slotsTotal > per) nSlots = slotsTotal - rem; // 太窄的零头不设座
-  const x0 = -(nSlots * PITCH) / 2;
+  const x0 = -(nSlots * pitch) / 2;
   const rails = ctx.rails;
   // 看台哪一端靠近 1 号弯：用于按官方座位图放置铂金区
   const [, t1x, t1n] = TURNS.find((tt) => tt[0] === 1);
@@ -419,19 +421,19 @@ function buildSeatPart(spec, part, pi, ctx) {
     const r0 = rows[ti.first];
     const vom = vomRows(ti.count);
     const aisleX = [];
-    for (let s = BLOCK; s < nSlots; s += per) aisleX.push(x0 + (s + AISLE / 2) * PITCH);
-    pick.tiers.push({ z0: r0.z, y0: r0.y + 0.45, k: ti.rise / ROW_D, rows: ti.count, nSlots, x0, index });
+    for (let s = block; s < nSlots; s += per) aisleX.push(x0 + (s + AISLE / 2) * pitch);
+    pick.tiers.push({ z0: r0.z, y0: r0.y + 0.45, k: ti.rise / ROW_D, rows: ti.count, nSlots, x0, pitch, index });
     for (let r = 0; r < ti.count; r++) {
       const row = rows[ti.first + r];
       let num = 0; // 面向赛道时从左往右数
       let runZone = null, runStart = 0;
       const flushRun = (endSlot) => {
         if (runZone === null) return;
-        const xa = x0 + runStart * PITCH, xb = x0 + endSlot * PITCH;
+        const xa = x0 + runStart * pitch, xb = x0 + endSlot * pitch;
         ctx.carpet.push({ G, xa, xb, y: row.y + 0.55, z0: row.z - ROW_D * 0.45, z1: row.z + ROW_D * 0.45, color: spec.zones[runZone].color });
       };
       for (let s = 0; s < nSlots; s++) {
-        if (s % per >= BLOCK) continue;
+        if (s % per >= block) continue;
         num++;
         // 票区：铂金区按“距 1 号弯一端的比例”判定，其余为该层的票区
         const fromT1 = plusIsT1 ? 1 - (s + 0.5) / nSlots : (s + 0.5) / nSlots;
@@ -446,7 +448,7 @@ function buildSeatPart(spec, part, pi, ctx) {
           blockMap.set(key, b);
           blocks.push(b);
         }
-        const lx = x0 + (s + 0.5) * PITCH;
+        const lx = x0 + (s + 0.5) * pitch;
         if (vom.has(r) && aisleX.some((ax) => Math.abs(lx - ax) < VOM_W / 2 + 0.1)) continue; // 出入口让出座位
         v.set(lx, row.y, row.z).applyMatrix4(G.matrixWorld);
         b.count++; b.sum.add(v); b.top = Math.max(b.top, v.y);
@@ -459,8 +461,8 @@ function buildSeatPart(spec, part, pi, ctx) {
     }
     // 过道扶手：每条过道中线一根，顺着台阶斜向上；每级台阶前沿一条黄色防滑边
     const rLast = rows[ti.first + ti.count - 1];
-    for (let s = BLOCK; s < nSlots; s += per) {
-      const ax = x0 + (s + AISLE / 2) * PITCH;
+    for (let s = block; s < nSlots; s += per) {
+      const ax = x0 + (s + AISLE / 2) * pitch;
       for (let r = 0; r < ti.count; r++) {
         const rr = rows[ti.first + r];
         ctx.nosing.push(new THREE.Matrix4().makeTranslation(ax, rr.y + 0.012, rr.z - ROW_D * 0.5 + 0.04).premultiply(G.matrixWorld));
@@ -632,7 +634,8 @@ function buildSeatStand(spec, mats, seatGeo, common) {
   carpet.visible = false;
   g.add(carpet);
   // 台阶防滑边
-  const nose = new THREE.InstancedMesh(new THREE.BoxGeometry(AISLE * PITCH - 0.1, 0.025, 0.07), mats.nosing, ctx.nosing.length);
+  const nosePitch = spec.seatPitch ?? PITCH;
+  const nose = new THREE.InstancedMesh(new THREE.BoxGeometry(AISLE * nosePitch - 0.1, 0.025, 0.07), mats.nosing, ctx.nosing.length);
   ctx.nosing.forEach((m, i) => nose.setMatrixAt(i, m));
   nose.frustumCulled = false;
   g.add(nose);
@@ -671,7 +674,7 @@ function pickTouchSeat(s, ray) {
       const x = o.x + d.x * tt, z = o.z + d.z * tt;
       const r = Math.round((z - t.z0) / ROW_D);
       if (r < 0 || r >= t.rows) continue;
-      const sl = Math.floor((x - t.x0) / PITCH);
+      const sl = Math.floor((x - t.x0) / t.pitch);
       if (sl < 0 || sl >= t.nSlots) continue;
       const idx = t.index[r * t.nSlots + sl];
       if (idx >= 0) { best = idx; bt = tt; }

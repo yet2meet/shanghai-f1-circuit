@@ -111,6 +111,8 @@ function zoneSpec(key, code, name, color) {
   };
 }
 
+const MAX_ROWS = { '1': 13, '4': 13, '26': 15, '8': 20 };
+
 export function standPlans(map) {
   return layout.map((item, index) => {
     const keys = item.zones.map(z => z.replaceAll(' ', ''));
@@ -128,6 +130,7 @@ export function standPlans(map) {
     const spec = {
       id: `IT-${keys[0]}`, code: item.zones[0], name: zh, nameEn: en,
       type: 'seats', schematic: true, polygon, color, viewAt: item.target,
+      maxRows: MAX_ROWS[code],
       zones: { g: zoneNames[keys[0]] }, covered: roofs.has(keys[0]),
       bench: ['GT', '8', 'GF'].includes(code),
       gate: gateText(keys), gateEn: gateText(keys),

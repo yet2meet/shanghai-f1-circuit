@@ -21,7 +21,10 @@ const curves = {
   183953758: [range(10, 5), range(0, 4)],
   183953761: [range(15, 8), range(0, 7)],
 };
-const standDepths = { 183393132: 8, 184143131: 8, 184143132: 11.5, 'b2-turn1': 10.5 };
+const standDepths = {
+  183393132: 8, 184143131: 8, 184143132: 11.5, 'b2-turn1': 10.5,
+  184143133: 12.2, 183393129: 13.0,
+};
 const familyApproaches = {
   A: ['主直道与 1 号弯', 'Main straight and Turn 1'],
   B: ['2 号弯', 'Turn 2'],
@@ -172,7 +175,7 @@ function temporaryA2(track, a1) {
   return { id: 'a2', name: 'A2', p: [corner(ends[0], 17), corner(ends[1], 17), corner(ends[1], 28), corner(ends[0], 28)] };
 }
 
-function straightOutline(polygon, track, sideInset, endInset) {
+function straightOutline(polygon, track, sideInset, endInset, maxDepth = Infinity) {
   const pts = polygon.map(p => V(...p));
   const center = pts.reduce((sum, p) => sum.addScaledVector(p, 1 / pts.length), new THREE.Vector3());
   let axis = new THREE.Vector3(1, 0, 0), longest = 0;
@@ -189,7 +192,7 @@ function straightOutline(polygon, track, sideInset, endInset) {
   const area = Math.abs(u.reduce((sum, x, i) => {
     const next = (i + 1) % u.length; return sum + x * v[next] - u[next] * v[i];
   }, 0)) / 2;
-  const depth = Math.min(v1 - v0, area / (Math.max(...u) - Math.min(...u) - 0.46) - (sideInset - 0.25) * 2);
+  const depth = Math.min(maxDepth, v1 - v0, area / (Math.max(...u) - Math.min(...u) - 0.46) - (sideInset - 0.25) * 2);
   const frontV = THREE.MathUtils.clamp(-depth / 2, v0, v1 - depth);
   const point = (l, d) => center.clone().addScaledVector(axis, l).addScaledVector(outward, frontV + d);
   return [point(u0, 0), point(u1, 0), point(u1, depth), point(u0, depth)];
@@ -205,13 +208,13 @@ export function standPlans(track, items) {
   const q1Main = curvedStandPlan({ polygon: q1.p, curveOutline: curves[q1.id], regularSweep: true, depth: standDepths[q1.id] });
   const q1Temp = { ...behindStand(q1Main, 0.48, 0.97, 9.7, 7.4, 'Q1-2'), name: 'Q1', section: 'Q1', sectionDetail: 'Q1-2' };
   const d = items.find(s => s.id === 469368057);
-  const dMain = standAtTrack(track, [608, 232], [411, 90], 33, 13.5);
-  const d5 = standAtTrack(track, [636, 324], [616, 259], 36, 12);
+  const dMain = standAtTrack(track, [608, 232], [411, 90], 33, 12.2);
+  const d5 = standAtTrack(track, [636, 324], [616, 259], 36, 11.2);
   const e = items.find(s => s.id === 467982372);
   const eMain = curvedStandPlan({
     polygon: [...eFront, e.p[0], e.p[24], e.p[20], e.p[17]],
     curveOutline: [range(0, eFront.length - 1), range(eFront.length, eFront.length + 3)],
-    regularSweep: true, depth: 16,
+    regularSweep: true, depth: 14.2,
   });
   const iStand = items.find(s => s.id === 184105033);
   const iMain = curvedStandPlan({ polygon: iStand.p, curveOutline: curves[iStand.id], regularSweep: true });
@@ -267,7 +270,7 @@ export function standPlans(track, items) {
     behindStand(eMain, 0.36, 0.465, 19, 6.8, 'E-4'),
     behindStand(eMain, 0.51, 0.558, 19, 7.2, 'E-5'),
     behindStand(eMain, 0.618, 0.69, 19, 7.2, 'E-6'),
-    extraStand('G-4', [V(-125, 52), V(-77, 72)], new THREE.Vector3(-0.38, 0, -0.925).normalize(), 11),
+    extraStand('G-4', [V(-125, 52), V(-77, 72)], new THREE.Vector3(-0.38, 0, -0.925).normalize(), 5.4),
     extraStand('I-1', [V(-147, 318), V(-164, 271)], new THREE.Vector3(0.94, 0, -0.34).normalize(), 9),
     extraStand('I-6', [V(-171, 244), V(-176, 225)], new THREE.Vector3(0.97, 0, -0.25).normalize(), 7.5),
     behindStand(mMain, 0.16, 0.33, 13, 6.5, 'M-1'),
@@ -282,7 +285,8 @@ export function standPlans(track, items) {
     const curvePlan = curve ?? (id === 183999763 ? standAtTrack(track, [-268, -250], [-295, -214], 20, 11)
       : curvedStandPlan({ polygon: p, curveOutline, regularSweep: true, depth: standDepths[id] }));
     const inset = [183393103, 184102012, 184102013].includes(id) ? 0.95 : 0.25;
-    const straight = curvePlan ? null : straightOutline(p, track, inset, id === 184419745 ? 2.6 : 0.23);
+    const maxDepth = code === 'G' ? 5.4 : code === 'S' ? 11.2 : Infinity;
+    const straight = curvePlan ? null : straightOutline(p, track, inset, id === 184419745 ? 2.6 : 0.23, maxDepth);
     const straightPolygon = straight?.map(p => [p.x, -p.z]);
     const stations = curvePlan?.stations(0, curvePlan.L).filter((_, i) => i % 4 === 0) ?? [0, 1];
     if (curvePlan && stations.at(-1) !== curvePlan.L) stations.push(curvePlan.L);
@@ -312,6 +316,7 @@ export function standPlans(track, items) {
       westboundSubsections: code === 'V1' || code === 'V2',
       familyTurns: familyApproaches[family] ?? (family ? [turns, turnsEn] : undefined),
       polygon: straightPolygon ?? pad, curvePlan, baseY, pad, raisedTier,
+      seatPitch: family === 'A' || family === 'B' ? 0.51 : undefined,
       name: `${code} 看台`, nameEn: `${code} Grandstand`,
       type: 'seats', color, covered: code === 'V2' || code === 'VIP', schematic: true,
       turns, turnsEn, gate: '参照赛事场图', gateEn: 'See official event map',

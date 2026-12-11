@@ -68,12 +68,15 @@ export function buildGrandstands(scene, track, specs) {
       ? new THREE.Vector3(spec.viewAt[0], 0, -spec.viewAt[1])
       : track.pts[track.nearest(origin.x, origin.z)];
     if (outward.dot(origin.clone().sub(nearest)) < 0) { axis.negate(); outward.negate(); }
+    const pitch = spec.seatPitch ?? PITCH;
     let poly, u0, u1, v0, v1, L, D, rows, rowDepth, bays = null;
     if (curve?.bays) {
-      rows = Math.max(1, Math.floor(curve.D / ROW_D));
-      rowDepth = curve.D / rows;
+      const rawRows = Math.floor(curve.D / ROW_D);
+      rows = Math.max(1, Math.min(rawRows, spec.maxRows ?? Infinity));
+      const maxD = spec.maxRows && spec.maxRows < rawRows ? rows * ROW_D : curve.D;
+      rowDepth = maxD / rows;
       bays = curve.bays.map(b => {
-        const bayRows = Math.min(rows, Math.max(1, Math.round(b.depth / rowDepth)));
+        const bayRows = Math.min(rows, Math.max(1, Math.round(Math.min(b.depth, maxD) / rowDepth)));
         return { from: b.from, to: b.to, rows: bayRows, depth: bayRows * rowDepth };
       });
       poly = [[0, 0], [curve.L, 0]];
@@ -87,8 +90,18 @@ export function buildGrandstands(scene, track, specs) {
         : world.map(p => { const d = p.clone().sub(origin); return [d.dot(axis), d.dot(outward)]; });
       u0 = Math.min(...poly.map(p => p[0])); u1 = Math.max(...poly.map(p => p[0]));
       v0 = Math.min(...poly.map(p => p[1])); v1 = Math.max(...poly.map(p => p[1]));
-      L = u1 - u0; D = v1 - v0; rows = Math.max(1, Math.floor(D / ROW_D));
-      rowDepth = D / rows;
+      L = u1 - u0; D = v1 - v0;
+      const rawRows = Math.max(1, Math.floor(D / ROW_D));
+      if (spec.maxRows && spec.maxRows < rawRows) {
+        rows = spec.maxRows;
+        v1 = v0 + rows * ROW_D;
+        D = v1 - v0;
+        rowDepth = ROW_D;
+        poly = clip(poly, 1, v1, false);
+      } else {
+        rows = rawRows;
+        rowDepth = D / rows;
+      }
     }
     const rise = 0.33, H = 0.3 + rows * rise;
     const bayAt = u => bays.find(b => u <= b.to + 1e-6) ?? bays.at(-1);
@@ -206,13 +219,13 @@ export function buildGrandstands(scene, track, specs) {
             p = next;
           }
         } else distances.push(right - left);
-        const length = distances.at(-1), count = Math.floor((length - 0.42) / PITCH);
+        const length = distances.at(-1), count = Math.floor((length - 0.42) / pitch);
         let j = 1;
         for (let k = 0; k < count; k++) {
-          const d = (length - (count - 1) * PITCH) / 2 + k * PITCH;
+          const d = (length - (count - 1) * pitch) / 2 + k * pitch;
           while (distances[j] < d) j++;
           const u = THREE.MathUtils.lerp(stations[j - 1], stations[j], (d - distances[j - 1]) / (distances[j] - distances[j - 1]));
-          if (curve && !curve.constantDepth && r % 2 === 1 && rowDepth * curve.depthAt(u) / D < 0.52) continue;
+          if (curve && !curve.constantDepth && r % 2 === 1 && rowDepth * curve.depthAt(u) / curve.D < 0.52) continue;
           if (roofSupports.some(post => Math.abs(u - post.u) < 0.34 && Math.abs(v - post.postV) < 0.33)) continue;
           const p = toWorld(u, v);
           base.push(p.x, baseY + offset(p.x, p.z) + y, p.z); rot.push(angle(u));
@@ -237,7 +250,7 @@ export function buildGrandstands(scene, track, specs) {
     if (!seats.length) continue;
     const entrancesGeometry = { vomBox: [], vomHole: [], vomFloor: [] };
     for (const u of entranceCenters) {
-      const depth = curve && !curve.constantDepth ? rowDepth * curve.depthAt(u) / D : rowDepth;
+      const depth = curve && !curve.constantDepth ? rowDepth * curve.depthAt(u) / curve.D : rowDepth;
       const frame = Array.from({ length: rows }, (_, r) => ({
         z: (r - entryStart + 0.5) * depth,
         y: 0.3 + (r + 1) * rise,

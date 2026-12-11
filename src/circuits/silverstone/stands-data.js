@@ -127,6 +127,8 @@ function splitAlongTrack(item, track, ratio = 0.5) {
   return [half(true), half(false)];
 }
 
+const MAX_ROWS = { 'Hamilton Straight': 18, Woodcote: 19, 'Club Corner': 20 };
+
 export function silverstoneStandSpecs(track) {
   const sources = [...osm.stands, ...osm.buildings].filter(s => names.has(s.name));
   // 2025 图 37 在弯心外，38 和 39 排在出弯侧。保持原有页面顺序和 ID。
@@ -180,6 +182,8 @@ export function silverstoneStandSpecs(track) {
       groupedDesc: '按看台汇总相邻分区。位置、分段与座位均为示意。',
       groupedDescEn: 'Adjacent sections are grouped into one grandstand. Layout and seating are illustrative.',
       type: 'seats', schematic: true, color,
+      maxRows: MAX_ROWS[baseKey],
+      seatPitch: baseKey === 'Landostand' ? 0.49 : undefined,
       covered: covered2026.has(item.name),
       roofDirection: item.tags['roof:direction'],
       curveOutline: outlines[item.name], rearBays: steppedRear[item.name], keepCameraLimits: true,
