@@ -66,6 +66,8 @@ function makeSeatSpec(item) {
     nameEn: cat.nameEn,
     type: 'seats',
     schematic: true,
+    rowDepth: item.code === 'WEB' ? 0.85 : 0.70,
+    seatPitch: item.code === 'WEB' ? 0.55 : ['BRA', 'HIL'].includes(item.code) ? 0.52 : item.code === 'PRO' ? 0.51 : 0.50,
     polygon: item.polygon,
     color,
     viewAt: item.target,

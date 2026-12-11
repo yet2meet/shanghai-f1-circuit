@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TIER, tint } from '../engine/palette.js';
+import { ROW_D } from '../engine/seatkit.js';
 import { buildGrandstands } from './grandstand-kit.js';
 import { curvedStandPlan } from './grandstand-curve.js';
 import { V, floodlit, std } from '../engine/util.js';
@@ -167,8 +168,73 @@ export function createStandCatalogHelper({
   preserveZoneOrder = false,
   roofBottomOnlyWhenCatRoof = false,
   foundations = {},
+  standTuning = null,
 }) {
   const catByCode = Object.fromEntries(catalog.stands.map((s) => [s.code, s]));
+
+  function tunedItem(item) {
+    const tune = standTuning?.(item);
+    if (!tune?.maxRows || !item.polygon || item.polygon.length < 3) return item;
+    const rowStep = tune.rowDepth ?? ROW_D;
+    const capD = tune.maxRows * rowStep;
+    if (item.arc && item.depth && item.depth > capD) {
+      const m = item.arc.length;
+      const n = item.polygon.length;
+      const curveOutline = [
+        Array.from({ length: m }, (_, i) => i),
+        Array.from({ length: n - m }, (_, i) => n - 1 - i),
+      ];
+      const plan = curvedStandPlan({ polygon: item.polygon, curveOutline, regularSweep: true, depth: capD });
+      if (plan) {
+        const rawStations = plan.stations(0, plan.L);
+        const step = Math.max(1, Math.floor(rawStations.length / Math.max(m, 6)));
+        const stations = rawStations.filter((_, i) => i % step === 0);
+        if (stations.at(-1) !== plan.L) stations.push(plan.L);
+        const front = stations.map((u) => { const p = plan.at(u, 0); return [p.x, -p.z]; });
+        const rear = stations.map((u) => { const p = plan.at(u, capD); return [p.x, -p.z]; }).reverse();
+        return { ...item, depth: capD, arc: Array.from({ length: front.length }, (_, i) => i), polygon: [...front, ...rear] };
+      }
+    }
+    if (!item.arc && item.target) {
+      const world = item.polygon.map(([x, n]) => V(x, n));
+      const origin = world.reduce((acc, p) => acc.add(p), new THREE.Vector3()).multiplyScalar(1 / world.length);
+      let axis = new THREE.Vector3(1, 0, 0);
+      let longest = 0;
+      world.forEach((p, i) => {
+        const d = world[(i + 1) % world.length].clone().sub(p);
+        if (d.lengthSq() > longest) { longest = d.lengthSq(); axis = d.normalize(); }
+      });
+      const outward = new THREE.Vector3(-axis.z, 0, axis.x);
+      if (outward.dot(origin.clone().sub(V(item.target[0], item.target[1]))) < 0) {
+        axis.negate();
+        outward.negate();
+      }
+      const uv = world.map((p) => { const d = p.clone().sub(origin); return [d.dot(axis), d.dot(outward)]; });
+      const vMin = Math.min(...uv.map((p) => p[1]));
+      const vMax = Math.max(...uv.map((p) => p[1]));
+      const vCap = vMin + capD;
+      if (vMax > vCap + 1e-4) {
+        const clipped = [];
+        for (let i = 0; i < uv.length; i++) {
+          const a = uv[i], b = uv[(i + 1) % uv.length];
+          const ia = a[1] <= vCap + 1e-6, ib = b[1] <= vCap + 1e-6;
+          if (ia) clipped.push(a);
+          if (ia !== ib) {
+            const t = (vCap - a[1]) / (b[1] - a[1]);
+            clipped.push([a[0] + (b[0] - a[0]) * t, vCap]);
+          }
+        }
+        if (clipped.length >= 3) {
+          const poly = clipped.map(([u, v]) => {
+            const p = origin.clone().addScaledVector(axis, u).addScaledVector(outward, v);
+            return [p.x, -p.z];
+          });
+          return { ...item, polygon: poly };
+        }
+      }
+    }
+    return item;
+  }
 
   function buildZonesMap(cat) {
     const baseHex = zoneColor[cat.accessZone] || defaultZoneColor;
@@ -252,6 +318,11 @@ export function createStandCatalogHelper({
 
     applyArcCurve(spec, item);
 
+    const tune = standTuning?.(item);
+    if (tune?.maxRows != null) spec.maxRows = tune.maxRows;
+    if (tune?.seatPitch != null) spec.seatPitch = tune.seatPitch;
+    if (tune?.rowDepth != null) spec.rowDepth = tune.rowDepth;
+
     if (item.subsectionBounds?.length) {
       spec.subsectionBounds = item.subsectionBounds;
       spec.fractionalSubsectionDepth = true;
@@ -275,7 +346,7 @@ export function createStandCatalogHelper({
   }
 
   function standPlans() {
-    return layout.filter((item) => item.type === 'seats').map(toSeatSpec);
+    return layout.filter((item) => item.type === 'seats').map((it) => toSeatSpec(tunedItem(it)));
   }
 
   function buildStandFoundations(scene, seatItems) {
@@ -484,7 +555,7 @@ export function createStandCatalogHelper({
   }
 
   function buildSeatedStands(scene, track) {
-    const seatItems = layout.filter((item) => item.type === 'seats');
+    const seatItems = layout.filter((item) => item.type === 'seats').map(tunedItem);
     const seatSpecs = seatItems.map(toSeatSpec);
     const { stands, hitboxes } = buildGrandstands(scene, track, seatSpecs);
 

@@ -41,6 +41,7 @@ function makeSeatSpec(item) {
     nameEn: sec ? `${cat.nameEn} ${item.code}` : cat.nameEn,
     type: 'seats',
     schematic: true,
+    maxRows: item.family === 'PG' ? 15 : item.family === 'SG' ? 12 : undefined,
     polygon: item.polygon,
     color,
     viewAt: item.target,

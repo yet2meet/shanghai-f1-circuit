@@ -43,6 +43,8 @@ const SUBZONE_COLORS = {
   JN: tint(TIER.blue, 0.09),
 };
 
+const SPIELBERG_MAX_ROWS = { SZ: 19, 'RB-S': 22, 'RB-N': 22, T3: 22, NO: 20, MI: 20, T9: 18 };
+
 const helper = createStandCatalogHelper({
   prefix: 'AT',
   catalog,
@@ -65,6 +67,7 @@ const helper = createStandCatalogHelper({
   }),
   schematic: false,
   foundations: { name: 'spielberg-stand-foundations', color: 0x52565c, flood: 0.16, segStep: 10, botMargin: 1.15 },
+  standTuning: (item) => (SPIELBERG_MAX_ROWS[item.code] ? { maxRows: SPIELBERG_MAX_ROWS[item.code] } : null),
 });
 
 const { catByCode: CAT_BY_CODE, buildZonesMap, accessLabels, buildSeatedStands, orderByCatalog } = helper;

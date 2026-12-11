@@ -45,14 +45,14 @@ export const SG_STANDS = [
     gate: '1、2 号门', gateEn: 'Gates 1, 2', access: 'Zone 1–4', accessEn: 'Zones 1–4',
     desc: `官网标注“位于 19 号弯”，沿起终点直道，可以直接看到车库内部。另有青少年票（三日票 S$888）。通行票区 Zone 1–4。${NOTE}`,
     descEn: `Listed as “located at Turn 19”, along the pit straight with direct views into the garages. A junior pass is also sold (3-day S$888). Access zones 1–4. ${NOTE_EN}`,
-    at: { pitFace: 0.5 }, side: 'right', size: [200, 11, 7],
+    at: { pitFace: 0.5 }, side: 'right', size: [216, 12.5, 8],
   }),
   mk('SP', 'SP', '超级维修区看台', 'Super Pit Grandstand', 2608, {
     turns: '起终点直道 · 维修区看台上层 · 正对车库', turnsEn: 'Pit straight · upper rows of the Pit Grandstand · opposite the garages',
     gate: '1、2 号门', gateEn: 'Gates 1, 2', access: 'Zone 1–4', accessEn: 'Zones 1–4',
     desc: `位于起终点直道，在维修区看台的上层，正对各队车库。通行票区 Zone 1–4。${NOTE}`,
     descEn: `Along the pit straight, in the upper rows of the Pit Grandstand, directly opposite the team garages. Access zones 1–4. ${NOTE_EN}`,
-    at: { pitFace: 0.5 }, side: 'right', size: [130, 7.6, 4.4], behind: 'PT',
+    at: { pitFace: 0.5 }, side: 'right', size: [144, 8.8, 5], behind: 'PT',
   }),
   mk('PX', 'PX', '维修出口看台', 'Pit Exit Grandstand', 1698, {
     turns: '起终点直道 · 维修通道出口旁 · 看 1 号弯', turnsEn: 'Pit straight · beside the pit lane exit · views of Turn 1',
@@ -117,7 +117,7 @@ export const SG_STANDS = [
     gate: '3A、4、5、6、7 号门', gateEn: 'Gates 3A, 4, 5, 6, 7', access: 'Zone 4', accessEn: 'Zone 4',
     desc: `位于 9、10 号弯之间、行驶方向左侧，离 Padang 球迷区最近；车手从这里冲向 10 号弯（旧称 Singapore Sling）。通行票区仅 Zone 4。${NOTE}`,
     descEn: `Between Turns 9 and 10 on the drivers’ left, the grandstand closest to the Padang Fan Zone; cars charge towards Turn 10, formerly the Singapore Sling. Access zone 4 only. ${NOTE_EN}`,
-    at: { between: [9, 10], t: 0.66 }, side: 'left', size: [138, 11, 8],
+    at: { between: [9, 10], t: 0.66 }, side: 'left', size: [150, 12.5, 9],
   }),
   mk('EM', 'EM', '皇后坊看台', 'Empress Grandstand', 768, {
     turns: '11、12 号弯之间 · 市政区 · Anderson Bridge', turnsEn: 'Between Turns 11 and 12 · Civic District · Anderson Bridge',
@@ -131,7 +131,7 @@ export const SG_STANDS = [
     gate: '3A、4、5、6、7 号门', gateEn: 'Gates 3A, 4, 5, 6, 7', access: 'Zone 4', accessEn: 'Zone 4',
     desc: `位于 14 号弯，俯瞰车手高速驶过 Esplanade 桥并刹车入 14 号弯；附近的 Jubilee 桥也是观景点。通行票区仅 Zone 4。${NOTE}`,
     descEn: `At Turn 14, overlooking the high-speed run across the Esplanade Bridge and the braking zone for Turn 14; the nearby Jubilee Bridge also offers a setting. Access zone 4 only. ${NOTE_EN}`,
-    at: { between: [13, 14], t: 0.88 }, side: 'left', size: [88, 11, 8],
+    at: { between: [13, 14], t: 0.88 }, side: 'left', size: [96, 12.5, 9],
   }),
   mk('BF', 'BF', '海湾舫看台', 'Bayfront Grandstand', 1488, {
     turns: '17 号弯 · 本杰明·海勒斯大桥下', turnsEn: 'Turn 17 · beneath the Benjamin Sheares Bridge',

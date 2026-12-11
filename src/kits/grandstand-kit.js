@@ -69,11 +69,12 @@ export function buildGrandstands(scene, track, specs) {
       : track.pts[track.nearest(origin.x, origin.z)];
     if (outward.dot(origin.clone().sub(nearest)) < 0) { axis.negate(); outward.negate(); }
     const pitch = spec.seatPitch ?? PITCH;
+    const rowStep = spec.rowDepth ?? ROW_D;
     let poly, u0, u1, v0, v1, L, D, rows, rowDepth, bays = null;
     if (curve?.bays) {
-      const rawRows = Math.floor(curve.D / ROW_D);
+      const rawRows = Math.floor(curve.D / rowStep);
       rows = Math.max(1, Math.min(rawRows, spec.maxRows ?? Infinity));
-      const maxD = spec.maxRows && spec.maxRows < rawRows ? rows * ROW_D : curve.D;
+      const maxD = spec.maxRows && spec.maxRows < rawRows ? rows * rowStep : curve.D;
       rowDepth = maxD / rows;
       bays = curve.bays.map(b => {
         const bayRows = Math.min(rows, Math.max(1, Math.round(Math.min(b.depth, maxD) / rowDepth)));
@@ -91,12 +92,12 @@ export function buildGrandstands(scene, track, specs) {
       u0 = Math.min(...poly.map(p => p[0])); u1 = Math.max(...poly.map(p => p[0]));
       v0 = Math.min(...poly.map(p => p[1])); v1 = Math.max(...poly.map(p => p[1]));
       L = u1 - u0; D = v1 - v0;
-      const rawRows = Math.max(1, Math.floor(D / ROW_D));
+      const rawRows = Math.max(1, Math.floor(D / rowStep));
       if (spec.maxRows && spec.maxRows < rawRows) {
         rows = spec.maxRows;
-        v1 = v0 + rows * ROW_D;
+        v1 = v0 + rows * rowStep;
         D = v1 - v0;
-        rowDepth = ROW_D;
+        rowDepth = rowStep;
         poly = clip(poly, 1, v1, false);
       } else {
         rows = rawRows;

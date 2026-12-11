@@ -93,6 +93,7 @@ const helper = createStandCatalogHelper({
     elevatedCodes: new Set(['O-ALTO', 'T-UPPER']),
     elevatedDeckFloor: (item) => (item.code === 'O-ALTO' ? 2.15 : 2.30),
   },
+  standTuning: () => ({ rowDepth: 0.70, seatPitch: 0.50 }),
 });
 
 const { catByCode: CAT_BY_CODE, buildZonesMap, accessLabels, buildSeatedStands, orderByCatalog } = helper;

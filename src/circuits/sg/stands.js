@@ -15,6 +15,8 @@ import { SG_STANDS } from './stands-data.js';
 
 const FRONT = 11;   // 看台前沿离赛道中心线的距离：路面半宽 6.5 + 护墙与防护网约 2 + 通道
 const BLOCK = 28;
+const SG_ROW_D = 0.74;
+const SG_PITCH = 0.50;
 const AISLE_W = 2 * PITCH;
 const ENTRY_W = 2.8;
 const ENTRY_ROWS = 3;
@@ -53,9 +55,9 @@ function arcLength(at, last, depth) {
 }
 
 function aisleLayout(arc) {
-  const blocks = Math.max(2, Math.round((arc.total + AISLE_W) / (BLOCK * PITCH + AISLE_W)));
+  const blocks = Math.max(2, Math.round((arc.total + AISLE_W) / (BLOCK * SG_PITCH + AISLE_W)));
   const blockWidth = (arc.total - (blocks - 1) * AISLE_W) / blocks;
-  if (blockWidth < PITCH) return [];
+  if (blockWidth < SG_PITCH) return [];
   const entryHalfWidth = Math.min(ENTRY_W / 2, (blockWidth + AISLE_W) / 3);
   return Array.from({ length: blocks - 1 }, (_, j) => {
     const center = (j + 1) * (blockWidth + AISLE_W) - AISLE_W / 2;
@@ -119,7 +121,7 @@ function makeDeck(at, rows, front, backHeight, lowerLanding, backOpenings) {
   const entryFloor = rows[entryStart - 1]?.y;
 
   for (const [r, row] of rows.entries()) {
-    const d0 = front + r * ROW_D, d1 = d0 + ROW_D;
+    const d0 = front + r * SG_ROW_D, d1 = d0 + SG_ROW_D;
     const prevY = rows[r - 1]?.y ?? lowerLanding;
     const rowFaces = [];
     for (const { a, b, kind } of row.sections) {
@@ -181,7 +183,7 @@ function makeDeck(at, rows, front, backHeight, lowerLanding, backOpenings) {
     rowQuads.push(rowFaces);
   }
 
-  const rear = front + rows.length * ROW_D - 0.045;
+  const rear = front + rows.length * SG_ROW_D - 0.045;
   let startOfRail = 0;
   for (const { a, b } of lastRow.sections) {
     if (!backOpenings.has(a)) continue;
@@ -275,14 +277,14 @@ export function buildSGStands(scene, track, { turns, buildings, water, deckUnder
     let D = D0;
     for (const k of ks) { const c = track.curv[k] * side; if (c > 1e-4) D = Math.min(D, Math.max(3, 1 / c - frontOffset - 3)); }
     // 在高架桥下的部分限高，不让座席穿过桥面
-    const seatFront = frontOffset + (parent?.depth ?? 0); // 上层座席接到下层最后一排
+    const seatFront = frontOffset + (parent ? parent.depth + 0.15 : 0); // 上层座席在维修区看台后缘留出 15 cm 护栏净距
     const base = parent?.H ?? 0.3;
     let ceiling = Infinity;
-    const rows = Math.max(3, Math.round(D / ROW_D));
+    const rows = Math.max(3, Math.round(D / SG_ROW_D));
     for (const k of ks) {
       const P = track.pts[k], nor = track.nor[k];
       for (let row = 0; row <= rows; row++) {
-        const offset = (seatFront + row * ROW_D) * side;
+        const offset = (seatFront + row * SG_ROW_D) * side;
         ceiling = Math.min(ceiling, deckUndersideAt(P.x + nor.x * offset, -(P.z + nor.z * offset)));
       }
     }
@@ -298,7 +300,7 @@ export function buildSGStands(scene, track, { turns, buildings, water, deckUnder
       return a.clone().addScaledVector(out[j], depth).lerp(b.clone().addScaledVector(out[j + 1], depth), u - j).setY(y);
     };
     // 过道由同一条基准弧确定，所有排沿同一法线留空。
-    const refArc = arcLength(at, last, seatFront + rows * ROW_D / 2);
+    const refArc = arcLength(at, last, seatFront + rows * SG_ROW_D / 2);
     const parentShift = parent ? (parent.last - last) / 2 : 0;
     const inherited = parent?.aisles.map(aisle => aisle.map(u => u - parentShift))
       .filter(([a, , , b]) => a > 0 && b < last);
@@ -335,16 +337,16 @@ export function buildSGStands(scene, track, { turns, buildings, water, deckUnder
     const seats = [], baseA = [], rotA = [], rowSpans = [];
     const segLen = Math.max(4, Math.round(25 / mPerPt)), nSeg = Math.ceil((ks.length - 1) / segLen);
     for (let r = 0; r < rows; r++) {
-      const d = seatFront + (r + 0.5) * ROW_D;
+      const d = seatFront + (r + 0.5) * SG_ROW_D;
       const arc = arcLength(at, last, d);
       const first = seats.length;
       for (const { a, b, kind } of layout[r].sections) {
         if (kind !== 'seat') continue;
         const start = arc.distanceAt(a), end = arc.distanceAt(b);
-        const count = Math.floor((end - start) / PITCH);
-        const firstSeat = (start + end - (count - 1) * PITCH) / 2;
+        const count = Math.floor((end - start) / SG_PITCH);
+        const firstSeat = (start + end - (count - 1) * SG_PITCH) / 2;
         for (let seat = 0; seat < count; seat++) {
-          const u = arc.uAt(firstSeat + seat * PITCH), j = Math.floor(u);
+          const u = arc.uAt(firstSeat + seat * SG_PITCH), j = Math.floor(u);
           const p = at(u, d, layout[r].y);
           const o = out[j].clone().lerp(out[j + 1], u - j);
           baseA.push(p.x, p.y, p.z); rotA.push(Math.atan2(o.x, o.z));
@@ -401,7 +403,7 @@ export function buildSGStands(scene, track, { turns, buildings, water, deckUnder
         return best;
       },
     };
-    stands.push(s); byId[spec.id] = { i, side, H: base + H, frontOffset, depth: rows * ROW_D, deckTop: topY(rows - 1), last, aisles };
+    stands.push(s); byId[spec.id] = { i, side, H: base + H, frontOffset, depth: rows * SG_ROW_D, deckTop: topY(rows - 1), last, aisles };
   }
 
   // Add Paddock Club above Pit Building & Zone 4 Walkabout entry
