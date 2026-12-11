@@ -2,7 +2,7 @@
 
 **简体中文** · [English](README.en.md)
 
-在浏览器中探索上海国际赛车场、新加坡滨海湾街道赛道、摩纳哥蒙特卡洛赛道、斯皮尔伯格红牛环赛道、英国银石赛道、日本铃鹿赛道、意大利蒙扎国家赛车场、墨尔本阿尔伯特公园赛道和拉斯维加斯大道街道赛道。可以查看场馆地标、看台分区和已收录的参考票价，并体验座位视角。
+在浏览器中探索上海国际赛车场、新加坡滨海湾街道赛道、摩纳哥蒙特卡洛赛道、斯皮尔伯格红牛环赛道、英国银石赛道、日本铃鹿赛道、意大利蒙扎国家赛车场、墨尔本阿尔伯特公园赛道、拉斯维加斯大道街道赛道和阿布扎比亚斯码头赛道。可以查看场馆地标、看台分区和已收录的参考票价，并体验座位视角。
 
 | 赛道 | 模型内容 | 在线体验 |
 | --- | --- | --- |
@@ -15,10 +15,11 @@
 | **拉斯维加斯大道街道赛道** · 6.201 km · 17 弯 | 2026 拉斯维加斯大奖赛逆时针布局，包含 Grand Prix Plaza 四层维修楼与屋顶 F1 巨屏、Sphere 巨球、百乐宫音乐喷泉、巴黎埃菲尔铁塔、High Roller 摩天轮、单轨高架及完整 PG1–PG3 / SG1–SG8 等 9 大观赛区。默认夜晚。 | [打开拉斯维加斯](https://shanghai-f1-circuit.pages.dev/?c=lv) |
 | **红牛环赛道** · 4.326 km · 10 弯 | 2026 奥地利大奖赛顺时针山地布局，基于 EU-DEM 真实地形呈现 T1→T3 约 65 m 爬坡、T1/T9/T10 红白奥地利国旗缓冲区、巨型红牛雕像、Voestalpine Wing 翼楼、11 队维修区、4 条下穿隧道及 12 处观赛区。默认白天。 | [打开红牛环](https://shanghai-f1-circuit.pages.dev/?c=at) |
 | **摩纳哥蒙特卡洛赛道** · 3.337 km · 19 弯 | 2026 摩纳哥大奖赛顺时针高落差街道布局，结合 EU-DEM 山地地形与海港基准还原 T1→Casino 约 43 m 爬坡、Fairmont 发卡弯、Tunnel Louis II 立体照明海滨隧道、Port Hercule 港湾游艇群、大赌场、泳池弯、圣德沃特教堂、11 队弧形维修区与 17 处观赛区。默认白天。 | [打开摩纳哥](https://shanghai-f1-circuit.pages.dev/?c=mc) |
+| **阿布扎比亚斯码头赛道** · 5.281 km · 16 弯 | 2026 阿布扎比大奖赛逆时针布局，含下穿式维修区出口、W 酒店双塔与发光网壳、游艇码头、太阳塔、7 组可选座看台及草坡、款待区。默认夜景。 | [本地预览](http://localhost:5173/?c=ae) |
 
 ## 浏览方式
 
-- 从左上角的赛道菜单切换城市。切换时通过地球视角过渡。首次打开无参数的首页时显示上海，之后会记住当前浏览器上次查看的赛道。`?c=sh`、`?c=sg`、`?c=mc`、`?c=gb`、`?c=jp`、`?c=at`、`?c=it`、`?c=au`、`?c=lv` 可直达对应赛道。
+- 从左上角的赛道菜单切换城市。切换时通过地球视角过渡。首次打开无参数的首页时显示上海，之后会记住当前浏览器上次查看的赛道。`?c=sh`、`?c=sg`、`?c=mc`、`?c=gb`、`?c=jp`、`?c=at`、`?c=it`、`?c=au`、`?c=lv`、`?c=ae` 可直达对应赛道。
 - 从小地图、弯号或地标定位。打开看台列表可查看分区和已收录的参考票价，选中座位后可切换到对应视角。座位编号由模型生成。
 - 支持中英文界面、手机竖屏、昼夜切换和卫星底图。分享功能可以生成带二维码的当前视角海报，也可以复制赛道链接。
 
@@ -82,6 +83,12 @@
 - **看台与弧形维修区**。沿 Boulevard Albert 1er 弧形维修楼按 2026 年终车队积分榜（2027 赛季顺序，Pit Entry 至 Pit Exit 为 Mercedes 至 Cadillac）布置 11 支车队车房、内景、指挥台与 FIA 发车灯架；收录 X1/X2、A1、Z1、B、C、K（K1–K2/K3–K6/K Gold）、L、M (E/M)、N/O/P 栈桥看台、T（Lower/Upper）、V、Le Rocher 巨岩草坡及 Belvédère / Paddock Club 贵宾区共 17 处观赛区及 2026 EUR 参考票价。
 
 看台、建筑细部与排座编号均为模型示意（X1/X2 随 ACM 规划动态调整）。[摩纳哥数据来源与建模说明](tools/monaco-sources.md)
+
+## 阿布扎比亚斯码头场景
+
+- **赛道与维修区**按 2026 FIA 赛图核对改建后的 16 弯路线。维修道经过车库工作区，在 T1 下穿，再爬升汇入主赛道。
+- **观赛与滨海地标**覆盖七组可选座看台、阿布扎比草坡与主要款待区，以及 W 酒店发光网壳、游艇码头和太阳塔。模型默认打开夜景。票价按 2026 年官方四日票参考起价展示，币种为 AED。
+- 看台排座、局部标高、隧道和连廊净空采用模型尺度。对象定位、票区对照及实测口径见[亚斯码头来源与验收记录](tools/ae-sources.md)。
 
 ## 本地运行
 
@@ -150,6 +157,8 @@ node tools/gen-sg.mjs
 墨尔本使用 `tools/osm-raw-melbourne/` 中的 OSM 与中心线快照。运行 `python -X utf8 tools/gen-melbourne.py` 可重建 `src/circuits/melbourne/map-data.json` 与 `projection.json`。
 
 拉斯维加斯使用 `tools/osm-raw-vegas/` 中的 OSM 与中心线快照。运行 `python -X utf8 tools/gen-vegas.py` 可重建 `src/circuits/vegas/map-data.json` 与 `projection.json`。
+
+亚斯码头使用 `tools/osm-raw-ae/venue.osm.gz`。运行 `python -X utf8 tools/gen-ae.py` 可重建 `public/circuits/ae/map-data.json`，其中包含卫星图投影和局部标高基准。
 
 红牛环使用 `tools/osm-raw-spielberg/` 中的 OSM 与 EU-DEM v1.1 高程快照。运行 `python -X utf8 tools/gen-spielberg.py` 可重建 `src/circuits/spielberg/map-data.json`、`terrain-data.json` 与 `projection.json`。
 

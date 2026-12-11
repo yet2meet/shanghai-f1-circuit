@@ -48,7 +48,7 @@ function airfoil(span, chord, thick, aoa, x, y, z) {
   g.rotateY(Math.PI / 2);   // 拉伸方向改为 x（翼展），弦长沿 -z
   g.rotateX(-aoa); // 负值 = 后缘上翘
   g.translate(x, y, z);
-  return g.toNonIndexed();
+  return g;
 }
 
 function tube(points, r, seg = 24) {

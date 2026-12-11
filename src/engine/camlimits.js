@@ -8,7 +8,7 @@ const EYE = 1.7;                  // 镜头离地面、看台坡面、草坡的�
 const ROOF = 8;                   // 离建筑屋面、顶棚上沿的最小高度（太贴近只会看到一片屋面）
 
 /** data：{ buildings, venue } —— 当前赛道的 OSM 建筑与场地红线（由赛道档案提供） */
-export function buildCamLimits(stands, { buildings: OSM_BUILDINGS, venue: OSM_VENUE, groundAt }) {
+export function buildCamLimits(stands, { buildings: OSM_BUILDINGS, venue: OSM_VENUE, groundAt, mapBounds }) {
   // 场地范围：OSM 赛车场红线的外接矩形
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (let i = 0; i < OSM_VENUE.length; i += 2) {
@@ -16,6 +16,7 @@ export function buildCamLimits(stands, { buildings: OSM_BUILDINGS, venue: OSM_VE
     x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
   }
   const box = { x0, x1, z0, z1 };
+  const pan = mapBounds ? { x0: mapBounds[0], x1: mapBounds[2], z0: -mapBounds[3], z1: -mapBounds[1] } : box;
   const W = Math.ceil((x1 - x0) / CELL) + 1, H = Math.ceil((z1 - z0) / CELL) + 1;
   // bld 位掩码：bit 0..1 = 0 无 / 1 看台坡面 / 2 建筑实心；bit 2 = 4 含悬空顶棚区间
   const top = new Int16Array(W * H), bld = new Uint8Array(W * H), bMin = new Int16Array(W * H), bMax = new Int16Array(W * H);
@@ -106,7 +107,7 @@ export function buildCamLimits(stands, { buildings: OSM_BUILDINGS, venue: OSM_VE
    */
   function apply(camera, target, { collide = true } = {}) {
     let moved = false;
-    const cx = Math.min(box.x1, Math.max(box.x0, target.x)), cz = Math.min(box.z1, Math.max(box.z0, target.z));
+    const cx = Math.min(pan.x1, Math.max(pan.x0, target.x)), cz = Math.min(pan.z1, Math.max(pan.z0, target.z));
     if (cx !== target.x || cz !== target.z) {
       const dx = cx - target.x, dz = cz - target.z;   // 平移整个视角，而不是让镜头绕着跳
       target.x += dx; target.z += dz; camera.position.x += dx; camera.position.z += dz; moved = true;

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { V, rng, std, floodlit, lampMat, canvasTex } from './util.js';
 import { WEATHER } from './weather.js';
+import { BASE_GROUND_SPAN, createBaseGroundMaterial } from './textures.js';
 
 function glowTexture() {
   return canvasTex(64, 64, (c) => {
@@ -164,16 +165,7 @@ export function buildEnvironment(scene, track, stands, renderer, cfg) {
   scene.add(env.stars);
 
   // ── 地面 ──
-  const grassTex = canvasTex(512, 512, (c, w, h) => {
-    c.fillStyle = '#eceef0'; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 9000; i++) {
-      const l = 30 + Math.random() * 16;
-      c.fillStyle = `hsla(210,6%,${l + 50}%,0.25)`;
-      c.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2 + Math.random() * 3);
-    }
-  }, [90, 90]);
-  // 底图：OSM 未标注用途的土地在这一带基本是农田与绿地
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(14000, 14000), new THREE.MeshStandardMaterial({ map: grassTex, color: '#d3d6da', roughness: 1, depthWrite: false }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(BASE_GROUND_SPAN, BASE_GROUND_SPAN), createBaseGroundMaterial());
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   ground.renderOrder = -10;

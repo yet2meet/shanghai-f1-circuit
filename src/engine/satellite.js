@@ -12,7 +12,7 @@ const URL = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/W
 export const SAT_CREDIT = 'Esri, Maxar, Earthstar Geographics';
 
 /** projection：赛道档案的投影参数（tools/gen-*.mjs 生成）；venue：场地红线 [x, n, …]，决定影像覆盖范围 */
-export function createSatellite(scene, { mobile = false, projection: P, venue: OSM_VENUE, terrain }) {
+export function createSatellite(scene, { mobile = false, projection: P, venue: OSM_VENUE, terrain, cuts = [] }) {
   const kx = D2R * P.R * Math.cos(P.LAT0 * D2R), ky = D2R * P.R;
   /** 经纬度 → 场景 (x, n)，与 tools/proj.mjs 完全一致 */
   const toScene = (lon, lat) => {
@@ -26,7 +26,7 @@ export function createSatellite(scene, { mobile = false, projection: P, venue: O
     const de = (a * P.d[1] - b * P.r[1]) / det, dn = (b * P.r[0] - a * P.d[0]) / det;
     return [(de + P.M[0]) / kx + P.lon0, (dn + P.M[1]) / ky + P.LAT0];
   };
-  let mesh = null, loading = null, on = false;
+  let mesh = null, loading = null, on = false, brightness = 1;
   const hidden = [];
 
   async function build(onProgress) {
@@ -45,20 +45,44 @@ export function createSatellite(scene, { mobile = false, projection: P, venue: O
     const canvas = document.createElement('canvas');
     canvas.width = nx * S; canvas.height = ny * S;
     const g = canvas.getContext('2d');
-    g.fillStyle = '#c9ccd1'; g.fillRect(0, 0, canvas.width, canvas.height);
     let done = 0;
+    let completed = 0;
     const total = nx * ny;
     const jobs = [];
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       jobs.push(new Promise((res) => {
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        img.onload = () => { g.drawImage(img, (tx - tx0) * S, (ty - ty0) * S); onProgress?.(++done / total); res(); };
-        img.onerror = () => { onProgress?.(++done / total); res(); };
+        const finish = (ok) => {
+          clearTimeout(timeout);
+          img.onload = img.onerror = null;
+          if (ok) {
+            g.drawImage(img, (tx - tx0) * S, (ty - ty0) * S);
+            completed++;
+          }
+          onProgress?.(++done / total);
+          res();
+        };
+        const timeout = setTimeout(() => finish(false), 10000);
+        img.onload = () => finish(true);
+        img.onerror = () => finish(false);
         img.src = URL(z, tx, ty);
       }));
     }
     await Promise.all(jobs);
+    if (completed < total) return completed ? 'partial' : 'unavailable';
+    if (cuts.length) {
+      g.globalCompositeOperation = 'destination-out';
+      for (const ring of cuts) {
+        g.beginPath();
+        ring.forEach(([x, n], i) => {
+          const [lon, lat] = toLonLat(x, n);
+          g[i ? 'lineTo' : 'moveTo']((tileX(lon, z) - tx0) * S, (tileY(lat, z) - ty0) * S);
+        });
+        g.closePath();
+        g.fill();
+      }
+    }
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
@@ -90,7 +114,9 @@ export function createSatellite(scene, { mobile = false, projection: P, venue: O
       geo.setIndex(idx);
     }
     // 影像本身已含光影，不再参与场景光照；夜间整体压暗
-    const mat = new THREE.MeshBasicMaterial({ map: tex, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: cuts.length ? 0.4 : 0,
+      depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    mat.color.setScalar(brightness);
     if (terrain) mat.onBeforeCompile = shader => {
       shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
         if (any(lessThan(vMapUv, vec2(0.0))) || any(greaterThan(vMapUv, vec2(1.0)))) discard;
@@ -102,6 +128,7 @@ export function createSatellite(scene, { mobile = false, projection: P, venue: O
     mesh.name = 'satellite';
     mesh.visible = false;
     scene.add(mesh);
+    return 'ready';
   }
 
   /** 平面地物（OSM 地块、道路、水面，赛道两侧的草坪与砂石）：开卫星图时隐藏，让影像露出来 */
@@ -120,14 +147,19 @@ export function createSatellite(scene, { mobile = false, projection: P, venue: O
   return {
     get on() { return on; },
     async set(v, onProgress) {
-      on = v;
-      if (v && !mesh) { loading ||= build(onProgress); await loading; }
-      if (!mesh) return;
+      if (v && !mesh) {
+        loading ||= build(onProgress).catch(() => 'unavailable').finally(() => { loading = null; });
+        const status = await loading;
+        if (status !== 'ready') return status;
+      }
+      on = v && Boolean(mesh);
+      if (!mesh) return 'off';
       mesh.visible = on;
       if (on) { hidden.length = 0; for (const o of flatLayers()) if (o.visible) { o.visible = false; hidden.push(o); } }
       else { hidden.forEach((o) => { o.visible = true; }); hidden.length = 0; }
+      return on ? 'ready' : 'off';
     },
     /** 昼夜：t = 0 白天 … 1 黑夜 */
-    night(t) { if (mesh) mesh.material.color.setScalar(1 - 0.82 * t); },
+    night(t) { brightness = 1 - 0.82 * t; if (mesh) mesh.material.color.setScalar(brightness); },
   };
 }

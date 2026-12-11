@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**
 
-Explore Shanghai International Circuit, Marina Bay Street Circuit, Circuit de Monaco, Silverstone, Suzuka, Red Bull Ring (Spielberg), Autodromo Nazionale Monza, Melbourne Albert Park, and Las Vegas Strip Circuit in your browser. Find grandstands and available reference prices, look out from a modeled seat, and navigate using nearby landmarks.
+Explore Shanghai International Circuit, Marina Bay Street Circuit, Circuit de Monaco, Silverstone, Suzuka, Red Bull Ring (Spielberg), Autodromo Nazionale Monza, Melbourne Albert Park, Las Vegas Strip Circuit, and Yas Marina Circuit in your browser. Find grandstands and available reference prices, look out from a modeled seat, and navigate using nearby landmarks.
 
 | Circuit | What's modeled | Live viewer |
 | --- | --- | --- |
@@ -15,10 +15,11 @@ Explore Shanghai International Circuit, Marina Bay Street Circuit, Circuit de Mo
 | **Las Vegas Strip Circuit** · 6.201 km · 17 turns | 2026 Las Vegas Grand Prix counter-clockwise layout with 4-story Grand Prix Plaza and rooftop F1 LED, Sphere, Fountains of Bellagio, Paris Eiffel Tower, High Roller wheel, Monorail viaduct, and 9 viewing zones (incl. PG1–PG3 and SG1–SG8). Opens at night. | [Explore Las Vegas](https://shanghai-f1-circuit.pages.dev/?c=lv) |
 | **Red Bull Ring** · 4.326 km · 10 turns | 2026 Austrian Grand Prix clockwise alpine layout with EU-DEM terrain modeling the ~65 m climb from T1 to T3, Austrian-flag runoffs at T1/T9/T10, Der Bulle vom Spielberg, Voestalpine Wing, 11-team pit complex, 4 underpasses, and 12 viewing zones. Opens in daylight. | [Explore Red Bull Ring](https://shanghai-f1-circuit.pages.dev/?c=at) |
 | **Circuit de Monaco** · 3.337 km · 19 turns | 2026 Monaco Grand Prix clockwise high-relief street layout combining EU-DEM terrain and harbor datum to capture the ~43 m climb to Casino Square, Fairmont Hairpin, illuminated Tunnel Louis II underpass, Port Hercule superyachts, Casino, Piscine, 11-team curved pit lane, and 17 viewing zones. Opens in daylight. | [Explore Monaco](https://shanghai-f1-circuit.pages.dev/?c=mc) |
+| **Yas Marina Circuit** · 5.281 km · 16 turns | 2026 Abu Dhabi Grand Prix counter-clockwise layout with a pit-exit tunnel, W Abu Dhabi towers and illuminated gridshell, yacht marina, Shams Tower, seven grandstand entries with selectable seats, Abu Dhabi Hill and hospitality areas. Opens at night. | [Local preview](http://localhost:5173/?c=ae) |
 
 ## Using the viewer
 
-- Switch cities from the circuit menu in the upper-left corner. The view transitions through the globe. The bare homepage opens Shanghai on a first visit and remembers your last circuit in the same browser. Links with `?c=sh`, `?c=sg`, `?c=mc`, `?c=gb`, `?c=jp`, `?c=at`, `?c=it`, `?c=au`, or `?c=lv` select a circuit directly.
+- Switch cities from the circuit menu in the upper-left corner. The view transitions through the globe. The bare homepage opens Shanghai on a first visit and remembers your last circuit in the same browser. Links with `?c=sh`, `?c=sg`, `?c=mc`, `?c=gb`, `?c=jp`, `?c=at`, `?c=it`, `?c=au`, `?c=lv`, or `?c=ae` select a circuit directly.
 - Find your bearings with the minimap, turn markers, and landmarks. Open the grandstand list to browse sections and available reference prices, then select a seat to see the circuit from there. The model generates seat numbers.
 - Switch between English and Chinese or between day and night, and toggle the satellite basemap. The layout supports portrait phones. You can create a poster of the current view with a QR code or copy the circuit link.
 
@@ -82,6 +83,12 @@ Stand footprints, concrete plinths, building facades, garage details, and indivi
 - **Grandstands & curved pit lane.** Places all 11 team garages along Boulevard Albert 1er's curved pit building ordered by the 2026 final constructors' standings (2027 season order, Pit Entry to Pit Exit: Mercedes through Cadillac), with interiors, pit-wall consoles, and FIA gantry, alongside 17 spectator zones (X1/X2, A1, Z1, B, C, K, L, M, pier stands N/O/P, two-tier T, V, Le Rocher GA, Belvédère, and Paddock Club) with 2026 EUR reference tariffs.
 
 Stand geometry, architectural detailing, and seat numbers are illustrative (X1/X2 reflect dynamic ACM street allocation). [Monaco sources and modeling notes](tools/monaco-sources.md)
+
+## Yas Marina scene
+
+- **Track and pits.** The 2026 FIA map confirms the post-2021, 16-turn layout. The pit lane passes the team garages, dips under Turn 1 and climbs back to the racing surface.
+- **Grandstands and waterfront.** Explore seven selectable grandstand entries, Abu Dhabi Hill, hospitality areas, the illuminated W Abu Dhabi gridshell, the yacht marina, and Shams Tower. The scene opens at night. Prices use published 2026 four-day starting rates in AED.
+- Seat layouts, local grades, and tunnel and bridge clearances are modeled. See [Yas Marina sources and verification notes](tools/ae-sources.md) for the reference maps, ticket products, and measurements.
 
 ## Run locally
 
@@ -150,6 +157,8 @@ Monza uses the OSM snapshot in `tools/osm-raw-monza/` and the grandstand locatio
 Melbourne uses the OSM and centerline snapshot in `tools/osm-raw-melbourne/`. Regenerate `src/circuits/melbourne/map-data.json` and `projection.json` with `python -X utf8 tools/gen-melbourne.py`.
 
 Las Vegas uses the OSM and centerline snapshot in `tools/osm-raw-vegas/`. Regenerate `src/circuits/vegas/map-data.json` and `projection.json` with `python -X utf8 tools/gen-vegas.py`.
+
+Yas Marina uses `tools/osm-raw-ae/venue.osm.gz`. Run `python -X utf8 tools/gen-ae.py` to rebuild `public/circuits/ae/map-data.json`, including the satellite projection and local elevation references.
 
 Red Bull Ring uses the OSM and EU-DEM v1.1 snapshot in `tools/osm-raw-spielberg/`. Regenerate `src/circuits/spielberg/map-data.json`, `terrain-data.json`, and `projection.json` with `python -X utf8 tools/gen-spielberg.py`.
 

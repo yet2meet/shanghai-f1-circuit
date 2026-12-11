@@ -83,6 +83,12 @@ export function shapeFromPoly(poly) {
   return s;
 }
 
+export function shapeFromRings([outer, ...holes]) {
+  const shape = shapeFromPoly(outer.slice(0, -1));
+  shape.holes = holes.map(ring => new THREE.Path(ring.slice(0, -1).map(([x, n]) => new THREE.Vector2(x, n))));
+  return shape;
+}
+
 export function cleanPoly(raw, minArea = 4.0) {
   const pts = toPairs(raw);
   if (pts.length < 3) return null;

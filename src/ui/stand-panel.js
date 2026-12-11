@@ -11,13 +11,14 @@ export const badgeHtml = (code) => {
 const X_ICON = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 export function mountStandPanel(detail, { circuit, fmtPrice, passLong, seatName, isMobile, maxSeats, signal, onAction }) {
+  const modeledZones = circuit.unpriced || circuit.modeledZones;
   function zoneRow(z) {
     const sub = z.day ? `${tr('周五', 'Fri')} ${fmtPrice(z.day.fri)} · ${tr('周六', 'Sat')} ${fmtPrice(z.day.sat)} · ${tr('周日', 'Sun')} ${fmtPrice(z.day.sun)}` : L(z, 'note') || '';
     return `<div class="zone"><i style="background:${z.color}"></i>
       <div class="zone-main"><b>${L(z, 'name')}</b><em class="tag${z.price == null ? '' : ' ok'}">${L(z, 'tag') || tr('官方票价', 'Official')}</em><span>${sub}</span></div>
       ${circuit.unpriced ? '' : `<div class="zone-price">${fmtPrice(z.price)}</div>`}</div>`;
   }
-  function render(s, mode, selected) {
+  function render(s, mode, selected, spectating) {
     if (!s) { detail.classList.add('hidden'); return; }
     detail.classList.remove('hidden');
     const spec = s.spec;
@@ -39,10 +40,10 @@ export function mountStandPanel(detail, { circuit, fmtPrice, passLong, seatName,
       const chipList = s.blocks.filter((b) => { const k = b.detail ?? b.zone + b.side; if (seen.has(k)) return false; seen.add(k); return true; })
         .sort((x, y) => y.tier - x.tier);
       const sections = zoneCount > 1
-        ? `<div class="sec-title">${circuit.unpriced ? tr('模型分区 · 点击定位', 'Model sections · tap to locate') : tr('官方票区 · 点击定位', 'Official zones · tap to locate')}</div>
+        ? `<div class="sec-title">${modeledZones ? tr('模型分区 · 点击定位', 'Model sections · tap to locate') : tr('官方票区 · 点击定位', 'Official zones · tap to locate')}</div>
           <div class="chips wide">${chipList.map((b) => `<button class="chip" data-act="block" data-b="${b.idx}" style="--c:${spec.zones[b.zone].color}">${b.detail ?? L(spec.zones[b.zone], 'name')}${sideName(b)}</button>`).join('')}</div>`
-        : circuit.unpriced
-          ? `<div class="sec-title">${tr('模型区域', 'Model area')}</div><p class="d-desc" style="margin:0 2px 12px">${tr('模型未按官方票区细分。', 'The model does not reproduce official ticket subdivisions.')}</p>`
+        : modeledZones
+          ? `<div class="sec-title">${tr('模型区域', 'Model area')}</div><p class="d-desc" style="margin:0 2px 12px">${tr('当前看台按一个模型区域展示。', 'This grandstand uses one model section.')}</p>`
           : `<div class="sec-title">${tr('官方票区', 'Official zone')}</div><p class="d-desc" style="margin:0 2px 12px">${tr(`整座看台为同一票区：${Object.values(spec.zones)[0].name}。官方未公布更细的分区编号。`, `The whole stand is one zone: ${L(Object.values(spec.zones)[0], 'name')}. No finer section numbers are published officially.`)}</p>`;
       detail.innerHTML = `<div class="d-scroll">${head}
         <div class="legend" style="margin-top:16px">
@@ -67,14 +68,14 @@ export function mountStandPanel(detail, { circuit, fmtPrice, passLong, seatName,
     const stats = spec.type === 'seats'
       ? `${gateCard}
          <div class="stat"><small>${tr('模型座位', 'Seats (model)')}</small><b>${s.seats.length.toLocaleString()}</b></div>
-         <div class="stat"><small>${circuit.unpriced ? tr('分区', 'Sections') : tr('官方票区', 'Zones')}</small><b>${new Set(s.blocks.map((b) => b.zone)).size}${tr(' 个', '')}</b></div>`
+         <div class="stat"><small>${modeledZones ? tr('模型分区', 'Model sections') : tr('官方票区', 'Zones')}</small><b>${new Set(s.blocks.map((b) => b.zone)).size}${tr(' 个', '')}</b></div>`
       : spec.type === 'block'
       ? `${gateCard}
          <div class="stat"><small>${tr('通行票区', 'Access zones')}</small><b>${L(spec, 'access')}</b></div>
          <div class="stat"><small>${tr('3D 体量', '3D volume')}</small><b>${tr('示意', 'Schematic')}</b></div>`
       : `${gateCard}
          <div class="stat"><small>${tr('类型', 'Type')}</small><b>${spec.type === 'grass' ? tr('草地', 'Grass') : spec.type === 'walkabout' ? tr('站票区', 'Walkabout') : tr('款待', 'Hospitality')}</b></div>
-         <div class="stat"><small>${tr('座位', 'Seating')}</small><b>${spec.type === 'grass' || spec.type === 'walkabout' ? tr('不对号', 'Unreserved') : tr('包厢', 'Suite')}</b></div>`;
+         <div class="stat"><small>${spec.spectator ? tr('观赛区', 'Viewing area') : tr('座位', 'Seating')}</small><b>${spec.spectator?.grandstand ? tr('看台座席', 'Grandstand seat') : spec.spectator ? tr('观赛露台', 'Viewing terrace') : spec.type === 'grass' || spec.type === 'walkabout' ? tr('不对号', 'Unreserved') : tr('包厢', 'Suite')}</b></div>`;
     detail.innerHTML = `<div class="d-scroll">${head}
       <p class="d-desc">${L(spec, 'desc')}</p>
       <div class="stats${splitStats ? ' split' : ''}">${stats}</div>
@@ -85,6 +86,8 @@ export function mountStandPanel(detail, { circuit, fmtPrice, passLong, seatName,
           ? `<button class="btn primary" data-act="seats"><svg viewBox="0 0 24 24"><path d="M6 11V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4M4 13a2 2 0 0 1 4 0v2h8v-2a2 2 0 0 1 4 0v5H4zM7 18v2M17 18v2"/></svg>${tr('进入选座', 'Choose seats')}</button>`
           : spec.type === 'block'
           ? `<button class="btn ghost" disabled>${tr('座位模型未建：官网未公布看台范围与座位图', 'No seat model: the website publishes no stand extent or seat map')}</button>`
+          : spec.spectator
+          ? `<button class="btn primary" data-act="${spectating ? 'back' : 'spectator'}">${spectating ? tr('返回场馆', 'Back to venue') : spec.spectator.grandstand ? tr('看台观赛视角', 'Grandstand view') : tr('露台观赛视角', 'Terrace view')}</button>`
           : `<button class="btn ghost" disabled>${spec.type === 'grass' ? tr('草地票不对号入座', 'Grass areas are unreserved') : spec.type === 'walkabout' ? tr('站票区不对号入座', 'Walkabout areas are unreserved') : tr('款待套票需官方渠道预订', 'Hospitality is booked through official channels')}</button>`}
       </div></div>`;
   }

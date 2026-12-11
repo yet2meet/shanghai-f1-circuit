@@ -299,6 +299,7 @@ export function createStandCatalogHelper({
       side: cat.side,
       color: zoneColor[cat.accessZone] || defaultZoneColor,
       covered: Boolean(item.covered),
+      membraneRoof: item.membraneRoof,
       bench: schematic ? Boolean(item.bench) : false,
       ...(schematic ? { schematic: true } : {}),
       gate: cat.gateZh,

@@ -125,7 +125,8 @@ export function buildTrack(scene, cfg) {
   else { verge.geometry.dispose(); verge.material.map.dispose(); verge.material.dispose(); }
 
   // 砂石缓冲区
-  const gravelMat = groundDetail(std('#dcc189', { roughness: 1 }, 0.3), 'gravel', { size: 2.2, k: 1.0, mk: 0.14 });
+  const gravelMat = cfg.runoffMaterial ??
+    groundDetail(std('#dcc189', { roughness: 1 }, 0.3), 'gravel', { size: 2.2, k: 1.0, mk: 0.14 });
   const gravelL = new THREE.Mesh(ribbon(path, { offA: off(1, 3.5, gwL), offB: off(1, 3.5), y: 0.1, heightAt: cfg.groundHeight, skip: skipScenery }), gravelMat);
   const gravelR = new THREE.Mesh(ribbon(path, { offA: off(-1, 3.5), offB: off(-1, 3.5, gwR), y: 0.1, heightAt: cfg.groundHeight, skip: skipScenery }), gravelMat);
   if (runoff) g.add(asGround(gravelL, -1.4), asGround(gravelR, -1.4));
@@ -223,7 +224,8 @@ export function buildTrack(scene, cfg) {
     });
   }, [1, 1]);
   const wallMat = std(cfg.wallColor ?? '#ffffff', { map: adTex, roughness: 0.6, side: THREE.DoubleSide }, 0.6);
-  const barrierSkip = (i, side) => skipScenery(i) || ((side > 0) === pitLeft && pitZone(i));
+  const barrierSkip = (i, side) => skipScenery(i) || cfg.skipBarrier?.(i % N, side, track)
+    || ((side > 0) === pitLeft && pitZone(i));
   const wl = new THREE.Mesh(wall(path, { off: off(1, WG, gwL), h: 1.3, to: N, skip: i => barrierSkip(i, 1), uv: 64 }), wallMat);
   // 右侧护墙从赛道看过去方向相反，贴图反向，文字才不会镜像
   const wr = new THREE.Mesh(wall(path, { off: off(-1, WG, gwR), h: 1.3, to: N, skip: i => barrierSkip(i, -1), uv: -64 }), wallMat);

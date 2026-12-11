@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, std, floodlit, canvasTex, nightEmissives } from './util.js';
 import { loft } from './f1car.js';
 import { createProceduralFacade, drawFacadeGrid } from './facade-shader.js';
-import { groundDetail } from './textures.js';
+import { GROUND_COLORS, createLawnMaterial, groundDetail } from './textures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -382,7 +382,7 @@ export function buildOSM(scene, data, opts = {}) {
   // ── 地块 ──
   const AREA = {
     farmland: ['#7f9b55', -9], residential: ['#c7c3b8', -8], industrial: ['#bdb8ae', -8], retail: ['#cbc1b2', -8], cemetery: ['#8ca576', -8],
-    park: ['#97c47c', -7], grass: ['#9cc782', -7], forest: ['#7aae66', -7], flowerbed: ['#92c377', -6], pitch: ['#86bd6c', -6], trackfield: ['#c9876e', -6],
+    park: ['#97c47c', -7], grass: [GROUND_COLORS.grass, -7], forest: ['#7aae66', -7], flowerbed: ['#92c377', -6], pitch: ['#86bd6c', -6], trackfield: ['#c9876e', -6],
     parking: ['#c6cad0', -5], plaza: ['#dcdfe3', -5], paved: ['#cfd3d8', -5], gravel: ['#d9bf88', -5], sand: ['#e6cf9c', -5], water: ['#5fa8d2', -4],
   };
   for (const [kind, color] of Object.entries(opts.areaColors || {})) if (AREA[kind]) AREA[kind] = [color, AREA[kind][1]];
@@ -423,8 +423,8 @@ export function buildOSM(scene, data, opts = {}) {
       for (const a of OSM_AREAS) if (a.k === 'water' && polyArea(a.p) < 20000) { const r = strip([...a.p, a.p[0], a.p[1]], 1.3, () => 0.05); if (r) rims.push(r); }
       if (rims.length) { const rm = new THREE.Mesh(mergeGeometries(rims), groundMat('#d8d2c4', 0.1)); rm.position.y = 0.02; root.add(asGround(rm, -3.9)); }
     }
-    const mat = k === 'water' ? waterMat : groundMat(AREA[k][0], 0.08);
-    const DETAIL = { grass: 'grass', park: 'grass', forest: 'grass', flowerbed: 'grass', pitch: 'grass', farmland: 'grass', cemetery: 'grass', gravel: 'gravel', sand: 'gravel', parking: 'asphalt', paved: 'asphalt', plaza: 'asphalt' };
+    const mat = k === 'grass' ? createLawnMaterial(AREA[k][0]) : k === 'water' ? waterMat : groundMat(AREA[k][0], 0.08);
+    const DETAIL = { park: 'grass', forest: 'grass', flowerbed: 'grass', pitch: 'grass', farmland: 'grass', cemetery: 'grass', gravel: 'gravel', sand: 'gravel', parking: 'asphalt', paved: 'asphalt', plaza: 'asphalt' };
     if (DETAIL[k]) groundDetail(mat, DETAIL[k], DETAIL[k] === 'grass' ? { size: 3.5, k: 0.8 } : DETAIL[k] === 'gravel' ? { size: 2.2, k: 1.0, mk: 0.14 } : { size: 4, k: 0.45, mk: 0.12 });
     const m = new THREE.Mesh(mergeGeometries(list), mat);
     if (k === 'water') m.name = 'osm-water';

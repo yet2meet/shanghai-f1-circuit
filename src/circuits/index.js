@@ -195,6 +195,26 @@ export const CIRCUITS = [
       ],
     },
   },
+  {
+    id: 'ae',
+    name: '阿布扎比亚斯码头赛道', nameEn: 'Yas Marina Circuit',
+    short: '亚斯码头赛道', shortEn: 'Yas Marina',
+    city: '阿布扎比', cityEn: 'Abu Dhabi', gp: '阿布扎比大奖赛', gpEn: 'Abu Dhabi Grand Prix',
+    km: '5.281', turns: 16, hasStands: true, hasSeats: true, night: true, passDays: 4, modeledZones: true,
+    load: () => (prefetchCircuitAssets('ae'), import('./yas-marina.js')),
+    dict: {
+      title: ['亚斯码头赛道 · 阿布扎比大奖赛', 'Yas Marina Circuit · Formula 1 Abu Dhabi Grand Prix'],
+      brandName: ['阿布扎比亚斯码头赛道', 'Yas Marina Circuit'],
+      brandShort: ['亚斯码头赛道', 'Yas Marina'],
+      brandSub: ['阿联酋 · 5.281 km · 16 弯', 'United Arab Emirates · 5.281 km · 16 turns'],
+      splashSub: ['FORMULA 1 · 阿布扎比大奖赛', 'FORMULA 1 · ABU DHABI GRAND PRIX'],
+      listSub: ['2026 四日票 · 阿联酋迪拉姆', '2026 four-day pass · AED'],
+      footnote: [
+        '票价为 <a href="https://www.abudhabigp.com/en/formula1/tickets-2026/" target="_blank" rel="noopener">2026 主办方</a>公开参考起价。排座与场景尺寸为模型值。<br/>地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者',
+        'Starting rates from the <a href="https://www.abudhabigp.com/en/formula1/tickets-2026/" target="_blank" rel="noopener">2026 organizer</a>. Seats and dimensions are modeled.<br/>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+      ],
+    },
+  },
 ];
 
 const byId = Object.fromEntries(CIRCUITS.map((c) => [c.id, c]));

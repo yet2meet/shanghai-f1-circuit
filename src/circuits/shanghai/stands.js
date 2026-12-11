@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { STANDS, TURNS, TRACK_POINTS } from './data.js';
 import { OSM_STANDS } from './osm-data.js';
 import { V, rng, std, floodlit, lampMat, extrudeProfile } from '../../engine/util.js';
-import { groundDetail } from '../../engine/textures.js';
+import { createGrassBankMaterial } from '../../engine/textures.js';
 import { VOM_W, vomRows, addVomitory, buildVomitoryMeshes } from '../../kits/stand-entrance.js';
 
 const BLOCK = 28, AISLE = 2; // 每个分区 28 座 + 2 个座位宽的过道
@@ -977,7 +977,7 @@ export function buildStands(scene, track) {
     discRed: std('#d62a1e', { roughness: 0.5, side: THREE.DoubleSide }, 0.6),
     discYellow: std('#f2b705', { roughness: 0.5, side: THREE.DoubleSide }, 0.6),
     carpet: floodlit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }), 0.58),
-    grass: groundDetail(std('#86ba69', { roughness: 1 }, 0.25), 'grass', { size: 3, k: 0.8 }),
+    grass: createGrassBankMaterial(),
     people: floodlit(new THREE.MeshStandardMaterial({ roughness: 0.8 }), 0.8),
   };
   const colorCache = new Map();

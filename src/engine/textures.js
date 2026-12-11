@@ -3,10 +3,33 @@
 // 着色器按世界坐标 xz 采样（不依赖模型 UV），两种尺度叠加 + 一张低频“斑驳”纹理打散重复感；
 // 纹理是以 50% 灰为中性的明暗细节，乘在材质原有颜色上，所以各处仍保持原来的配色。
 import * as THREE from 'three';
-import { rng } from './util.js';
+import { canvasTex, rng, std } from './util.js';
 import { WEATHER } from './weather.js';
 
 const S = 256;
+
+export const GROUND_COLORS = { base: '#d3d6da', grass: '#9cc782' };
+export const BASE_GROUND_SPAN = 14000;
+
+export function createBaseGroundMaterial({ depthWrite = false, lift = 0 } = {}) {
+  const map = canvasTex(512, 512, (c, w, h) => {
+    c.fillStyle = '#eceef0'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) {
+      const l = 30 + Math.random() * 16;
+      c.fillStyle = `hsla(210,6%,${l + 50}%,0.25)`;
+      c.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2 + Math.random() * 3);
+    }
+  }, [90, 90]);
+  return std(GROUND_COLORS.base, { map, roughness: 1, depthWrite }, lift);
+}
+
+export function createLawnMaterial(color = GROUND_COLORS.grass) {
+  return groundDetail(std(color, { roughness: 1, depthWrite: false }, 0.08), 'grass', { size: 3.5, k: 0.8 });
+}
+
+export function createGrassBankMaterial() {
+  return groundDetail(std('#86ba69', { roughness: 1 }, 0.25), 'grass', { size: 3, k: 0.8 });
+}
 
 function make(draw, seed) {
   const c = document.createElement('canvas');

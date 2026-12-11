@@ -157,8 +157,10 @@ export async function prepareCircuit(circuit, progress, initialProfile) {
   const { env, stands } = built;
   // 每次只绘制一条赛道，各场景可轮流使用同一个阴影缓冲。
   if (shadowTarget) env.sun.shadow.map = shadowTarget;
-  const sat = createSatellite(scene, { mobile: MOBILE, projection: profile.projection, venue: profile.venue, terrain: built.terrain });
-  const camLimits = buildCamLimits(stands, { buildings: built.camBuildings || profile.osmData.OSM_BUILDINGS, venue: built.camVenue || profile.venue, groundAt: built.groundAt });
+  const sat = createSatellite(scene, { mobile: MOBILE, projection: profile.projection, venue: profile.venue,
+    terrain: built.terrain, cuts: built.satelliteCuts });
+  const camLimits = buildCamLimits(stands, { buildings: built.camBuildings || profile.osmData.OSM_BUILDINGS, venue: built.camVenue || profile.venue,
+    groundAt: built.groundAt, mapBounds: profile.mapCamera?.bounds });
   const screens = buildTrackScreens(scene, built.track, stands, { name: circuit.shortEn || circuit.nameEn, groundAt: built.groundAt });
   const trackside = buildTrackside(scene, built.track, { ...profile.trackside, groundAt: built.groundAt });
   const rain = createRainCurtain(scene);
@@ -203,7 +205,7 @@ function toast(msg) {
 
 export function mountCircuit(entry) {
   const { circuit, scene, profile, built, sat, camLimits } = entry;
-  const { TURNS, TRUE_NORTH } = profile;
+  const { TURNS, TRUE_NORTH, mapCamera } = profile;
   const { track, stands, hitboxes, env, cars, standList = stands.map((stand) => stand.spec), landmarks = profile.landmarks } = built;
   const standById = Object.fromEntries(stands.map((s) => [s.spec.id, s]));
   const fmtPrice = (p) => p == null ? tr('未收录票价', 'Price not recorded') : (profile.currency || '¥') + p.toLocaleString('zh-CN');
@@ -231,7 +233,7 @@ export function mountCircuit(entry) {
   const HOME = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
   function updateHome() {
     homeView(camera, profile, env.center, HOME);
-    controls.maxDistance = HOME.pos.distanceTo(HOME.target) * 1.2;
+    controls.maxDistance = HOME.pos.distanceTo(HOME.target) * (mapCamera?.zoomOutFactor ?? 1.2);
   }
   updateHome();
   camera.position.copy(HOME.target).add(new THREE.Vector3(-500, 6000, 0));
@@ -275,6 +277,24 @@ export function mountCircuit(entry) {
   let lastDist = 0, limitsDirty = true;
   const WALK_D = 8; // 镜头与注视点的最近距离；再放大就向前走
   controls.addEventListener('change', () => { limitsDirty = true; });
+  function limitMapTilt() {
+    if (!mapCamera?.tiltRange) return;
+    const t = controls.target, p = camera.position;
+    _sph.setFromVector3(_off.subVectors(p, t));
+    const blend = THREE.MathUtils.smoothstep(_sph.radius, ...mapCamera.tiltRange);
+    if (!blend) return;
+    // 拉远时仍让视野上沿落在地图上。投影系数也包含手机抽屉的取景偏移。
+    const projection = camera.projectionMatrix.elements;
+    const topAngle = Math.atan((1 + projection[9]) / projection[5]);
+    const safeDepth = camera.far * 0.73;
+    const heightAngle = Math.asin(Math.min(1, (_sph.radius + Math.max(0, t.y) + 3) / safeDepth));
+    const overviewPolar = Math.max(0.1, Math.PI / 2 - topAngle - heightAngle);
+    const maxPolar = THREE.MathUtils.lerp(1.5, overviewPolar, blend);
+    if (_sph.phi > maxPolar) {
+      _sph.phi = maxPolar;
+      p.copy(t).add(_off.setFromSpherical(_sph));
+    }
+  }
   function freeCam() {
     if (!limitsDirty) return;              // 镜头没动就什么都不算
     limitsDirty = false;
@@ -309,6 +329,7 @@ export function mountCircuit(entry) {
       _sph.makeSafe();
       p.copy(t).add(_off.setFromSpherical(_sph));
     }
+    limitMapTilt();
     camLimits.apply(camera, t, { collide });
     // 贴地时朝指针缩放会把注视点拉到脚下，改为沿视线方向前进
     controls.zoomToCursor = !(collide && p.y <= camLimits.minYAt(p.x, p.z) + 0.6 && p.distanceTo(t) < 120);
@@ -532,7 +553,7 @@ export function mountCircuit(entry) {
     circuit, fmtPrice, passLong, seatName, isMobile, maxSeats: MAX_SEATS, signal,
     onAction: handleStandPanelAction,
   });
-  const renderDetail = () => standPanel.render(state.stand, state.mode, state.selected);
+  const renderDetail = () => standPanel.render(state.stand, state.mode, state.selected, Boolean(seatCam && seatNow?.idx == null));
 
   function handleStandPanelAction({ act, key, b: blockIndex }) {
     if (act === 'close') goHome();
@@ -540,6 +561,7 @@ export function mountCircuit(entry) {
     else if (act === 'back') selectStand(state.stand.spec.id);
     else if (act === 'remove') toggleSeat(key);
     else if (act === 'seatview') { const last = [...state.selected.values()].pop(); if (last) seatView(last.stand, last.idx); }
+    else if (act === 'spectator') spectatorView(state.stand);
     else if (act === 'block') blockView(state.stand, state.stand.blocks[+blockIndex]);
     else if (act === 'group-zone') { const block = state.stand.blocks[+blockIndex]; enterSeats(); blockView(state.stand, block); }
     else if (act === 'view') { const p = state.selected.get(key); if (p) seatView(p.stand, p.idx); }
@@ -631,10 +653,30 @@ export function mountCircuit(entry) {
   document.body.appendChild(seatBar);
   function renderSeatBar() {
     if (!seatNow) return;
+    if (seatNow.idx == null) {
+      const { spec } = seatNow.s;
+      const title = spec.spectator.grandstand ? tr('看台观赛视角', 'Grandstand view') : tr('露台观赛视角', 'Terrace view');
+      seatBar.innerHTML = `<i style="background:${spec.color}"></i><div><b>${L(spec, 'name')}</b><small>${title}</small></div><button>${tr('退出', 'Exit')}</button>`;
+      return;
+    }
     const seat = seatNow.s.seats[seatNow.idx], z = seatNow.s.spec.zones[seat.zone];
     seatBar.innerHTML = `<i style="background:${z.color}"></i><div><b>${seatName(seatNow.s, seat)}</b><small>${circuit.unpriced || z.price == null ? (z.price == null && !circuit.unpriced ? fmtPrice(null) : tr('模型示意', 'Schematic model')) : `${passLong()} ${fmtPrice(z.price)}`}</small></div><button>${tr('退出', 'Exit')}</button>`;
   }
-  seatBar.addEventListener('click', (e) => { if (e.target.closest('button')) enterSeats(); });
+  seatBar.addEventListener('click', (e) => {
+    if (!e.target.closest('button')) return;
+    if (seatNow.idx == null) selectStand(seatNow.s.spec.id);
+    else enterSeats();
+  });
+  function spectatorView(s) {
+    const { eye, aim } = s.spec.spectator;
+    const pos = new THREE.Vector3(...eye);
+    const target = new THREE.Vector3(...aim).sub(pos).normalize().multiplyScalar(SEAT_LOOK).add(pos);
+    flyTo(pos, target, 1.4);
+    enterSeatCam(pos);
+    seatNow = { s };
+    renderDetail();
+    renderSeatBar();
+  }
   function seatView(s, idx) {
     const p = seatWorld(s, idx);
     const eye = p.clone().add(new THREE.Vector3(0, 1.25, 0)); // 坐姿视线高度
@@ -786,6 +828,7 @@ export function mountCircuit(entry) {
     if (seatCam) { seatCam.fov = camera.fov; camera.fov = seatFov; }
     applyViewOffset();
     camera.updateProjectionMatrix();
+    if (mapCamera) limitsDirty = true;
   }
   addEventListener('resize', resize, { signal });
   resize();
@@ -825,6 +868,7 @@ export function mountCircuit(entry) {
       const e = ease(progress);
       camera.position.lerpVectors(fly.p0, fly.p1, e);
       controls.target.lerpVectors(fly.t0, fly.t1, e);
+      limitMapTilt();
       camera.lookAt(controls.target);
       if (progress === 1) { fly = null; controls.enabled = true; lastDist = 0; limitsDirty = true; } // 飞行结束后不触发自动倾斜
     } else {
@@ -888,11 +932,15 @@ export function mountCircuit(entry) {
       const next = !sat.on;
       btn.setAttribute('aria-pressed', next);
       if (next) { btn.classList.add('busy'); toast(tr('正在加载卫星影像…', 'Loading satellite…')); }
-      await sat.set(next, (p) => { if (!signal.aborted) btn.style.setProperty('--p', p); });
+      const status = await sat.set(next, (p) => { if (!signal.aborted) btn.style.setProperty('--p', p); });
       if (signal.aborted) return;
       btn.classList.remove('busy');
-      credit.textContent = next ? tr('影像 © ', 'Imagery © ') + SAT_CREDIT : '';
-      if (next) toast(tr('已开启实景卫星', 'Satellite on'));
+      btn.setAttribute('aria-pressed', sat.on);
+      credit.textContent = sat.on ? tr('影像 © ', 'Imagery © ') + SAT_CREDIT : '';
+      if (sat.on) toast(tr('已开启实景卫星', 'Satellite on'));
+      else if (next) toast(status === 'partial'
+        ? tr('卫星影像加载不完整，点按重试', 'Satellite coverage incomplete. Tap to retry.')
+        : tr('卫星影像暂不可用，点按重试', 'Satellite imagery unavailable. Tap to retry.'));
       limitsDirty = true;
     }, { signal });
     onLang(() => { if (sat.on) credit.textContent = tr('影像 © ', 'Imagery © ') + SAT_CREDIT; }, { signal });

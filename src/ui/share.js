@@ -3,7 +3,9 @@
 import { t, L, onLang, isEn } from '../engine/i18n.js';
 import { circuit, shareUrl } from '../circuits/index.js';
 
-const BASE_URL = 'https://shanghai-f1-circuit.pages.dev/';
+const BASE_URL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+  ? new URL(location.pathname, location.origin).href
+  : 'https://shanghai-f1-circuit.pages.dev/';
 const ICON = '<svg viewBox="0 0 24 24"><path d="M12 15V4M8 7.5 12 3.5l4 4M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/></svg>';
 const wechat = /MicroMessenger/i.test(navigator.userAgent);
 const canCopyImage = !wechat && !!(navigator.clipboard && window.ClipboardItem);

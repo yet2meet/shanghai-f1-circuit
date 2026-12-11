@@ -47,6 +47,7 @@ const CIRCUIT_ASSETS = {
   at: [['map-data.json', false], ['terrain.bin', true], ['far-terrain.bin', true]],
   au: [['map-data.json', false]],
   lv: [['map-data.json', false]],
+  ae: [['map-data.json', false]],
   jp: [['map-data.json', false]],
   it: [['map-data.json', false]],
   gb: [['osm-data.json', false]],

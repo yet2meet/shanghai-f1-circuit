@@ -27,16 +27,16 @@ globalThis.document = { createElement(tag) {
 async function seatFixtures() {
   const [
     { silverstoneStandSpecs, buildSilverstoneStands }, { TRACK_POINTS: silverstonePoints },
-    sh, shMap, sg, sgMap, au, it, at, jp, lv, mc,
+    sh, shMap, sg, sgMap, au, it, at, jp, lv, mc, ae,
   ] = await Promise.all([
     'circuits/silverstone/stands-data.js', 'circuits/silverstone/track-data.js',
     'circuits/shanghai/stands.js', 'circuits/shanghai/osm-data.js', 'circuits/sg/stands.js', 'circuits/sg/data.js',
     'circuits/melbourne/stands.js', 'circuits/monza/stands.js', 'circuits/spielberg/stands.js',
-    'circuits/suzuka/stands.js', 'circuits/vegas/stands.js', 'circuits/monaco/stands.js',
+    'circuits/suzuka/stands.js', 'circuits/vegas/stands.js', 'circuits/monaco/stands.js', 'circuits/ae/stands.js',
   ].map(load));
   const { loadCircuitJson } = await load('engine/circuit-data.js');
-  const [melbourne, monza, spielberg, suzuka, vegas, monaco] = await Promise.all(
-    ['au', 'it', 'at', 'jp', 'lv', 'mc'].map((id) => loadCircuitJson(id)),
+  const [melbourne, monza, spielberg, suzuka, vegas, monaco, yas] = await Promise.all(
+    ['au', 'it', 'at', 'jp', 'lv', 'mc', 'ae'].map((id) => loadCircuitJson(id)),
   );
   const pitNorth = sgMap.PITB.p.filter((_, idx) => idx % 2 === 1);
   const pitPoly = [];
@@ -58,6 +58,7 @@ async function seatFixtures() {
     lv: [vegas.track, lv.buildVegasStands],
     at: [spielberg.track, (scene, track) => at.buildSpielbergStands(scene, track, spielberg)],
     mc: [monaco.track, (scene, track) => mc.buildMonacoStands(scene, track, monaco)],
+    ae: [yas.track, (scene, track) => ae.buildYasStands(scene, track, yas.stands)],
   };
 }
 

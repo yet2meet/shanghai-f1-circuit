@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ensureCCW } from './geo-kit.js';
-import { canvasTex, std, V } from '../engine/util.js';
+import { contains } from './circuit-kit.js';
+import { canvasTex, lampMat, std, V } from '../engine/util.js';
 import { footprint, meshBatch, sign } from './mesh-kit.js';
 
 /** Extruded building prism with per-meter wall UVs, outward normals, and optional flat roof cap. */
@@ -63,11 +64,13 @@ export function buildFootprints(scene, buildings, heightAt, {
   entranceId = null,
   entranceTitle = '',
   canopyIds = null,
+  detailed = false,
+  separateIds = new Set(),
 } = {}) {
   const root = new THREE.Group();
   root.name = name;
   scene.add(root);
-  const batch = meshBatch(root);
+  const sharedBatch = meshBatch(root);
   const concrete = std('#d1d2ce', {}, 0.19);
   const walls = {
     hall: std('#abb1b4', {}, 0.19), hotel: std('#ddd4c6', {}, 0.18), office: concrete, tower: concrete,
@@ -77,6 +80,9 @@ export function buildFootprints(scene, buildings, heightAt, {
   const coping = std('#e1e2df', { roughness: 0.58 }, 0.24);
   const frame = std('#535f67', { metalness: 0.28, roughness: 0.48 }, 0.24);
   const windowMat = std('#6c8797', { roughness: 0.21, metalness: 0.34, envMapIntensity: 1.2 }, 0.23);
+  const warmGlass = detailed ? lampMat('#6f8d9f', '#ffd6ac', 0.27) : windowMat;
+  const blueGlass = detailed ? lampMat('#45677c', '#b9d9ff', 0.18) : windowMat;
+  const serviceDoor = detailed ? std('#596b71', {}, 0.24) : windowMat;
   const joint = std('#b0b3b4', {}, 0.2);
   const doorMap = canvasTex(32, 96, (g, w, h) => {
     g.fillStyle = '#6b757b'; g.fillRect(0, 0, w, h);
@@ -85,10 +91,19 @@ export function buildFootprints(scene, buildings, heightAt, {
   const shutter = std('#ffffff', { map: doorMap, metalness: 0.18 }, 0.22);
   const models = [];
   for (const b of buildings) {
+    const separate = separateIds.has(b.id);
+    const building = separate ? new THREE.Group() : root;
+    if (separate) {
+      building.name = `${name}-${b.id}`;
+      root.add(building);
+    }
+    const batch = separate ? meshBatch(building) : sharedBatch;
     const points = b.p.map((p) => V(...p)), center = centroid(points);
     const floor = heightAt(center.x, center.z), elevations = points.map((p) => heightAt(p.x, p.z));
     const low = Math.min(...elevations) - 0.18;
     const use = features[b.id] ?? { type: b.kind === 'house' ? 'hotel' : b.name ? 'shop' : 'office' };
+    const service = detailed && (use.type === 'hall' || ['garage', 'industrial', 'service', 'warehouse', 'shed'].includes(b.kind));
+    const glazed = detailed && Boolean(use.glazed);
     const entrance = entranceId != null && b.id === entranceId;
     const height = use.type === 'tower' ? Math.max(b.h, 7.2) : b.h;
     const top = Math.max(low + 1.1, floor + height);
@@ -108,7 +123,7 @@ export function buildFootprints(scene, buildings, heightAt, {
         .rotateY(Math.atan2(-edge.axis.z, edge.axis.x)).translate(p.x, y, p.z));
     };
     if (!canopy) batch.add(walls[use.type], footprint(b.p, low, top - low - 0.22));
-    batch.add(entrance ? coping : roof, footprint(b.p, eaves - 0.22, entrance ? 0.65 : 0.25));
+    batch.add(entrance ? coping : roof, footprint(b.p, eaves - 0.22, entrance ? 0.65 : detailed ? 0.22 : 0.25));
 
     for (const edge of edges) {
       if (edge.length < 2.8) continue;
@@ -125,12 +140,21 @@ export function buildFootprints(scene, buildings, heightAt, {
         continue;
       }
       boxOn(edge, joint, edge.length * 0.5, Math.min(top - 0.4, floor + 0.45), edge.length, 0.38, 0.14, 0.07);
-      const levels = Math.max(1, Math.round(height / 3.4)), levelHeight = height / levels;
-      const panels = Math.max(1, Math.floor(edge.length / (use.type === 'hotel' ? 3.8 : 4.3)));
+      if (detailed) {
+        boxOn(edge, joint, edge.length / 2, top + 0.22, edge.length, 0.44, 0.22, -0.11);
+        boxOn(edge, coping, edge.length / 2, top + 0.45, edge.length + 0.08, 0.09, 0.31, -0.11);
+      }
+      const levels = Math.max(1, (detailed && b.levels) || Math.round(height / (service ? 4.8 : 3.4)));
+      const levelHeight = height / levels;
+      const panels = Math.max(1, Math.floor(edge.length / (glazed ? 2.7 : service ? 5.8 : use.type === 'hotel' ? 3.8 : 4.3)));
       const width = edge.length / panels;
+      if (detailed && !service) for (let level = 1; level < levels; level++) {
+        boxOn(edge, coping, edge.length / 2, floor + level * levelHeight, edge.length, 0.17, glazed ? 0.30 : 0.22, 0.10);
+      }
       for (let j = 0; j < panels; j++) {
         const u = (j + 0.5) * width;
-        const entry = edge === front && j === Math.floor(panels / 2);
+        const entry = edge === front && (j === Math.floor(panels / 2) || (service && j % 3 === 1));
+        const glass = detailed ? (j % 4 === 1 ? blueGlass : warmGlass) : windowMat;
         for (let level = 0; level < levels; level++) {
           if (!level && entry) {
             const doorWidth = Math.min(width * 0.76, 3.25), doorH = Math.min(levelHeight * 0.76, 2.72);
@@ -138,14 +162,23 @@ export function buildFootprints(scene, buildings, heightAt, {
             const threshold = Math.max(low, heightAt(p.x, p.z) - 0.03);
             if (threshold + doorH > top - 0.35) continue;
             boxOn(edge, frame, u, threshold + doorH / 2, doorWidth + 0.16, doorH + 0.13, 0.15, 0.084);
-            boxOn(edge, use.type === 'hall' ? shutter : windowMat, u, threshold + doorH / 2, doorWidth, doorH, 0.06, 0.165);
-            boxOn(edge, coping, u, threshold + doorH + 0.19, doorWidth + 0.42, 0.16, 0.84, 0.36);
+            boxOn(edge, service || use.type === 'hall' ? shutter : glass, u, threshold + doorH / 2, doorWidth, doorH, 0.06, 0.165);
+            const awning = detailed && !service ? Math.min(2.2, doorWidth * 0.76) : 0.84;
+            boxOn(edge, coping, u, threshold + doorH + 0.19, doorWidth + 0.42, 0.16, awning, awning * 0.43);
+            if (detailed) {
+              boxOn(edge, joint, u, threshold + 0.06, doorWidth + 0.52, 0.13, 0.95, 0.43);
+              if (!service) boxOn(edge, frame, u, threshold + doorH / 2, 0.085, doorH, 0.085, 0.192);
+            }
             continue;
           }
-          const y = floor + (level + 0.56) * levelHeight, h = Math.min(1.6, levelHeight * 0.58);
-          const pane = Math.min(width * (use.type === 'tower' ? 0.9 : 0.67), 5.2);
+          if (service && !level && j % 2 === 0) {
+            boxOn(edge, serviceDoor, u, floor + Math.min(1.12, levelHeight * 0.28), Math.min(1.15, width * 0.48), Math.min(2.2, levelHeight * 0.54), 0.12, 0.08);
+          }
+          const y = floor + (level + (service ? 0.76 : 0.55)) * levelHeight;
+          const h = Math.min(glazed ? 2.85 : service ? 0.85 : 1.6, levelHeight * (glazed ? 0.83 : 0.58));
+          const pane = Math.min(width * (glazed || use.type === 'tower' ? 0.94 : 0.67), 5.2);
           boxOn(edge, frame, u, y, pane + 0.12, h + 0.12, 0.109, 0.08);
-          boxOn(edge, windowMat, u, y, pane, h, 0.056, 0.146);
+          boxOn(edge, glass, u, y, pane, h, 0.056, 0.146);
           if (pane > 2.2) boxOn(edge, frame, u, y, 0.060, h, 0.055, 0.181);
           boxOn(edge, coping, u, y - h / 2 - 0.06, pane + 0.22, 0.09, 0.22, 0.104);
         }
@@ -158,10 +191,25 @@ export function buildFootprints(scene, buildings, heightAt, {
       const board = sign(title, width, entrance ? 1.0 : 0.82, '#36434b');
       board.position.copy(p).setY(entrance ? eaves : top - 0.65);
       board.rotation.y = Math.atan2(front.out.x, front.out.z);
-      root.add(board);
+      building.add(board);
     }
+    if (detailed && !canopy && !separate && (height >= 10 || use.roofEquipment)) {
+      const test = (x, z, w, d) => [-w / 2, w / 2].every(dx =>
+        [-d / 2, d / 2].every(dz => contains(b.p, x + dx, -(z + dz))));
+      const onRoof = center.clone().lerp(front.a, 0.22);
+      for (const dx of [-2.7, 2.7]) {
+        const x = onRoof.x + dx, { z } = onRoof;
+        if (!test(x, z, 4.3, 2.65)) continue;
+        batch.box(joint, x, top + 0.46, z, 4.1, 0.92, 2.5);
+        batch.box(coping, x, top + 0.96, z, 4.3, 0.09, 2.65);
+        for (let slat = -4; slat <= 4; slat++) {
+          batch.box(frame, x + slat * 0.36, top + 0.54, z + 1.254, 0.23, 0.43, 0.024);
+        }
+      }
+    }
+    if (separate) batch.flush();
     models.push({ h: canopy ? eaves + 0.45 : top, m: canopy ? eaves - 0.22 : 0, p: b.p.flat() });
   }
-  batch.flush();
+  sharedBatch.flush();
   return models;
 }

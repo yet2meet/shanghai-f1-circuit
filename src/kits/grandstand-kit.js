@@ -54,6 +54,8 @@ export function buildGrandstands(scene, track, specs) {
   const steel = std('#7a858e', { metalness: 0.48, roughness: 0.56 }, 0.24);
   const railMaterial = std('#b8c0c5', { metalness: 0.4, roughness: 0.55 }, 0.25);
   const roofMaterial = std('#d6dadd', { roughness: 0.55, metalness: 0.30 }, 0.15);
+  const membrane = specs.some(spec => spec.membraneRoof)
+    ? std('#f4f7f2', { roughness: 0.66, side: THREE.DoubleSide }, 0.48) : null;
   for (const spec of specs) {
     const baseY = spec.baseY ?? 0;
     const grade = spec.baseGrade;
@@ -187,7 +189,7 @@ export function buildGrandstands(scene, track, specs) {
     };
     const roofSupports = [];
     const depthPoly = poly.map(([u, v]) => [v, u]);
-    if (spec.covered) {
+    if (spec.covered && !spec.membraneRoof) {
       for (let u = u0 + 2; u < u1 - 1; u += 6.2) {
         if (centers.some(c => Math.abs(u - c) < (entrances.get(c) ?? aisleWidth) / 2 + 0.2)) continue;
         for (const [a, b] of spans(depthPoly, u)) if (b - a >= 1.7) roofSupports.push({ u, a, b, postV: b - 0.13 });
@@ -390,7 +392,41 @@ export function buildGrandstands(scene, track, specs) {
         }
       }
     }
-    if (spec.covered) {
+    if (spec.membraneRoof) {
+      const bottom = H + 3.7;
+      const count = Math.max(1, Math.round(L / 15));
+      const width = L / count;
+      for (let bay = 0; bay < count; bay++) {
+        const start = u0 + bay * width;
+        const sample = (s, t) => {
+          const u = start + s * width;
+          const arch = Math.sin(Math.PI * s) * (1.0 + 2.4 * Math.sin(Math.PI * t));
+          return toWorld(u, v0 + t * D, bottom + arch + 0.7 * (1 - t));
+        };
+        const vertices = [];
+        for (let j = 0; j < 8; j++) for (let k = 0; k < 6; k++) {
+          const a = sample(j / 8, k / 6);
+          const b = sample((j + 1) / 8, k / 6);
+          const c = sample(j / 8, (k + 1) / 6);
+          const d = sample((j + 1) / 8, (k + 1) / 6);
+          vertices.push(...a, ...b, ...c, ...c, ...b, ...d);
+        }
+        const surface = new THREE.BufferGeometry();
+        surface.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+        surface.computeVertexNormals();
+        // Batch with the existing stand meshes, all of which have UVs.
+        surface.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(vertices.length / 3 * 2), 2));
+        add(membrane, surface);
+        for (let k = 0; k < 8; k++) {
+          beam(membrane, sample(k / 8, 0), sample((k + 1) / 8, 0), 0.20);
+          beam(steel, sample(0.5, k / 8), sample(0.5, (k + 1) / 8), 0.15);
+        }
+        const rear = sample(0.5, 1);
+        beam(steel, rear.clone().setY(0.06), rear, 0.32);
+        beam(steel, rear.clone().setY(bottom - 1.9), sample(0.5, 0.55), 0.20);
+      }
+      spec.roofBottom = baseY + offset(center.x, center.z) + bottom;
+    } else if (spec.covered) {
       const bottom = H + 3.7;
       const heading = THREE.MathUtils.degToRad(Number(spec.roofDirection));
       const slopesTowardRear = !Number.isFinite(heading) || -f.x * Math.sin(heading) + f.z * Math.cos(heading) > 0;
